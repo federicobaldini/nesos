@@ -563,7 +563,7 @@ export type AgoraLook = 'camp' | 'megaron' | 'stoa' | 'temple';
 export const STAGES: StageDef[] = [
   { name: 'Camp', radius: 5.3, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '', agora: 'camp' },
   { name: 'Hamlet', radius: 7.8, cost: { planks: 40, oil: 10, wool: 15, gold: 150 }, unlocks: 'Oil Press, Carpenter, Vineyard, Sheepfold, more land', agora: 'megaron' },
-  { name: 'Village', radius: 10.3, cost: { planks: 80, paper: 30, cloth: 20, wine: 20, gold: 400 }, unlocks: 'Storehouse, Barracks (raiders start to come by sea), Copper Mine, Papyrus Workshop, Winery, Weaver, Fountain, more land', agora: 'megaron' },
+  { name: 'Village', radius: 10.3, cost: { planks: 80, paper: 30, cloth: 20, wine: 20, gold: 400 }, unlocks: 'Storehouse, Barracks (raiders from rival islands start to come by sea), Copper Mine, Papyrus Workshop, Winery, Weaver, Fountain, more land', agora: 'megaron' },
   { name: 'Market Town', radius: 12.8, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, Bronze Statue, more land', agora: 'stoa' },
   { name: 'Town', radius: 15.3, cost: { bronze: 50, scrolls: 30, wisdom: 25, gold: 2000 }, unlocks: 'Scriptorium, School, more land', agora: 'stoa' },
   { name: 'City', radius: 17.8, cost: { terracotta: 150, bronze: 80, wisdom: 60, gold: 4000 }, unlocks: 'Beacon Tower, more land', agora: 'stoa' },
@@ -572,7 +572,7 @@ export const STAGES: StageDef[] = [
 
 // ---------------- raids ----------------
 
-/** Sea raiders start to come once the island is a Village, when the Barracks unlock. */
+/** Raiders from the rival islands start to come once the island is a Village, when the Barracks unlock. */
 export const RAID_START_STAGE = 2;
 
 export const RAID = {
@@ -586,8 +586,8 @@ export const RAID = {
   shoreTime: 90,
   /** Tiles per second raiders march inland and back. */
   speed: 0.8,
-  /** Seconds the raiders' ships take to sail in from the horizon, and away again. */
-  sailTime: 6,
+  /** Seconds the raiders' ships take to sail home after the raid. */
+  sailTime: 12,
   /** Share of the enemy's strength that falls each second of fighting (one hoplite has strength 1). */
   killRate: 0.12,
   /** Fighting strength of one raider. */
@@ -601,7 +601,7 @@ export const RAID = {
   burnTime: 10,
 };
 
-/** Raiders landing, the bands they split into and the buildings each band means to burn, by island stage. */
+/** Raiders landing, the bands they split into and the buildings each band means to burn, by the raiding island's stage. */
 export const RAID_SIZE: { raiders: number; fronts: number; burns: number }[] = [
   { raiders: 0, fronts: 0, burns: 0 },
   { raiders: 0, fronts: 0, burns: 0 },
@@ -610,6 +610,73 @@ export const RAID_SIZE: { raiders: number; fronts: number; burns: number }[] = [
   { raiders: 11, fronts: 2, burns: 1 },
   { raiders: 15, fronts: 3, burns: 2 },
   { raiders: 20, fronts: 3, burns: 2 },
+];
+
+// ---------------- rival islands ----------------
+
+export type DifficultyId = 'peaceful' | 'easy' | 'normal' | 'hard';
+
+export interface DifficultyDef {
+  id: DifficultyId;
+  name: string;
+  hint: string;
+  /** Whether the rivals send raiders at all. */
+  raids: boolean;
+  /** Stages the strongest rival may stand ahead of the player (negative: behind). */
+  lead: number;
+  /** Speed at which rivals grow. */
+  growth: number;
+  /** Raiders in each raid, and time between raids. */
+  raidSize: number;
+  raidInterval: number;
+}
+
+export const DIFFICULTIES: DifficultyDef[] = [
+  { id: 'peaceful', name: 'Peaceful', hint: 'The rival islands grow, but never send raiders.', raids: false, lead: -1, growth: 0.8, raidSize: 0, raidInterval: 1 },
+  { id: 'easy', name: 'Easy', hint: 'Rivals stay a stage behind you. Smaller raids, further apart.', raids: true, lead: -1, growth: 0.8, raidSize: 0.75, raidInterval: 1.35 },
+  { id: 'normal', name: 'Normal', hint: 'The strongest rival keeps pace with your island.', raids: true, lead: 0, growth: 1, raidSize: 1, raidInterval: 1 },
+  { id: 'hard', name: 'Hard', hint: 'The strongest rival grows a stage ahead of you. Bigger raids, more often.', raids: true, lead: 1, growth: 1.3, raidSize: 1.3, raidInterval: 0.75 },
+];
+export const DEFAULT_DIFFICULTY: DifficultyId = 'normal';
+
+export const RIVAL = {
+  /** Names the rival islands are given from, and the colours of their flags. */
+  names: ['Melanthos', 'Korythos', 'Argyra', 'Pelagia', 'Skotia', 'Drakonis'],
+  colors: ['#b8402f', '#6d4a8f', '#2f6f73'],
+  /** Distance of each rival's centre from the player's island centre, in tiles: beyond the reach of its land. */
+  distance: 33,
+  /** Stages each rival stays below the strongest one: the first is the strongest. */
+  offsets: [0, -1, -1],
+  /** Seconds a rival takes to grow one stage at Normal difficulty, while it is below its cap. */
+  stageTime: 300,
+  /** Radius of a rival's land at each stage, in tiles. */
+  radius: [2.3, 2.8, 3.3, 3.8, 4.3, 4.8, 5.3],
+  /** Buildings standing at the start of each stage; more go up as the rival grows toward the next. */
+  buildings: [2, 4, 7, 10, 13, 16, 19],
+  /** Seconds of growth a rival gains when its raiders carry off all they came for, and loses when every raider falls. */
+  lootGain: 120,
+  defeatLoss: 240,
+};
+
+/** What a rival island builds, and from which of its stages. */
+export const RIVAL_BUILDINGS: [BuildingId, number][] = [
+  ['house', 0],
+  ['garden', 0],
+  ['woodcutter', 0],
+  ['house', 0],
+  ['olivegrove', 1],
+  ['vineyard', 1],
+  ['fold', 1],
+  ['barracks', 2],
+  ['storehouse', 2],
+  ['winery', 2],
+  ['kiln', 3],
+  ['foundry', 3],
+  ['school', 4],
+  ['scriptorium', 4],
+  ['shrine', 5],
+  ['statue', 5],
+  ['academy', 6],
 ];
 
 // ---------------- technology tree ----------------
@@ -636,7 +703,9 @@ export type TechEffect =
   /** Goods raiders carry off. */
   | { kind: 'raidLoot'; mult: number }
   /** Time between raids. */
-  | { kind: 'raidInterval'; mult: number };
+  | { kind: 'raidInterval'; mult: number }
+  /** Speed at which the rival islands grow. */
+  | { kind: 'rivalGrowth'; mult: number };
 
 export type TechBranch = 'crafts' | 'farming' | 'sea' | 'transport' | 'civic' | 'learning' | 'household' | 'war';
 export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
@@ -724,7 +793,8 @@ export const TECHS: TechDef[] = [
   { id: 'symposium', name: 'Symposium', desc: 'Wine, songs and debate: wine sells for 50% more and vineyards grow 30% more.', branch: 'household', tier: 4, cost: { gold: 1400, wine: 110, wisdom: 30 }, requires: ['warpLoom'], stage: 4, effects: [{ kind: 'price', res: 'wine', mult: 1.5 }, { kind: 'production', building: 'vineyard', mult: 1.3 }] },
   { id: 'purpleDye', name: 'Purple Dye', desc: 'Dye from sea snails, worth its weight in silver: cloth sells for 60% more.', branch: 'household', tier: 5, cost: { gold: 2450, cloth: 140, wisdom: 70 }, requires: ['symposium'], stage: 5, effects: [{ kind: 'price', res: 'cloth', mult: 1.6 }] },
 
-  // Warfare: hoplites in the barracks and the raiders from the sea
+  // Warfare: hoplites in the barracks, the rival islands and their raiders
+  { id: 'envoys', name: 'Envoys', desc: 'Guest-friends on the rival islands bring news and stir up quarrels: rivals grow 25% slower.', branch: 'war', tier: 0, cost: { gold: 160, oil: 20 }, requires: [], stage: 1, effects: [{ kind: 'rivalGrowth', mult: 0.75 }] },
   { id: 'hiddenStores', name: 'Hidden Storerooms', desc: 'Goods kept in cellars and hillside caves: raiders carry off 40% less.', branch: 'war', tier: 1, cost: { gold: 220, stone: 90 }, requires: [], stage: 2, effects: [{ kind: 'raidLoot', mult: 0.6 }] },
   { id: 'phalanx', name: 'Phalanx', desc: 'Hoplites drill shoulder to shoulder behind locked shields: soldiers fight 50% stronger.', branch: 'war', tier: 2, cost: { gold: 380, bread: 60 }, requires: [], stage: 2, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
   { id: 'bronzeArmor', name: 'Bronze Armor', desc: 'Crested helmets, cuirasses and greaves: soldiers fight 50% stronger.', branch: 'war', tier: 3, cost: { gold: 900, bronze: 40 }, requires: ['phalanx'], stage: 3, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },

@@ -56,6 +56,9 @@ export class TechBonuses {
   get raidIntervalMult() {
     return this.mult((e) => (e.kind === 'raidInterval' ? e.mult : undefined));
   }
+  get rivalGrowthMult() {
+    return this.mult((e) => (e.kind === 'rivalGrowth' ? e.mult : undefined));
+  }
   /** Drachmae paid by harbors for one unit of a good. */
   price(r: ResourceId) {
     return RESOURCES[r].price * this.mult((e) => (e.kind === 'price' && e.res === r ? e.mult : undefined));

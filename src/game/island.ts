@@ -52,7 +52,7 @@ function valueNoise(x: number, y: number, seed: number): number {
   return top + (bottom - top) * sy;
 }
 
-function fbm(x: number, y: number, seed: number): number {
+export function fbm(x: number, y: number, seed: number): number {
   return (
     valueNoise(x, y, seed) * 0.6 +
     valueNoise(x * 2, y * 2, seed + 17) * 0.3 +
