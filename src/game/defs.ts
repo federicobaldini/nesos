@@ -349,6 +349,26 @@ export const BUILD_ORDER: BuildingId[] = [
   'lighthouse',
 ];
 
+// ---------------- economy ----------------
+
+/** Food eaten per citizen per second. */
+export const FOOD_PER_POP = 0.06;
+/** Citizens gained per second while everyone is fed and there is room. */
+export const POP_GROWTH = 0.2;
+/** Each building of a type costs this much more than the previous one. */
+export const COST_GROWTH = 1.15;
+/** Citizens housed by the Agora at each stage. */
+export const HALL_POP = [3, 5, 8, 12];
+export const ROAD_COST: Cost = { stone: 1 };
+/** Drachmae paid to the workers who tear down a road or a building. Pines and rocks are cleared for free. */
+export const DEMOLISH_COST = { road: 1, building: 10 };
+/** Resources given by clearing a tree or rock with the demolish tool. */
+export const CLEAR_NODE_YIELD = 5;
+/** Harbors sell this much faster while the Beacon Tower burns. */
+export const BEACON_SELL_MULT = 1.5;
+/** Most nodes that count toward a building's output. */
+export const MAX_ADJACENT_NODES = 3;
+
 // ---------------- transport ----------------
 
 /** Road tiles a carrier walks to a depot before output starts to drop. */
