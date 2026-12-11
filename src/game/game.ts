@@ -38,6 +38,8 @@ export interface SaveData {
   roads?: number[];
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   cleared?: number[];
+  /** Tiles kept as sea so coastal buildings stay on the water after the island grows. */
+  inlets?: number[];
   savedAt: number;
 }
 
@@ -82,6 +84,7 @@ export class Game {
   /** Tile indices covered by road. */
   roads = new Set<number>();
   private cleared = new Set<number>();
+  private inlets = new Set<number>();
   /** Road tiles linked to the Agora (recomputed lazily). */
   private connected = new Set<number>();
   private networkDirty = true;
@@ -99,6 +102,7 @@ export class Game {
       Object.assign(this.sell, save.sell);
       this.pop = save.pop;
       for (const id of save.techs ?? []) this.techs.add(id);
+      for (const i of save.inlets ?? []) this.inlets.add(i);
       this.refreshMaps();
       for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y);
       for (const i of save.roads ?? []) this.roads.add(i);
@@ -135,7 +139,7 @@ export class Game {
   }
   activeFor(stage: number, x: number, y: number) {
     const t = this.tileAt(x, y);
-    return !!t && t.land && t.dist <= STAGES[stage].radius;
+    return !!t && t.land && t.dist <= STAGES[stage].radius && !this.inlets.has(y * SIZE + x);
   }
   isActive(x: number, y: number) {
     return this.inBounds(x, y) && this.active[y * SIZE + x];
@@ -368,11 +372,34 @@ export class Game {
     const c = STAGES[this.stage].cost;
     if (!c || !this.canAfford(c)) return;
     this.pay(c);
+    // Remember which way each coastal building faces the sea, before new land rises.
+    const seaward = new Map<Building, [number, number]>();
+    for (const b of this.buildings) {
+      if (BUILDINGS[b.type].placement !== 'coast') continue;
+      let best: [number, number] | null = null;
+      let bestDot = -Infinity;
+      for (const [dx, dy] of DIRS4) {
+        if (this.isActive(b.x + dx, b.y + dy)) continue;
+        const dot = dx * (b.x - CENTER) + dy * (b.y - CENTER);
+        if (dot > bestDot) [best, bestDot] = [[dx, dy], dot];
+      }
+      if (best) seaward.set(b, best);
+    }
     const from = this.stage;
     this.stage++;
+    // Keep a channel of sea open in front of each coastal building, out to the new shoreline.
+    for (const [b, [dx, dy]] of seaward) {
+      let x = b.x + dx;
+      let y = b.y + dy;
+      while (this.activeFor(this.stage, x, y)) {
+        this.inlets.add(y * SIZE + x);
+        x += dx;
+        y += dy;
+      }
+    }
     this.refreshMaps();
     this.emit({ type: 'stage', from, to: this.stage });
-    // Coastal buildings left inland by the new land are packed up with a full refund.
+    // Safety net: a coastal building that still ended up inland is packed up with a full refund.
     const stranded = this.buildings.filter((b) => BUILDINGS[b.type].placement === 'coast' && !this.isCoast(b.x, b.y));
     for (const b of stranded) {
       this.buildings = this.buildings.filter((o) => o !== b);
@@ -484,6 +511,7 @@ export class Game {
       buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y })),
       roads: [...this.roads],
       cleared: [...this.cleared],
+      inlets: [...this.inlets],
       savedAt: Date.now(),
     };
   }
