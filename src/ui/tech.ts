@@ -81,7 +81,9 @@ export function setupTechTree(game: Game) {
     for (const t of TECHS) {
       const n = nodes.get(t.id)!;
       const state = game.techState(t.id);
-      n.className = `tech-node ${state} ${state === 'available' && !game.canAfford(t.cost) ? 'poor' : ''}`;
+      // Only touch classes when they change, so hover transitions are not restarted.
+      const cls = `tech-node ${state}${state === 'available' && !game.canAfford(t.cost) ? ' poor' : ''}`;
+      if (n.className !== cls) n.className = cls;
       const foot =
         state === 'done'
           ? `${icon('check')} Discovered`

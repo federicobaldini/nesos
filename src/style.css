@@ -81,15 +81,17 @@ button {
   box-shadow: var(--shadow);
 }
 .chip {
+  position: relative;
   background: var(--paper);
   border: var(--border);
   border-radius: 999px;
   box-shadow: var(--shadow);
-  padding: 4px 10px 4px 6px;
+  padding: 4px 12px 4px 5px;
   display: flex;
   align-items: center;
   gap: 6px;
   height: 40px;
+  flex-shrink: 0;
 }
 .chip .ic {
   font-size: 18px;
@@ -234,28 +236,45 @@ button {
 }
 #resources {
   flex: 1;
+  min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 2px 8px;
+  margin-bottom: -8px;
+  justify-content: safe center;
   gap: 6px;
 }
 .top-right {
   display: flex;
   gap: 6px;
 }
+/* Sell toggle: a small badge on the resource icon, so chips stay narrow. */
 .sell {
-  border: 0;
-  background: rgba(0, 0, 0, 0.05);
-  border-radius: 8px;
-  padding: 2px 4px;
+  position: absolute;
+  left: 22px;
+  bottom: 1px;
+  width: 17px;
+  height: 17px;
+  padding: 1px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(90, 60, 30, 0.25);
+  background: var(--paper);
+  border-radius: 50%;
   cursor: pointer;
+  font-size: 9px;
+}
+.sell .icon {
   opacity: 0.35;
   filter: grayscale(1);
-  font-size: 13px;
 }
-.sell.on {
+.sell.on .icon {
   opacity: 1;
   filter: none;
+}
+.sell.on {
   background: #ffe7a8;
 }
 
@@ -710,7 +729,8 @@ kbd {
 .tree-scroll {
   overflow: auto;
   max-height: calc(100vh - 200px);
-  padding-bottom: 6px;
+  /* room for the hover lift and focus ring of the outer cards */
+  padding: 8px 8px 10px 4px;
 }
 .tree {
   position: relative;
@@ -750,6 +770,11 @@ kbd {
   cursor: pointer;
   display: flex;
   flex-direction: column;
+  transition:
+    transform 0.18s ease-out,
+    box-shadow 0.18s ease-out,
+    border-color 0.18s;
+  will-change: transform;
 }
 .tech-node p {
   margin: 4px 0 0;
@@ -867,9 +892,42 @@ kbd {
   color: rgba(255, 255, 255, 0.85);
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .brand {
     display: none;
+  }
+}
+@media (max-width: 1000px) {
+  #resources .rate {
+    display: none;
+  }
+  .chip {
+    padding-right: 9px;
+  }
+  #resources {
+    gap: 4px;
+  }
+  #resources .chip {
+    gap: 4px;
+    padding-left: 4px;
+    padding-right: 7px;
+    height: 36px;
+  }
+  #resources .ic {
+    width: 24px;
+    height: 24px;
+  }
+  #resources .nums {
+    min-width: 0;
+  }
+  #resources .amt {
+    font-size: 14px;
+  }
+  #resources .sell {
+    left: 17px;
+  }
+  .top-right {
+    gap: 6px;
   }
   #stage-panel,
   #info-panel {
