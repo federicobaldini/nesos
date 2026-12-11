@@ -40,6 +40,7 @@ const MOVING_WHILE_WORKING = new Set<BuildingId>([
   'academy',
   'lighthouse',
   'fountain',
+  'barracks',
 ]);
 /**
  * Times a second moving art is repainted. Smoke, crops and slow tools look the same at 15 and

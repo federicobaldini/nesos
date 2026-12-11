@@ -1,4 +1,4 @@
-// Citizens and the carriers (donkeys, ox carts, horses) that haul goods.
+// Citizens, hoplites and the carriers (donkeys, ox carts, horses) that haul goods.
 import { PAL, shade, poly, circle, type Ctx } from './primitives';
 
 // ---------------- people ----------------
@@ -58,6 +58,38 @@ export function drawPerson(ctx: Ctx, x: number, y: number, t: number, variant: n
   circle(ctx, x, top - 7.3, 1.9, SKIN[variant % SKIN.length]);
   ctx.fillStyle = '#3a2c25';
   ctx.fillRect(x - 1.8, top - 9.4, 3.6, 1.3);
+}
+
+const HOPLITE_TUNIC = '#9e2f2a';
+const BRONZE = '#c98b3c';
+/** Spear thrusts per second while drilling, in radians. */
+const DRILL_PACE = 3;
+
+/** A hoplite with crested helmet, round bronze shield and spear; drilling, he thrusts in step with the others. */
+export function drawHoplite(ctx: Ctx, x: number, y: number, t: number, drilling: boolean) {
+  const thrust = drilling ? Math.max(0, Math.sin(t * DRILL_PACE)) * 3 : 0;
+  ctx.fillStyle = 'rgba(60,50,20,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 3.2, 1.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#6b4f3a';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(x - 0.8, y - 3);
+  ctx.lineTo(x - 1.2, y);
+  ctx.moveTo(x + 0.8, y - 3);
+  ctx.lineTo(x + 1.2, y);
+  ctx.stroke();
+  poly(ctx, [x - 2.6, y - 3, x + 2.6, y - 3, x + 1.7, y - 8.5, x - 1.7, y - 8.5], HOPLITE_TUNIC);
+  ctx.strokeStyle = PAL.woodDark;
+  ctx.beginPath();
+  ctx.moveTo(x + 2.5 + thrust * 0.5, y - 1 - thrust * 0.3);
+  ctx.lineTo(x + 6.5 + thrust, y - 17 - thrust * 0.3);
+  ctx.stroke();
+  circle(ctx, x, y - 10.3, 1.9, BRONZE);
+  poly(ctx, [x - 2, y - 12, x - 0.5, y - 13.8, x + 2.2, y - 12.6, x + 1, y - 11.6], HOPLITE_TUNIC);
+  circle(ctx, x - 1.6, y - 5.5, 3, shade(BRONZE, 0.85));
+  circle(ctx, x - 1.6, y - 5.5, 1.1, HOPLITE_TUNIC);
 }
 
 // ---------------- carriers ----------------
