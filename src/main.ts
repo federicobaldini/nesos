@@ -1,7 +1,7 @@
 import './styles/index.css';
 import { BUILD_ORDER, STAGES, type Tool } from './game/defs';
 import { Game } from './game/game';
-import { parseSave, type Building } from './game/types';
+import { parseSave, type Building, type GameEvent } from './game/types';
 import { audio, type Sfx } from './audio/audio';
 import { Renderer } from './render/renderer';
 import { fmt } from './ui/dom';
@@ -76,8 +76,16 @@ game.on((e) => {
     renderer.onStageUp(e.from);
     if (ctrl.selected && !game.buildings.includes(ctrl.selected)) ctrl.select(null);
     hud.toast(`Your island is now a ${STAGES[e.to].name}! New land has risen from the sea.`, 'good');
-  }
+  } else if (e.type === 'raid') onRaid(e);
 });
+
+function onRaid(e: Extract<GameEvent, { type: 'raid' }>) {
+  if (e.what === 'sighted' || e.what === 'landed') audio.play('horn');
+  if (e.what !== 'burned' || e.x === undefined || e.y === undefined) return;
+  audio.play('demolish');
+  renderer.addParticle(e.x, e.y, '', 'demolish');
+  if (ctrl.selected && !game.buildings.includes(ctrl.selected)) ctrl.select(null);
+}
 
 fillStaticIcons();
 const settings = setupSettings({
