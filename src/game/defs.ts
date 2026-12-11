@@ -977,8 +977,8 @@ export interface TechDef {
  */
 export const TECHS: TechDef[] = [
   // Crafts: gathering, marble, copper and bronze
-  { id: 'bronzeTools', name: 'Bronze Tools', desc: 'Each click gathers twice as much.', branch: 'crafts', tier: 0, cost: { gold: 15 }, requires: [], stage: 0, effects: [{ kind: 'click', mult: 2 }] },
-  { id: 'ironTools', name: 'Iron Tools', desc: 'Each click gathers twice as much again. Woodcutters work 20% faster.', branch: 'crafts', tier: 1, cost: { gold: 80, stone: 40 }, requires: ['bronzeTools'], stage: 0, effects: [{ kind: 'click', mult: 2 }, { kind: 'production', building: 'woodcutter', mult: 1.2 }] },
+  { id: 'bronzeTools', name: 'Bronze Tools', desc: 'Each click gathers or makes twice as much.', branch: 'crafts', tier: 0, cost: { gold: 15 }, requires: [], stage: 0, effects: [{ kind: 'click', mult: 2 }] },
+  { id: 'ironTools', name: 'Iron Tools', desc: 'Each click gathers or makes twice as much again. Woodcutters work 20% faster.', branch: 'crafts', tier: 1, cost: { gold: 80, stone: 40 }, requires: ['bronzeTools'], stage: 0, effects: [{ kind: 'click', mult: 2 }, { kind: 'production', building: 'woodcutter', mult: 1.2 }] },
   { id: 'masonry', name: 'Masonry', desc: 'Quarries cut 50% more marble.', branch: 'crafts', tier: 2, cost: { gold: 340, planks: 35 }, requires: ['ironTools'], stage: 1, effects: [{ kind: 'production', building: 'quarry', mult: 1.5 }] },
   { id: 'deepShafts', name: 'Deep Shafts', desc: 'Timbered galleries: copper mines dig 50% more ore.', branch: 'crafts', tier: 3, cost: { gold: 660, planks: 90 }, requires: ['masonry'], stage: 2, effects: [{ kind: 'production', building: 'mine', mult: 1.5 }] },
   { id: 'bronzeCasting', name: 'Bronze Casting', desc: 'Foundries cast 50% more bronze.', branch: 'crafts', tier: 4, cost: { gold: 1100, ore: 170 }, requires: ['deepShafts'], stage: 3, effects: [{ kind: 'production', building: 'foundry', mult: 1.5 }] },

@@ -2,6 +2,7 @@
 // The island's shape lives in IslandMap, the roads in RoadNetwork and each step's economy in simulation.ts.
 import { BUILDINGS, CLEAR_NODE_YIELD, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, NODES, OLD_SAVE_MODE, START_POP, START_RES, TECHS, TRIBUTE, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { annex } from './annex';
+import { gatherNode, workBuilding, type Handwork } from './handwork';
 import { Boons } from './boons';
 import { loadGame, saveGame } from './gameSave';
 import { CENTER, generateIsland, type Tile } from './island';
@@ -322,13 +323,13 @@ export class Game implements Town {
   }
 
   /** Click on a tree, rock or bush to gather from it by hand. */
-  gather(x: number, y: number): { res: ResourceId; amount: number } | null {
-    const t = this.tileAt(x, y);
-    if (!t?.node || !this.isActive(x, y)) return null;
-    const res = NODES[t.node].gives;
-    const amount = this.boons.clickAmount(this.bonuses.clickPower);
-    this.res[res] += amount;
-    return { res, amount };
+  gather(x: number, y: number): Handwork | null {
+    return gatherNode(this, x, y);
+  }
+
+  /** Click on a selected building to make its good by hand. */
+  work(b: Building): Handwork | null {
+    return workBuilding(this, b);
   }
 
   // ---------- technologies ----------
