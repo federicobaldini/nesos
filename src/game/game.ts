@@ -300,6 +300,41 @@ export class Game {
     }
     return path;
   }
+  /** Shortest road route between two linked buildings: their tiles and the road tiles in between. */
+  roadPath(a: Building, b: Building): number[] | null {
+    const ai = a.y * SIZE + a.x;
+    const bi = b.y * SIZE + b.x;
+    if (DIRS4.some(([dx, dy]) => a.x + dx === b.x && a.y + dy === b.y)) return [ai, bi];
+    const goal = new Set<number>();
+    for (const [dx, dy] of DIRS4) if (this.isConnectedRoad(b.x + dx, b.y + dy)) goal.add((b.y + dy) * SIZE + b.x + dx);
+    const prev = new Map<number, number>();
+    const queue: number[] = [];
+    for (const [dx, dy] of DIRS4)
+      if (this.isConnectedRoad(a.x + dx, a.y + dy)) {
+        const i = (a.y + dy) * SIZE + a.x + dx;
+        prev.set(i, -1);
+        queue.push(i);
+      }
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q];
+      if (goal.has(i)) {
+        const path = [bi];
+        for (let j = i; j !== -1; j = prev.get(j)!) path.push(j);
+        path.push(ai);
+        return path.reverse();
+      }
+      const x = i % SIZE;
+      const y = (i - x) / SIZE;
+      for (const [dx, dy] of DIRS4) {
+        const j = (y + dy) * SIZE + x + dx;
+        if (!prev.has(j) && this.isConnectedRoad(x + dx, y + dy)) {
+          prev.set(j, i);
+          queue.push(j);
+        }
+      }
+    }
+    return null;
+  }
   /** Road tiles from this road tile to the nearest depot (undefined = not reachable). */
   depotDistAt(i: number) {
     return this.haulDist.get(i);

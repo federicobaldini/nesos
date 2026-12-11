@@ -46,10 +46,13 @@ interface Carrier {
 
 /** Idle citizens only stroll this many road tiles away from a depot. */
 const STROLL_RANGE = 5;
-const MAX_CARRIERS = 40;
+/** Carriers on the roads at once: a few more as the population grows. */
+const carrierCap = (pop: number) => Math.min(18, 4 + Math.floor(pop / 5));
+/** Longest route (in tiles) a carrier takes. */
+const MAX_TRIP = 40;
 const MAX_STROLLERS = 20;
 /** Seconds between trips of a building working at full speed. */
-const TRIP_EVERY = 10;
+const TRIP_EVERY = 30;
 /** Seconds per tile for each transport tier. */
 const TIER_PACE = [0.95, 0.85, 1.0, 0.6];
 
@@ -438,6 +441,7 @@ export class Renderer {
       });
     }
 
+
     const h = this.hover;
     const g = this.ghost;
     if (g && g !== 'road' && g !== 'demolish' && h && game.isActive(h.x, h.y) && !game.tileAt(h.x, h.y)!.node && !game.buildingAt(h.x, h.y) && !game.isRoad(h.x, h.y)) {
@@ -526,35 +530,47 @@ export class Renderer {
     const game = this.game;
     this.carriers = this.carriers.filter((c) => t < c.start + c.pace * (c.path.length - 1));
     const tier = game.transportTier;
+    const cap = carrierCap(game.pop);
+    const working = game.buildings.filter((b) => b.status === 'ok' || b.status === 'noInput');
     for (const b of game.buildings) {
       const def = BUILDINGS[b.type];
-      if (def.depot || b.status !== 'ok' || b.eff <= 0 || !(def.produces || def.consumes || def.sells)) {
+      if (def.depot || b.status !== 'ok' || b.eff <= 0 || !(def.produces || def.sells)) {
         this.nextTrip.delete(b.id);
         continue;
       }
       const due = this.nextTrip.get(b.id);
+      const every = (TRIP_EVERY / Math.max(0.5, Math.min(2, b.eff))) * (0.75 + Math.random() * 0.5);
       if (due === undefined) {
-        this.nextTrip.set(b.id, t + Math.random() * 2);
+        this.nextTrip.set(b.id, t + Math.random() * every);
         continue;
       }
       if (t < due) continue;
-      this.nextTrip.set(b.id, t + (TRIP_EVERY / Math.max(0.4, Math.min(2, b.eff))) * (0.8 + Math.random() * 0.4));
-      if (this.carriers.length >= MAX_CARRIERS) continue;
-      const road = game.haulPath(b);
-      if (!road.length) continue;
-      const here = b.y * SIZE + b.x;
+      this.nextTrip.set(b.id, t + every);
+      if (this.carriers.length >= cap) continue;
+
+      let path: number[] | null = null;
       let res: ResourceId | undefined;
-      let inbound = false;
+      const here = b.y * SIZE + b.x;
       if (def.sells) {
+        // the harbor fetches goods for sale from a depot
         res = RESOURCE_IDS.filter((r) => game.sell[r] && game.res[r] >= 1).sort((a, c) => RESOURCES[c].price - RESOURCES[a].price)[0];
-        inbound = true;
-      } else if (def.consumes && Math.random() < 0.5) {
-        res = Object.keys(def.consumes)[0] as ResourceId;
-        inbound = true;
-      } else if (def.produces) res = Object.keys(def.produces)[0] as ResourceId;
-      if (!res) continue;
-      const path = [here, ...road];
-      if (inbound) path.reverse();
+        const road = game.haulPath(b);
+        if (res && road.length) path = [here, ...road].reverse();
+      } else {
+        const r = Object.keys(def.produces!)[0] as ResourceId;
+        res = r;
+        // deliver straight to whoever uses it (homes eat, workshops process, harbors sell), else to a depot
+        const users = working.filter((o) => {
+          const od = BUILDINGS[o.type];
+          return o !== b && ((r === 'food' && !!od.popCap) || !!od.consumes?.[r] || (!!od.sells && game.sell[r]));
+        });
+        if (users.length && Math.random() < 0.6) path = game.roadPath(b, users[Math.floor(Math.random() * users.length)]);
+        if (!path) {
+          const road = game.haulPath(b);
+          if (road.length) path = [here, ...road];
+        }
+      }
+      if (!res || !path || path.length < 2 || path.length > MAX_TRIP) continue;
       this.carriers.push({ path, start: t, pace: TIER_PACE[tier] * (0.9 + Math.random() * 0.2), res, tier, variant: Math.floor(Math.random() * 1000) });
     }
   }
