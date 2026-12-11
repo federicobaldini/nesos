@@ -1,0 +1,14 @@
+/* Pause overlay shown while the game is paused with Esc. */
+.pause-card {
+  width: 300px;
+  text-align: center;
+}
+.pause-sub {
+  color: var(--muted);
+  margin: 8px 0 16px;
+}
+.pause-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}

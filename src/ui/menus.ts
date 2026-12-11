@@ -83,7 +83,9 @@ export function setupSettings(h: SettingsHandlers) {
     else if (a === 'import') fileInput.click();
   });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
+    if (e.key !== 'Escape' || modal.classList.contains('hidden')) return;
+    e.preventDefault();
+    close();
   });
   return { open, close, isOpen: () => !modal.classList.contains('hidden') };
 }

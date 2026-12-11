@@ -11,6 +11,7 @@ import { quality } from './render/quality';
 import { downloadSave, readSaveFile } from './ui/backup';
 import { fillStaticIcons, setupSettings, setupTitleScreen } from './ui/menus';
 import { setupTechTree } from './ui/tech';
+import { setupPause } from './ui/pause';
 
 const SAVE_KEY = 'isolotto-save-v2';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
@@ -92,9 +93,13 @@ const settings = setupSettings({
   onReset: () => ctrl.reset(),
   onExport: () => downloadSave(game.toSave(), STAGES[game.stage].name),
   onImport: importSave,
-  onQuality: () => renderer.resize(),
+  onQuality: () => {
+    renderer.resize();
+    camMovedAt = performance.now();
+  },
 });
 const techTree = setupTechTree(game);
+const pause = setupPause(() => settings.open());
 
 // ---------- offline progress ----------
 let welcome: string | null = null;
@@ -213,6 +218,13 @@ canvas.addEventListener(
 const keys = new Set<string>();
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || settings.isOpen() || document.getElementById('title-screen')) return;
+  // a menu that just closed on this Escape has handled it
+  if (e.key === 'Escape' && e.defaultPrevented) return;
+  if (pause.paused) {
+    keys.add(e.key.toLowerCase());
+    if (e.key === 'Escape') pause.toggle();
+    return;
+  }
   if (e.key.toLowerCase() === 't') {
     if (techTree.isOpen()) techTree.close();
     else techTree.open();
@@ -221,10 +233,8 @@ window.addEventListener('keydown', (e) => {
   if (techTree.isOpen()) return;
   const k = e.key.toLowerCase();
   keys.add(k);
-  if (k === 'escape') {
-    ctrl.setBuild(null);
-    ctrl.select(null);
-  } else if (k === 'r') ctrl.setBuild(ctrl.buildType === 'road' ? null : 'road');
+  if (k === 'escape') escape();
+  else if (k === 'r') ctrl.setBuild(ctrl.buildType === 'road' ? null : 'road');
   else if (k === 'x') ctrl.setBuild(ctrl.buildType === 'demolish' ? null : 'demolish');
   else if (k === 'p' && ctrl.selected && game.togglePause(ctrl.selected)) audio.play('click');
   const n = parseInt(k, 10);
@@ -233,6 +243,15 @@ window.addEventListener('keydown', (e) => {
     ctrl.setBuild(ctrl.buildType === id ? null : id);
   }
 });
+/** Escape first drops the tool in hand or the selection; with nothing to drop it pauses. */
+function escape() {
+  if (!ctrl.buildType && !ctrl.selected) {
+    pause.toggle();
+    return;
+  }
+  ctrl.setBuild(null);
+  ctrl.select(null);
+}
 window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => keys.clear());
 
@@ -306,6 +325,10 @@ let lastHud = 0;
 let simTime = 0;
 const lastCam = { x: NaN, y: NaN, zoom: NaN };
 let camMovedAt = -Infinity;
+/** Seconds of unpaused play, driving the animations so a pause freezes them in place. */
+let animTime = 0;
+// resizing clears the canvas: count it as a camera move so a paused scene is redrawn
+window.addEventListener('resize', () => (camMovedAt = performance.now()));
 
 function targetFps(now: number) {
   const { x, y, zoom } = renderer.cam;
@@ -321,11 +344,17 @@ function frame(now: number) {
   if (now - last < 1000 / targetFps(now) - FRAME_SLACK_MS) return;
   const dt = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
   last = now;
+  panWithKeys(dt);
+  if (pause.paused) {
+    // the frozen scene only needs redrawing while the camera moves
+    if (now - camMovedAt < MOVING_HOLD_MS) renderer.draw(animTime);
+    return;
+  }
+  animTime += dt;
   for (simTime += dt; simTime >= SIM_STEP; simTime -= SIM_STEP) game.tick(SIM_STEP);
   daylight.advance(dt);
   audio.setNight(daylight.sample().night);
-  panWithKeys(dt);
-  renderer.draw(now / 1000);
+  renderer.draw(animTime);
   if (now - lastHud > 100) {
     lastHud = now;
     hud.update();

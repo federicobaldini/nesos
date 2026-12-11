@@ -118,7 +118,9 @@ export function setupTechTree(game: Game) {
     if (target === modal || target.closest('[data-action="close"]')) close();
   });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') close();
+    if (e.key !== 'Escape' || modal.classList.contains('hidden')) return;
+    e.preventDefault();
+    close();
   });
   document.getElementById('btn-tech')!.addEventListener('click', open);
   return { open, close, update, isOpen: () => !modal.classList.contains('hidden') };

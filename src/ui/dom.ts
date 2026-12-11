@@ -87,7 +87,11 @@ export class Dropdown {
       const t = e.target as Node;
       if (!panel.contains(t) && !button.contains(t)) this.close();
     });
-    window.addEventListener('keydown', (e) => e.key === 'Escape' && this.close());
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !this.isOpen) return;
+      e.preventDefault();
+      this.close();
+    });
     window.addEventListener('resize', () => this.isOpen && this.place());
   }
 
