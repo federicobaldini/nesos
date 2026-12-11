@@ -10,12 +10,14 @@ type Ctx = CanvasRenderingContext2D;
 export const PAL = {
   plaster: '#f7f1e3',
   plasterWarm: '#f1e2c6',
+  marble: '#f3efe6',
+  marbleShade: '#ddd5c6',
   terracotta: '#cf6a43',
   terracottaDark: '#a9502f',
   ochre: '#dca86a',
   limestone: '#e2d6bf',
-  shutter: '#5e8f5b',
-  door: '#3f6fa8',
+  blackFigure: '#2b2420',
+  aegean: '#2f6fa8',
   wood: '#9a6a43',
   woodDark: '#6e4a2f',
   pine: '#3f7d3c',
@@ -23,10 +25,10 @@ export const PAL = {
   cypress: '#2f6a3e',
   olive: '#97ad74',
   oliveDark: '#7a9160',
-  lemon: '#f4d43e',
-  sea: '#2b8fc4',
-  boatBlue: '#3d78b8',
-  boatRed: '#c9483b',
+  fig: '#6b3a6b',
+  barley: '#e3c25a',
+  hull: '#3a2c25',
+  sail: '#f3e6c8',
 };
 
 const shadeCache = new Map<string, string>();
@@ -137,11 +139,9 @@ function rightRect(ctx: Ctx, x: number, y: number, k: number, u0: number, u1: nu
   poly(ctx, [...P(u0, v0), ...P(u1, v0), ...P(u1, v1), ...P(u0, v1)], c);
 }
 
-/** Window with green shutters on the left face. */
-function shutteredWindow(ctx: Ctx, x: number, y: number, k: number, u: number, v: number) {
-  leftRect(ctx, x, y, k, u - 0.07, u + 0.07, v, v + 6, '#3b4a5a');
-  leftRect(ctx, x, y, k, u - 0.15, u - 0.07, v, v + 6, PAL.shutter);
-  leftRect(ctx, x, y, k, u + 0.07, u + 0.15, v, v + 6, PAL.shutter);
+/** Small dark window on the left face. */
+function window_(ctx: Ctx, x: number, y: number, k: number, u: number, v: number) {
+  leftRect(ctx, x, y, k, u - 0.06, u + 0.06, v, v + 5, '#3b3430');
 }
 
 function circle(ctx: Ctx, x: number, y: number, r: number, c: string) {
@@ -188,32 +188,84 @@ function logs(ctx: Ctx, x: number, y: number) {
   }
 }
 
+/** Amphora with a black-figure band. */
 function amphora(ctx: Ctx, x: number, y: number, s = 1) {
   ctx.beginPath();
   ctx.ellipse(x, y - 5 * s, 3.5 * s, 5 * s, 0, 0, Math.PI * 2);
   ctx.fillStyle = PAL.terracotta;
   ctx.fill();
-  ctx.fillStyle = PAL.terracottaDark;
+  ctx.fillStyle = PAL.blackFigure;
+  ctx.fillRect(x - 3.4 * s, y - 6.5 * s, 6.8 * s, 2.6 * s);
   ctx.fillRect(x - 1.5 * s, y - 12 * s, 3 * s, 3 * s);
   ctx.fillStyle = 'rgba(255,255,255,0.25)';
-  ctx.fillRect(x - 2 * s, y - 7 * s, 1.2 * s, 4 * s);
+  ctx.fillRect(x - 2 * s, y - 9 * s, 1.2 * s, 2.5 * s);
 }
 
-/** Traditional wooden fishing boat. */
-function boat(ctx: Ctx, x: number, y: number, t: number, sail: boolean) {
+/** Greek ship: dark hull, painted eye on the prow, square striped sail when `sail` is set. */
+function ship(ctx: Ctx, x: number, y: number, t: number, sail: boolean) {
   const by = y + Math.sin(t * 2 + x) * 1.5;
-  poly(ctx, [x - 13, by - 5, x + 13, by - 5, x + 9, by + 3, x - 9, by + 3], PAL.boatBlue);
-  poly(ctx, [x - 13, by - 5, x + 13, by - 5, x + 12, by - 3, x - 12, by - 3], '#f6f1e4');
-  poly(ctx, [x - 10, by - 1, x + 10, by - 1, x + 9, by + 1, x - 9, by + 1], PAL.boatRed);
+  poly(ctx, [x - 14, by - 6, x + 12, by - 5, x + 16, by - 9, x + 9, by + 3, x - 10, by + 3], PAL.hull);
+  poly(ctx, [x - 13, by - 4, x + 12, by - 3, x + 11, by - 1, x - 12, by - 2], PAL.terracotta);
+  circle(ctx, x + 10, by - 5, 1.6, '#f6f1e4');
+  circle(ctx, x + 10.3, by - 5, 0.8, PAL.blackFigure);
   if (sail) {
     ctx.strokeStyle = PAL.woodDark;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(x, by - 5);
-    ctx.lineTo(x, by - 24);
+    ctx.moveTo(x - 1, by - 5);
+    ctx.lineTo(x - 1, by - 28);
     ctx.stroke();
-    poly(ctx, [x + 1, by - 23, x + 1, by - 7, x + 11, by - 8], '#f3e6c8');
+    const w = Math.sin(t * 1.5) * 1;
+    poly(ctx, [x - 10, by - 26, x + 8, by - 26, x + 8 + w, by - 11, x - 10 + w, by - 11], PAL.sail);
+    for (let i = 0; i < 3; i++)
+      poly(ctx, [x - 10 + i * 6, by - 26, x - 7 + i * 6, by - 26, x - 7 + i * 6 + w, by - 11, x - 10 + i * 6 + w, by - 11], 'rgba(207,106,67,0.75)');
+  } else {
+    // oars
+    ctx.strokeStyle = PAL.woodDark;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) {
+      const a = Math.sin(t * 3 + i) * 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 6 + i * 6, by - 2);
+      ctx.lineTo(x - 9 + i * 6 + a, by + 6);
+      ctx.stroke();
+    }
   }
+}
+
+/** Doric column standing on (x, y). */
+function column(ctx: Ctx, x: number, y: number, h: number, r = 2.2) {
+  ctx.fillStyle = PAL.marble;
+  ctx.fillRect(x - r, y - h, r * 2, h);
+  ctx.fillStyle = PAL.marbleShade;
+  ctx.fillRect(x, y - h, r, h);
+  ctx.fillStyle = 'rgba(120,100,80,0.18)';
+  ctx.fillRect(x - r * 0.4, y - h, 0.6, h);
+  ctx.fillStyle = PAL.marble;
+  ctx.fillRect(x - r - 1, y - h - 1.5, r * 2 + 2, 2);
+}
+
+/** Columns along the two front edges of a footprint with scale k at ground (x, y). */
+function colonnade(ctx: Ctx, x: number, y: number, k: number, h: number, perSide: number, sides: 'left' | 'both' = 'both') {
+  const hw = HW * k;
+  const hh = HH * k;
+  const pts: [number, number][] = [];
+  for (let i = 0; i < perSide; i++) {
+    const u = (i + 0.5) / perSide;
+    pts.push([x - hw + u * hw, y + u * hh]);
+    if (sides === 'both') pts.push([x + u * hw, y + hh - u * hh]);
+  }
+  pts.sort((a, b) => a[1] - b[1]);
+  for (const [px, py] of pts) column(ctx, px, py, h);
+}
+
+function statue(ctx: Ctx, x: number, y: number) {
+  box(ctx, x, y, 0.12, 7, PAL.marble);
+  const top = y - 7;
+  ctx.fillStyle = '#a07a45';
+  ctx.fillRect(x - 2, top - 10, 4, 10);
+  circle(ctx, x, top - 12, 2.2, '#a07a45');
+  ctx.fillRect(x + 1, top - 10, 5, 1.5);
 }
 
 // ---------------- resource nodes ----------------
@@ -266,25 +318,36 @@ export function drawNode(ctx: Ctx, type: NodeType, x: number, y: number, rnd: nu
     }
   } else if (type === 'rock') {
     const j = wob * 0.5;
-    poly(ctx, [x - 12 + j, y, x - 9 + j, y - 9, x - 2, y - 13, x + 8, y - 10, x + 12, y - 2, x + 6, y + 3, x - 6, y + 3], '#c7bba5');
-    poly(ctx, [x - 9 + j, y - 9, x - 2, y - 13, x + 8, y - 10, x + 2, y - 5, x - 6, y - 5], '#eae2d2');
-    if (rnd > 0.5) poly(ctx, [x + 9, y + 4, x + 11, y - 1, x + 16, y - 1, x + 17, y + 4], '#b9ad97');
+    poly(ctx, [x - 12 + j, y, x - 9 + j, y - 9, x - 2, y - 13, x + 8, y - 10, x + 12, y - 2, x + 6, y + 3, x - 6, y + 3], '#d9d3c7');
+    poly(ctx, [x - 9 + j, y - 9, x - 2, y - 13, x + 8, y - 10, x + 2, y - 5, x - 6, y - 5], '#f8f6f0');
+    ctx.strokeStyle = 'rgba(120,120,130,0.45)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(x - 7 + j, y - 2);
+    ctx.lineTo(x - 1, y - 6);
+    ctx.lineTo(x + 6, y - 4);
+    ctx.stroke();
+    if (rnd > 0.5) poly(ctx, [x + 9, y + 4, x + 11, y - 1, x + 16, y - 1, x + 17, y + 4], '#ccc5b8');
   } else {
-    // lemon tree
+    // fig tree
     const j = wob * 0.6;
-    ctx.fillStyle = '#7a5134';
-    ctx.fillRect(x - 1.5, y - 7, 3, 7);
-    circle(ctx, x - 5 + j, y - 10, 6.5, '#3f8a3e');
-    circle(ctx, x + 5 + j, y - 10, 6.5, '#367d37');
-    circle(ctx, x + j, y - 15, 7.5, '#4f9f48');
+    ctx.strokeStyle = '#8a7560';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x - 3, y - 6, x + j, y - 10);
+    ctx.stroke();
+    circle(ctx, x - 6 + j, y - 12, 6.5, '#467f3c');
+    circle(ctx, x + 6 + j, y - 12, 6.5, '#3e7535');
+    circle(ctx, x + j, y - 17, 7.5, '#5a984a');
     for (const [dx, dy] of [
-      [-5, -12],
-      [3, -17],
-      [6, -9],
-      [-1, -8],
-      [-3, -16],
+      [-6, -13],
+      [3, -19],
+      [7, -10],
+      [-1, -10],
+      [-4, -18],
     ])
-      circle(ctx, x + dx + j, y + dy, 2, PAL.lemon);
+      circle(ctx, x + dx + j, y + dy, 1.9, PAL.fig);
   }
 }
 
@@ -318,28 +381,29 @@ function oliveTree(ctx: Ctx, x: number, y: number, t: number, s = 1) {
 export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t: number, o: BuildingArtOpts) {
   switch (type) {
     case 'hall':
-      return drawHall(ctx, x, y, t, o.stage);
+      return drawAgora(ctx, x, y, t, o.stage);
     case 'house': {
       groundShadow(ctx, x, y, 0.6);
-      box(ctx, x, y, 0.55, 15, PAL.plaster);
-      leftRect(ctx, x, y, 0.55, 0.6, 0.82, 0, 9, o.variant % 2 ? PAL.door : PAL.woodDark);
-      shutteredWindow(ctx, x, y, 0.55, 0.3, 6);
-      rightRect(ctx, x, y, 0.55, 0.4, 0.6, 6, 11, '#3b4a5a');
+      box(ctx, x, y, 0.55, 14, o.variant % 2 ? PAL.plaster : PAL.plasterWarm);
+      leftRect(ctx, x, y, 0.55, 0.58, 0.8, 0, 9, PAL.woodDark);
+      window_(ctx, x, y, 0.55, 0.28, 7);
+      rightRect(ctx, x, y, 0.55, 0.45, 0.58, 7, 11, '#3b3430');
       if (o.variant % 3 === 2) {
-        // flat roof terrace with a pergola and a potted plant
-        box(ctx, x, y - 15, 0.55, 2, PAL.plasterWarm);
+        // flat roof terrace with a vine pergola and an amphora
+        box(ctx, x, y - 14, 0.55, 2, PAL.plasterWarm);
         ctx.strokeStyle = PAL.wood;
         ctx.lineWidth = 1.5;
         for (const dx of [-8, 8]) {
           ctx.beginPath();
-          ctx.moveTo(x + dx, y - 17 + Math.abs(dx) / 4);
-          ctx.lineTo(x + dx, y - 27 + Math.abs(dx) / 4);
+          ctx.moveTo(x + dx, y - 16 + Math.abs(dx) / 4);
+          ctx.lineTo(x + dx, y - 26 + Math.abs(dx) / 4);
           ctx.stroke();
         }
-        poly(ctx, [x - 10, y - 27, x, y - 32, x + 10, y - 27, x, y - 22], 'rgba(120,150,70,0.85)');
-        amphora(ctx, x + 2, y - 17, 0.7);
+        poly(ctx, [x - 10, y - 26, x, y - 31, x + 10, y - 26, x, y - 21], 'rgba(110,145,65,0.85)');
+        amphora(ctx, x + 2, y - 16, 0.7);
       } else {
-        gable(ctx, x, y - 15, 0.55, 11, PAL.terracotta, PAL.plaster);
+        // low-pitched tiled roof
+        gable(ctx, x, y - 14, 0.55, 8, PAL.terracotta, PAL.plaster);
       }
       return;
     }
@@ -347,16 +411,16 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
       groundShadow(ctx, x, y, 0.6);
       box(ctx, x - 2, y - 1, 0.45, 12, PAL.limestone);
       leftRect(ctx, x - 2, y - 1, 0.45, 0.5, 0.8, 0, 7, PAL.woodDark);
-      gable(ctx, x - 2, y - 13, 0.45, 10, PAL.terracotta, PAL.limestone);
+      gable(ctx, x - 2, y - 13, 0.45, 8, PAL.terracotta, PAL.limestone);
       logs(ctx, x + 13, y + 3);
       return;
     }
     case 'quarry': {
-      diamond(ctx, x, y, 0.85, '#d8ccb4');
-      diamond(ctx, x, y + 1, 0.6, '#b9ab92');
-      box(ctx, x - 8, y + 2, 0.16, 6, '#efe7d8');
-      box(ctx, x + 7, y + 3, 0.16, 6, '#e6dccb');
-      box(ctx, x + 1, y - 3, 0.16, 9, '#f2ebdf');
+      diamond(ctx, x, y, 0.85, '#dcd6ca');
+      diamond(ctx, x, y + 1, 0.6, '#c4bcae');
+      box(ctx, x - 8, y + 2, 0.16, 6, PAL.marble);
+      box(ctx, x + 7, y + 3, 0.16, 6, '#ece7dd');
+      box(ctx, x + 1, y - 3, 0.16, 9, '#f8f6f0');
       ctx.strokeStyle = PAL.woodDark;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -373,27 +437,35 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
       return;
     }
     case 'garden': {
+      // barley field
       diamond(ctx, x, y + 1, 0.92, '#8a5a34');
-      diamond(ctx, x, y, 0.88, '#a8703f');
-      for (let i = 0; i < 4; i++)
-        for (let j = 0; j < 4; j++) {
-          const a = (i + 0.5) / 4 - 0.5;
-          const b = (j + 0.5) / 4 - 0.5;
+      diamond(ctx, x, y, 0.88, '#b08a4a');
+      for (let i = 0; i < 5; i++)
+        for (let j = 0; j < 5; j++) {
+          const a = (i + 0.5) / 5 - 0.5;
+          const b = (j + 0.5) / 5 - 0.5;
           const px = x + (a - b) * HW * 0.88;
           const py = y + (a + b) * HH * 0.88;
-          const sway = o.working ? Math.sin(t * 2 + i + j) : 0;
-          circle(ctx, px + sway * 0.5, py - 4, 3.4, (i + j) % 2 ? '#4f9a3f' : '#5fae4a');
-          circle(ctx, px + 1.5 + sway * 0.5, py - 4, 1.6, j % 2 ? '#e0452f' : '#f0c03a');
+          const sway = o.working ? Math.sin(t * 2 + i * 0.7 + j) * 1.2 : 0;
+          ctx.strokeStyle = shade(PAL.barley, 0.85);
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(px + sway, py - 7);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(px + sway, py - 8, 1.3, 2.4, 0.2, 0, Math.PI * 2);
+          ctx.fillStyle = PAL.barley;
+          ctx.fill();
         }
       return;
     }
     case 'fishery': {
-      if (o.water) boat(ctx, x + o.water.x * 0.95, y + o.water.y * 0.95 + 10, t, false);
+      if (o.water) ship(ctx, x + o.water.x * 0.95, y + o.water.y * 0.95 + 10, t, false);
       groundShadow(ctx, x, y, 0.5);
-      box(ctx, x - 4, y - 2, 0.38, 11, PAL.plaster);
-      leftRect(ctx, x - 4, y - 2, 0.38, 0.5, 0.8, 0, 7, PAL.door);
-      pyramid(ctx, x - 4, y - 13, 0.42, 8, PAL.terracotta);
-      // drying nets
+      box(ctx, x - 4, y - 2, 0.38, 10, PAL.plaster);
+      leftRect(ctx, x - 4, y - 2, 0.38, 0.5, 0.8, 0, 7, PAL.woodDark);
+      gable(ctx, x - 4, y - 12, 0.38, 6, PAL.terracotta, PAL.plaster);
       ctx.strokeStyle = PAL.woodDark;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -425,10 +497,9 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
     }
     case 'oilpress': {
       groundShadow(ctx, x, y, 0.7);
-      box(ctx, x - 3, y - 2, 0.55, 15, PAL.limestone);
+      box(ctx, x - 3, y - 2, 0.55, 14, PAL.limestone);
       leftRect(ctx, x - 3, y - 2, 0.55, 0.15, 0.4, 0, 10, PAL.woodDark);
-      gable(ctx, x - 3, y - 17, 0.55, 10, PAL.terracotta, PAL.limestone);
-      // millstone
+      gable(ctx, x - 3, y - 16, 0.55, 8, PAL.terracotta, PAL.limestone);
       const a = o.working ? t * 2 : 0;
       ctx.beginPath();
       ctx.ellipse(x + 15, y + 4, 7, 3.5, 0, 0, Math.PI * 2);
@@ -441,26 +512,21 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
       return;
     }
     case 'sawmill': {
+      // carpenter's workshop: open shed with a sawing trestle
       groundShadow(ctx, x, y, 0.7);
-      box(ctx, x, y, 0.6, 16, PAL.plasterWarm);
-      leftRect(ctx, x, y, 0.6, 0.15, 0.45, 0, 9, PAL.woodDark);
-      gable(ctx, x, y - 16, 0.6, 12, PAL.terracotta, PAL.plasterWarm);
-      const cx = x + 13;
-      const cy = y + 2;
-      const a = o.working ? t * 8 : 0;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(a);
-      ctx.fillStyle = '#d8dde2';
+      box(ctx, x - 4, y - 3, 0.45, 14, PAL.plasterWarm);
+      leftRect(ctx, x - 4, y - 3, 0.45, 0.2, 0.5, 0, 9, PAL.woodDark);
+      gable(ctx, x - 4, y - 17, 0.45, 8, PAL.terracotta, PAL.plasterWarm);
+      box(ctx, x + 12, y + 4, 0.08, 6, PAL.woodDark);
+      box(ctx, x + 4, y + 8, 0.08, 6, PAL.woodDark);
+      ctx.strokeStyle = '#8a5a34';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      for (let i = 0; i < 16; i++) {
-        const r = i % 2 ? 6 : 8;
-        const ang = (i / 16) * Math.PI * 2;
-        ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r * 0.6);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+      ctx.moveTo(x + 2, y + 1);
+      ctx.lineTo(x + 15, y - 5);
+      ctx.stroke();
+      const saw = o.working ? Math.sin(t * 7) * 3 : 0;
+      poly(ctx, [x + 8 + saw, y - 4, x + 16 + saw, y - 8, x + 16 + saw, y - 6, x + 8 + saw, y - 1], '#c8ccd0');
       logs(ctx, x - 18, y + 4);
       return;
     }
@@ -474,14 +540,14 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
       ctx.fill();
       box(ctx, x + 6, y - 14, 0.1, 14, '#9c7451');
       if (o.working) smoke(ctx, x + 6, y - 30, t);
-      // stacked roof tiles
-      for (let i = 0; i < 3; i++) box(ctx, x + 16, y + 6 - i * 3, 0.18, 3, PAL.terracotta);
+      amphora(ctx, x + 16, y + 7, 0.9);
+      for (let i = 0; i < 2; i++) box(ctx, x + 18, y - 1 - i * 3, 0.16, 3, PAL.terracotta);
       return;
     }
     case 'harbor': {
-      if (o.water) boat(ctx, x + o.water.x * 0.95, y + o.water.y * 0.95 + 10, t, true);
-      box(ctx, x, y + 2, 0.85, 4, '#d6c7a8');
-      ctx.strokeStyle = 'rgba(120,100,70,0.35)';
+      if (o.water) ship(ctx, x + o.water.x * 0.95, y + o.water.y * 0.95 + 10, t, true);
+      box(ctx, x, y + 2, 0.85, 4, '#ddd3bf');
+      ctx.strokeStyle = 'rgba(120,100,70,0.3)';
       ctx.lineWidth = 1;
       const k = 0.85;
       for (let i = 1; i < 5; i++) {
@@ -493,53 +559,45 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
         ctx.lineTo(sx + HW * k, sy + HH * k);
         ctx.stroke();
       }
-      box(ctx, x - 9, y - 3, 0.18, 7, '#c98f55');
-      box(ctx, x - 3, y, 0.15, 6, '#b97e46');
-      amphora(ctx, x + 8, y - 1, 0.8);
-      // bollard
+      amphora(ctx, x - 10, y, 0.9);
+      amphora(ctx, x - 4, y + 3, 0.8);
+      amphora(ctx, x + 6, y - 1, 0.85);
       box(ctx, x + 14, y + 2, 0.06, 5, '#5a4a3c');
       return;
     }
     case 'lighthouse': {
+      // beacon tower with a fire brazier
       groundShadow(ctx, x, y, 0.55);
-      box(ctx, x, y, 0.5, 6, '#cbbfa8');
-      const stripes = [PAL.plaster, PAL.terracotta, PAL.plaster, PAL.terracotta];
-      stripes.forEach((c, i) => box(ctx, x, y - 6 - i * 11, 0.3, 11, c));
-      const top = y - 6 - 44;
-      box(ctx, x, top, 0.34, 3, '#3d3d46');
-      const glow = 0.6 + Math.sin(t * 3) * 0.2;
-      circle(ctx, x, top - 9, 5, `rgba(255,226,120,${glow})`);
-      pyramid(ctx, x, top - 14, 0.3, 9, '#2f3a4a');
+      box(ctx, x, y, 0.5, 8, PAL.marbleShade);
+      box(ctx, x, y - 8, 0.38, 20, PAL.marble);
+      box(ctx, x, y - 28, 0.3, 16, PAL.marble);
+      leftRect(ctx, x, y - 8, 0.38, 0.4, 0.6, 8, 14, '#3b3430');
+      leftRect(ctx, x, y - 28, 0.3, 0.4, 0.6, 6, 11, '#3b3430');
+      const top = y - 44;
+      box(ctx, x, top, 0.34, 3, PAL.blackFigure);
+      const f = 1 + Math.sin(t * 12) * 0.15;
       if (o.working) {
-        ctx.save();
-        ctx.globalAlpha = 0.16;
-        const ang = t * 1.1;
-        const dx = Math.cos(ang) * 140;
-        const dy = Math.sin(ang) * 50;
-        poly(ctx, [x, top - 9, x + dx - dy * 0.25, top - 9 + dy + dx * 0.08, x + dx + dy * 0.25, top - 9 + dy - dx * 0.08], '#fff3b0');
-        ctx.restore();
+        const glow = ctx.createRadialGradient(x, top - 8, 0, x, top - 8, 30);
+        glow.addColorStop(0, 'rgba(255,200,90,0.5)');
+        glow.addColorStop(1, 'rgba(255,200,90,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(x - 30, top - 38, 60, 60);
+        poly(ctx, [x - 6, top - 3, x + 6, top - 3, x + Math.sin(t * 9) * 2, top - 18 * f], '#ff8c2a');
+        poly(ctx, [x - 3, top - 3, x + 3, top - 3, x + Math.sin(t * 11), top - 10 * f], '#ffe066');
       }
       return;
     }
   }
 }
 
-/** Bell tower (campanile) standing on (x, y). */
-function campanile(ctx: Ctx, x: number, y: number, h: number) {
-  box(ctx, x, y, 0.24, h, '#e0b27a');
-  leftRect(ctx, x, y, 0.24, 0.3, 0.7, h - 12, h - 4, '#4b3a30');
-  rightRect(ctx, x, y, 0.24, 0.3, 0.7, h - 12, h - 4, '#3a2c24');
-  pyramid(ctx, x, y - h, 0.28, 14, PAL.terracotta);
-}
-
-function drawHall(ctx: Ctx, x: number, y: number, t: number, stage: number) {
+function drawAgora(ctx: Ctx, x: number, y: number, t: number, stage: number) {
   if (stage === 0) {
-    // fishermen's camp: striped tent + campfire
+    // settlers' camp: striped tent + campfire
     groundShadow(ctx, x - 4, y - 2, 0.5);
     pyramid(ctx, x - 5, y - 2, 0.5, 26, '#f3ead8');
     for (let i = 0; i < 3; i++) {
       const u = 0.15 + i * 0.3;
-      poly(ctx, [x - 5 - 16 + u * 16, y - 2 + u * 8, x - 5 - 16 + (u + 0.12) * 16, y - 2 + (u + 0.12) * 8, x - 5, y - 28], 'rgba(61,120,184,0.85)');
+      poly(ctx, [x - 5 - 16 + u * 16, y - 2 + u * 8, x - 5 - 16 + (u + 0.12) * 16, y - 2 + (u + 0.12) * 8, x - 5, y - 28], 'rgba(207,106,67,0.85)');
     }
     poly(ctx, [x - 5, y - 2 + 8, x - 1, y - 2 + 6, x - 5, y - 18], '#5a4434');
     logs(ctx, x + 12, y + 6);
@@ -549,32 +607,34 @@ function drawHall(ctx: Ctx, x: number, y: number, t: number, stage: number) {
     return;
   }
   if (stage === 1) {
+    // megaron: hall with a two-column porch
     groundShadow(ctx, x, y, 0.7);
-    box(ctx, x, y, 0.65, 18, PAL.plaster);
-    // arcade on the front
-    for (let i = 0; i < 3; i++) leftRect(ctx, x, y, 0.65, 0.12 + i * 0.28, 0.3 + i * 0.28, 0, 10, '#6d5a4a');
-    rightRect(ctx, x, y, 0.65, 0.3, 0.55, 8, 13, '#3b4a5a');
-    gable(ctx, x, y - 18, 0.65, 14, PAL.terracotta, PAL.plaster);
-    flag(ctx, x + 4, y - 30, 16, PAL.boatBlue, t);
+    box(ctx, x + 2, y - 1, 0.5, 16, PAL.plaster);
+    leftRect(ctx, x + 2, y - 1, 0.5, 0.35, 0.65, 0, 10, PAL.woodDark);
+    colonnade(ctx, x, y, 0.68, 16, 2, 'left');
+    gable(ctx, x, y - 16, 0.68, 10, PAL.terracotta, PAL.marble);
     return;
   }
   if (stage === 2) {
-    groundShadow(ctx, x, y, 0.8);
-    campanile(ctx, x - 7, y - 7, 42);
-    box(ctx, x + 2, y + 2, 0.6, 20, PAL.plaster);
-    for (let i = 0; i < 3; i++) leftRect(ctx, x + 2, y + 2, 0.6, 0.12 + i * 0.28, 0.3 + i * 0.28, 0, 10, '#6d5a4a');
-    rightRect(ctx, x + 2, y + 2, 0.6, 0.3, 0.5, 9, 15, '#3b4a5a');
-    rightRect(ctx, x + 2, y + 2, 0.6, 0.62, 0.82, 9, 15, '#3b4a5a');
-    gable(ctx, x + 2, y - 18, 0.6, 13, PAL.terracotta, PAL.plaster);
+    // agora with a stoa and a bronze statue
+    groundShadow(ctx, x, y, 0.85);
+    box(ctx, x + 3, y - 2, 0.6, 15, PAL.plasterWarm);
+    colonnade(ctx, x, y, 0.8, 15, 5, 'left');
+    gable(ctx, x, y - 15, 0.8, 9, PAL.terracotta, PAL.marble);
+    statue(ctx, x + 18, y + 8);
     return;
   }
-  // stage 3+: palazzo with dome and campanile
-  groundShadow(ctx, x, y, 0.95);
-  campanile(ctx, x - 16, y - 8, 52);
-  box(ctx, x + 2, y + 2, 0.72, 24, PAL.plasterWarm);
-  for (let i = 0; i < 4; i++) leftRect(ctx, x + 2, y + 2, 0.72, 0.08 + i * 0.23, 0.22 + i * 0.23, 0, 11, '#6d5a4a');
-  for (let i = 0; i < 3; i++) rightRect(ctx, x + 2, y + 2, 0.72, 0.15 + i * 0.28, 0.3 + i * 0.28, 12, 18, '#3b4a5a');
-  box(ctx, x + 2, y - 22, 0.42, 6, PAL.plaster);
-  dome(ctx, x + 2, y - 30, 13, PAL.terracotta);
-  flag(ctx, x + 2, y - 46, 12, PAL.boatBlue, t);
+  // stage 3+: marble temple on a stepped base, painted frieze, tiled roof
+  groundShadow(ctx, x, y, 1);
+  box(ctx, x, y, 0.95, 3, PAL.marbleShade);
+  box(ctx, x, y - 3, 0.88, 3, '#e8e2d6');
+  const base = y - 6;
+  box(ctx, x, base, 0.6, 24, PAL.plasterWarm);
+  colonnade(ctx, x, base, 0.82, 24, 4);
+  const top = base - 24;
+  box(ctx, x, top, 0.86, 5, PAL.marble);
+  leftRect(ctx, x, top, 0.86, 0, 1, 1.5, 3.5, PAL.aegean);
+  rightRect(ctx, x, top, 0.86, 0, 1, 1.5, 3.5, PAL.terracottaDark);
+  gable(ctx, x, top - 5, 0.86, 10, PAL.terracotta, PAL.marble);
+  flag(ctx, x + 14, top - 14, 10, PAL.aegean, t);
 }

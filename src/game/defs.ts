@@ -30,19 +30,19 @@ export interface ResourceDef {
 
 export const RESOURCES: Record<ResourceId, ResourceDef> = {
   wood: { name: 'Wood', icon: '🪵', price: 1 },
-  stone: { name: 'Stone', icon: '🪨', price: 1.5 },
+  stone: { name: 'Marble', icon: '🪨', price: 1.5 },
   food: { name: 'Food', icon: '🐟', price: 1 },
   olives: { name: 'Olives', icon: '🫒', price: 2 },
   oil: { name: 'Olive oil', icon: '🏺', price: 10 },
   planks: { name: 'Planks', icon: '🪜', price: 4 },
   terracotta: { name: 'Terracotta', icon: '🧱', price: 6 },
-  gold: { name: 'Gold', icon: '🪙', price: 0 },
+  gold: { name: 'Drachmae', icon: '🪙', price: 0 },
 };
 
 export const NODES: Record<NodeType, { name: string; plural: string; gives: ResourceId }> = {
   tree: { name: 'Pine', plural: 'pines', gives: 'wood' },
-  rock: { name: 'Limestone', plural: 'limestone rocks', gives: 'stone' },
-  bush: { name: 'Lemon tree', plural: 'lemon trees', gives: 'food' },
+  rock: { name: 'Marble rock', plural: 'marble rocks', gives: 'stone' },
+  bush: { name: 'Fig tree', plural: 'fig trees', gives: 'food' },
 };
 
 export type Placement = 'land' | 'grass' | 'coast';
@@ -69,9 +69,9 @@ export interface BuildingDef {
 
 export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   hall: {
-    name: 'Town Hall',
+    name: 'Agora',
     icon: '🏛️',
-    desc: 'The heart of your island. Grows with every stage.',
+    desc: 'The heart of your polis. From a camp to a marble temple, it grows with every stage.',
     stage: 0,
     cost: {},
     workers: 0,
@@ -104,7 +104,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   quarry: {
     name: 'Quarry',
     icon: '⛏️',
-    desc: 'Cuts limestone. Faster for each adjacent rock (max 3).',
+    desc: 'Cuts marble. Faster for each adjacent marble rock (max 3).',
     stage: 0,
     cost: { wood: 20 },
     workers: 1,
@@ -114,9 +114,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     buildable: true,
   },
   garden: {
-    name: 'Vegetable Garden',
-    icon: '🍅',
-    desc: 'Grows tomatoes and greens to feed your people. Needs grass.',
+    name: 'Barley Field',
+    icon: '🌾',
+    desc: 'Grows barley for bread to feed your people. Needs grass.',
     stage: 0,
     cost: { wood: 15, stone: 5 },
     workers: 1,
@@ -159,9 +159,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     buildable: true,
   },
   sawmill: {
-    name: 'Sawmill',
+    name: 'Carpenter',
     icon: '🪚',
-    desc: 'Turns wood into planks.',
+    desc: 'Saws logs into planks by hand.',
     stage: 1,
     cost: { wood: 40, stone: 25 },
     workers: 2,
@@ -173,7 +173,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   kiln: {
     name: 'Kiln',
     icon: '🔥',
-    desc: 'Fires stone and clay into terracotta tiles.',
+    desc: 'Fires clay into terracotta roof tiles and pottery.',
     stage: 2,
     cost: { planks: 30, stone: 50 },
     workers: 2,
@@ -194,9 +194,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     buildable: true,
   },
   lighthouse: {
-    name: 'Lighthouse',
+    name: 'Beacon Tower',
     icon: '🗼',
-    desc: 'Harbors sell 50% faster. Build on the coast. Only one.',
+    desc: 'Its fire guides merchant ships: harbors sell 50% faster. Build on the coast. Only one.',
     stage: 3,
     cost: { terracotta: 60, planks: 60, gold: 500 },
     workers: 1,
@@ -231,7 +231,7 @@ export interface StageDef {
 
 export const STAGES: StageDef[] = [
   { name: 'Camp', radius: 5.3, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '' },
-  { name: 'Village', radius: 7.2, cost: { planks: 60, oil: 20, gold: 250 }, unlocks: 'Oil Press, Sawmill, more land' },
+  { name: 'Village', radius: 7.2, cost: { planks: 60, oil: 20, gold: 250 }, unlocks: 'Oil Press, Carpenter, more land' },
   { name: 'Town', radius: 9.8, cost: { terracotta: 80, oil: 60, gold: 1000 }, unlocks: 'Kiln, more land' },
-  { name: 'City', radius: 99, cost: null, unlocks: 'Lighthouse, the whole island' },
+  { name: 'Polis', radius: 99, cost: null, unlocks: 'Beacon Tower, a marble temple, the whole island' },
 ];

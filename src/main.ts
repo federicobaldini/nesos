@@ -84,8 +84,8 @@ setupTitleScreen({
   onPlay() {
     if (welcome) hud.toast(welcome, 'good');
     else if (!save) {
-      hud.toast('Click pines 🌲, rocks 🪨 and lemon trees 🍋 to gather resources.');
-      setTimeout(() => hud.toast('Build from the menu below, then link buildings to the Town Hall with roads (R).'), 2500);
+      hud.toast('Click pines 🌲, marble rocks 🪨 and fig trees 🌳 to gather resources.');
+      setTimeout(() => hud.toast('Build from the menu below, then link buildings to the Agora with roads (R).'), 2500);
     }
   },
   onNewIsland: () => ctrl.reset(),

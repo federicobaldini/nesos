@@ -1,6 +1,6 @@
 # Isolotto
 
-A cozy Mediterranean island builder that runs in the browser. Built with TypeScript, Vite and Canvas 2D, with no image assets: all art is drawn in code.
+A cozy island builder set in ancient Greece, running in the browser. Built with TypeScript, Vite and Canvas 2D, with no image assets: all art is drawn in code.
 
 ## Run
 
@@ -12,13 +12,13 @@ npm run build    # production build in dist/
 
 ## Gameplay
 
-- Click pines, limestone rocks and lemon trees to gather wood, stone and food.
+- Click pines, marble rocks and fig trees to gather wood, marble and food.
 - Build from the bottom bar (keys 1–9). Woodcutters and quarries get faster with adjacent trees or rocks, up to 3.
-- Every building must touch a road linked to the Town Hall, or it won't work. Drag to paint roads (R). The bulldozer (X) removes roads and buildings, and clears trees and rocks to free up space.
+- Every building must touch a road linked to the Agora, or it won't work. Drag to paint roads (R). The bulldozer (X) removes roads and buildings, and clears trees and rocks to free up space.
 - Buildings need workers. Cottages raise the population cap, and people need food to grow. Hungry people work at half speed.
 - Olive groves grow olives; oil presses turn them into valuable olive oil.
 - Harbors, built on the coast, sell every resource you mark with 💰 for gold.
-- Pay the stage cost to grow Camp → Village → Town → City. Each stage raises new land from the sea and unlocks buildings: Oil Press, Sawmill, Kiln, Lighthouse.
+- Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks buildings: Oil Press, Carpenter, Kiln, Beacon Tower.
 - Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.
 
 ## Controls

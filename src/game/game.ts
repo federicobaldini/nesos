@@ -80,7 +80,7 @@ export class Game {
   /** Tile indices covered by road. */
   roads = new Set<number>();
   private cleared = new Set<number>();
-  /** Road tiles linked to the Town Hall (recomputed lazily). */
+  /** Road tiles linked to the Agora (recomputed lazily). */
   private connected = new Set<number>();
   private networkDirty = true;
   private active: boolean[] = [];
@@ -168,7 +168,7 @@ export class Game {
   private hall() {
     return this.buildings.find((b) => b.type === 'hall')!;
   }
-  /** Flood-fill the road network outward from the Town Hall. */
+  /** Flood-fill the road network outward from the Agora. */
   private refreshNetwork() {
     this.networkDirty = false;
     this.connected.clear();
@@ -198,7 +198,7 @@ export class Game {
     if (this.networkDirty) this.refreshNetwork();
     return this.connected.has(y * SIZE + x);
   }
-  /** A building works only if it touches the Town Hall or a road linked to it. */
+  /** A building works only if it touches the Agora or a road linked to it. */
   isLinked(b: { x: number; y: number; type?: BuildingId }) {
     if (b.type === 'hall') return true;
     const h = this.hall();
@@ -224,7 +224,7 @@ export class Game {
     this.networkDirty = true;
     return true;
   }
-  /** Bulldozer: removes a road, a building (not the Town Hall) or a tree/rock (giving a few resources). */
+  /** Bulldozer: removes a road, a building (not the Agora) or a tree/rock (giving a few resources). */
   clearTile(x: number, y: number): 'road' | 'building' | 'node' | null {
     const t = this.tileAt(x, y);
     if (t?.node && this.isActive(x, y)) {
@@ -290,7 +290,7 @@ export class Game {
     }
     this.pay(this.costOf(type));
     this.addBuilding(type, x, y);
-    if (!this.isLinked({ x, y })) this.toast('Connect it to the Town Hall with a road (R) so it can work.');
+    if (!this.isLinked({ x, y })) this.toast('Connect it to the Agora with a road (R) so it can work.');
     if (type === 'harbor' && this.count('harbor') === 1)
       this.toast('Tip: toggle 💰 on the resources at the top to choose what your harbors sell.');
     return true;

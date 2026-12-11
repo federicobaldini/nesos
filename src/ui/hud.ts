@@ -43,7 +43,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''):
 
 const $ = (id: string) => document.getElementById(id)!;
 
-const STAGE_ICONS = ['⛺', '🏘️', '⛪', '🏛️'];
+const STAGE_ICONS = ['⛺', '🏘️', '🏺', '🏛️'];
 
 /** Resources that only appear in the top bar once they become relevant. */
 const RESOURCE_UNLOCK: Partial<Record<ResourceId, number>> = { oil: 1, planks: 1, terracotta: 2 };
@@ -67,7 +67,7 @@ const TOOL_INFO: Record<'road' | 'bulldoze', { name: string; icon: string; key: 
     name: 'Road',
     icon: '🛤️',
     key: 'R',
-    desc: 'Every building must touch a road linked to the Town Hall to work. Click and drag to paint.',
+    desc: 'Every building must touch a road linked to the Agora to work. Click and drag to paint.',
   },
   bulldoze: {
     name: 'Bulldozer',
@@ -397,7 +397,7 @@ export class Hud {
       let cls = 'ok';
       if (b.type === 'hall') s = `👥 Houses ${g.popCap() - g.buildings.filter((o) => o.status !== 'noRoad').reduce((n, o) => n + (BUILDINGS[o.type].popCap ?? 0), 0)} people. Expand the island from the panel on the left.`;
       else if (b.status === 'noRoad') {
-        s = '🚧 Not connected. Build a road (R) from here to the Town Hall.';
+        s = '🚧 Not connected. Build a road (R) from here to the Agora.';
         cls = 'bad';
       } else if (b.status === 'noWorkers') {
         s = '💤 Not enough workers. Build cottages and keep people fed.';
