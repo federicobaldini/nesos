@@ -562,11 +562,11 @@ export type AgoraLook = 'camp' | 'megaron' | 'stoa' | 'temple';
 
 export const STAGES: StageDef[] = [
   { name: 'Camp', radius: 5.3, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '', agora: 'camp' },
-  { name: 'Hamlet', radius: 6.3, cost: { planks: 40, oil: 10, wool: 15, gold: 150 }, unlocks: 'Oil Press, Carpenter, Vineyard, Sheepfold, more land', agora: 'megaron' },
-  { name: 'Village', radius: 7.2, cost: { planks: 80, paper: 30, cloth: 20, wine: 20, gold: 400 }, unlocks: 'Storehouse, Barracks (raiders start to come by sea), Copper Mine, Papyrus Workshop, Winery, Weaver, Fountain, more land', agora: 'megaron' },
-  { name: 'Market Town', radius: 8.5, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, Bronze Statue, more land', agora: 'stoa' },
-  { name: 'Town', radius: 9.8, cost: { bronze: 50, scrolls: 30, wisdom: 25, gold: 2000 }, unlocks: 'Scriptorium, School, more land', agora: 'stoa' },
-  { name: 'City', radius: 11.5, cost: { terracotta: 150, bronze: 80, wisdom: 60, gold: 4000 }, unlocks: 'Beacon Tower, more land', agora: 'stoa' },
+  { name: 'Hamlet', radius: 7.8, cost: { planks: 40, oil: 10, wool: 15, gold: 150 }, unlocks: 'Oil Press, Carpenter, Vineyard, Sheepfold, more land', agora: 'megaron' },
+  { name: 'Village', radius: 10.3, cost: { planks: 80, paper: 30, cloth: 20, wine: 20, gold: 400 }, unlocks: 'Storehouse, Barracks (raiders start to come by sea), Copper Mine, Papyrus Workshop, Winery, Weaver, Fountain, more land', agora: 'megaron' },
+  { name: 'Market Town', radius: 12.8, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, Bronze Statue, more land', agora: 'stoa' },
+  { name: 'Town', radius: 15.3, cost: { bronze: 50, scrolls: 30, wisdom: 25, gold: 2000 }, unlocks: 'Scriptorium, School, more land', agora: 'stoa' },
+  { name: 'City', radius: 17.8, cost: { terracotta: 150, bronze: 80, wisdom: 60, gold: 4000 }, unlocks: 'Beacon Tower, more land', agora: 'stoa' },
   { name: 'Polis', radius: 99, cost: null, unlocks: 'Academy, a marble temple, the whole island', agora: 'temple' },
 ];
 

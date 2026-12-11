@@ -1,6 +1,6 @@
 // Shared simulation types and small helpers: buildings, save format, events, resource maps and tile directions.
 import { RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type ResourceId } from './defs';
-import { SIZE } from './island';
+import { CENTER, SIZE } from './island';
 import type { RaidState } from './raids';
 
 export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'noNodes' | 'paused';
@@ -22,7 +22,7 @@ export interface Building {
 }
 
 export interface SaveData {
-  version: 4;
+  version: 5;
   seed: number;
   stage: number;
   res: Record<ResourceId, number>;
@@ -46,7 +46,22 @@ const V2_STAGE_INDEX = [0, 2, 4, 6];
 /** Saves before version 4 had a single food good, which came from fishing huts, barley fields and fig trees. */
 const OLD_FOOD = 'food';
 
+/** Saves before version 5 had a 34-tile map centred on tile 17. */
+const V4_SIZE = 34;
+const V4_CENTER = 17;
+
 type OldSave = Omit<SaveData, 'version'> & { version: number };
+
+/** Moves everything on an old, smaller map to the same place around the centre of the current one. */
+function recentre(data: OldSave) {
+  const k = CENTER - V4_CENTER;
+  const index = (i: number) => tileIndex((i % V4_SIZE) + k, Math.floor(i / V4_SIZE) + k);
+  for (const b of data.buildings) [b.x, b.y] = [b.x + k, b.y + k];
+  data.roads = data.roads?.map(index);
+  data.cleared = data.cleared?.map(index);
+  data.inlets = data.inlets?.map(index);
+  for (const f of data.raid?.fronts ?? []) Object.assign(f, { landX: f.landX + k, landY: f.landY + k, x: f.x + k, y: f.y + k });
+}
 
 /** Brings an older save up to the current format. */
 function migrate(data: OldSave): SaveData {
@@ -59,14 +74,15 @@ function migrate(data: OldSave): SaveData {
     delete res[OLD_FOOD];
     delete sell[OLD_FOOD];
   }
-  return { ...data, version: 4 };
+  if (data.version < 5) recentre(data);
+  return { ...data, version: 5 };
 }
 
 /** Reads a save from JSON text: undefined when it is not a save of the current or an earlier supported format. */
 export function parseSave(raw: string): SaveData | undefined {
   try {
     const data = JSON.parse(raw) as OldSave;
-    const valid = [2, 3, 4].includes(data?.version) && Number.isFinite(data.seed) && Array.isArray(data.buildings) && typeof data.res === 'object';
+    const valid = [2, 3, 4, 5].includes(data?.version) && Number.isFinite(data.seed) && Array.isArray(data.buildings) && typeof data.res === 'object';
     return valid ? migrate(data) : undefined;
   } catch {
     return undefined;

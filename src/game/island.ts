@@ -1,8 +1,19 @@
 // Procedural island generation (deterministic from a seed).
 import { BUILDINGS, STAGES, type NodeType } from './defs';
 
-export const SIZE = 34;
-export const CENTER = 17;
+export const SIZE = 48;
+export const CENTER = 24;
+/**
+ * The noise is sampled as if the centre stood at this tile, where it was on the first, smaller maps:
+ * islands from older saves keep their coast, trees and rocks, with new land around them.
+ */
+const NOISE_CENTER = 17;
+/** Land reaches this far from the centre, plus up to COAST_NOISE more where the noise pushes the coast out. */
+const ISLAND_RADIUS = 14;
+const COAST_NOISE = 7;
+/** Beyond this no tile is land, whatever the noise: copper rings stop here. */
+const MAX_LAND_DIST = ISLAND_RADIUS + COAST_NOISE;
+const SHIFT = NOISE_CENTER - CENTER;
 
 export interface Tile {
   x: number;
@@ -21,6 +32,9 @@ export function hash2(x: number, y: number, seed: number): number {
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
+
+/** A tile's stable random value, in the noise's coordinates. */
+const noiseHash = (t: Tile, seed: number) => hash2(t.x + SHIFT, t.y + SHIFT, seed);
 
 function valueNoise(x: number, y: number, seed: number): number {
   const ix = Math.floor(x);
@@ -50,21 +64,22 @@ export function generateIsland(seed: number): Tile[] {
   const tiles: Tile[] = [];
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
+      const [nx, ny] = [x + SHIFT, y + SHIFT];
       const d = Math.hypot(x - CENTER, y - CENTER);
-      const n = fbm(x / 5, y / 5, seed);
+      const n = fbm(nx / 5, ny / 5, seed);
       const inside = x > 1 && y > 1 && x < SIZE - 2 && y < SIZE - 2;
-      const land = inside && d < 10 + n * 5;
-      const dist = d * (0.8 + 0.4 * fbm(x / 4 + 50, y / 4 + 50, seed + 5));
+      const land = inside && d < ISLAND_RADIUS + n * COAST_NOISE;
+      const dist = d * (0.8 + 0.4 * fbm(nx / 4 + 50, ny / 4 + 50, seed + 5));
       let node: NodeType | null = null;
       if (land && d >= 1.5) {
-        const r = hash2(x, y, seed + 3);
-        const forest = fbm(x / 3.5 + 100, y / 3.5, seed + 9);
-        const rocky = fbm(x / 3 + 200, y / 3, seed + 11);
+        const r = hash2(nx, ny, seed + 3);
+        const forest = fbm(nx / 3.5 + 100, ny / 3.5, seed + 9);
+        const rocky = fbm(nx / 3 + 200, ny / 3, seed + 11);
         if ((forest > 0.55 && r < 0.6) || r < 0.06) node = 'tree';
         else if ((rocky > 0.62 && r < 0.5) || r > 0.965) node = 'rock';
         else if (r > 0.93) node = 'bush';
       }
-      tiles.push({ x, y, land, dist, node, rnd: hash2(x, y, seed + 77) });
+      tiles.push({ x, y, land, dist, node, rnd: hash2(nx, ny, seed + 77) });
     }
   }
   ensureStartingNodes(tiles, seed);
@@ -86,7 +101,7 @@ function ensureStartingNodes(tiles: Tile[], seed: number) {
     let count = start.filter((t) => t.node === type).length;
     const free = start
       .filter((t) => !t.node && Math.hypot(t.x - CENTER, t.y - CENTER) >= 2)
-      .sort((a, b) => hash2(a.x, a.y, seed + 500 + salt) - hash2(b.x, b.y, seed + 500 + salt));
+      .sort((a, b) => noiseHash(a, seed + 500 + salt) - noiseHash(b, seed + 500 + salt));
     salt++;
     for (const t of free) {
       if (count >= min) break;
@@ -106,17 +121,17 @@ function placeCopper(tiles: Tile[], seed: number) {
   // natural outcrops in the hills
   for (const t of tiles) {
     if (!free(t) || t.dist <= STAGES[0].radius) continue;
-    if (fbm(t.x / 2.5 + 300, t.y / 2.5, seed + 13) > 0.64 && hash2(t.x, t.y, seed + 15) < 0.5) t.node = 'copper';
+    if (fbm((t.x + SHIFT) / 2.5 + 300, (t.y + SHIFT) / 2.5, seed + 13) > 0.64 && noiseHash(t, seed + 15) < 0.5) t.node = 'copper';
   }
   // guarantee a couple of clusters in each later ring
   for (let s = BUILDINGS.mine.stage; s < STAGES.length; s++) {
     const inner = STAGES[s - 1].radius;
-    const outer = Math.min(STAGES[s].radius, 14);
+    const outer = Math.min(STAGES[s].radius, MAX_LAND_DIST);
     const ring = tiles.filter((t) => t.land && t.dist > inner && t.dist <= outer);
     let count = ring.filter((t) => t.node === 'copper').length;
     const spots = ring
       .filter((t) => free(t) && t.node !== 'rock')
-      .sort((a, b) => hash2(a.x, a.y, seed + 600 + s) - hash2(b.x, b.y, seed + 600 + s));
+      .sort((a, b) => noiseHash(a, seed + 600 + s) - noiseHash(b, seed + 600 + s));
     for (const t of spots) {
       if (count >= 6) break;
       if (t.node) continue;
