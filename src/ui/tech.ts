@@ -6,9 +6,9 @@ import { STAGES } from '../game/defs';
 import { icon, type IconId } from './icons';
 import { fmt } from './hud';
 
-const NODE_W = 190;
+const NODE_W = 180;
 const NODE_H = 92;
-const GAP_X = 56;
+const GAP_X = 40;
 const GAP_Y = 18;
 
 function techIcon(t: TechDef): IconId {

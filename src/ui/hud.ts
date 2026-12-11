@@ -50,7 +50,6 @@ const $ = (id: string) => document.getElementById(id)!;
 const STAGE_ICONS: IconId[] = ['tent', 'megaron', 'stoa', 'hall'];
 
 /** Resources that only appear in the top bar once they become relevant. */
-const RESOURCE_UNLOCK: Partial<Record<ResourceId, number>> = { oil: 1, planks: 1, terracotta: 2 };
 
 interface Category {
   name: string;
@@ -61,8 +60,9 @@ const CATEGORIES: Category[] = [
   { name: 'Roads', icon: 'road', items: ['road', 'demolish'] },
   { name: 'Homes', icon: 'house', items: ['house'] },
   { name: 'Food', icon: 'food', items: ['garden', 'fishery'] },
-  { name: 'Resources', icon: 'woodcutter', items: ['woodcutter', 'quarry', 'olivegrove'] },
-  { name: 'Workshops', icon: 'oil', items: ['oilpress', 'sawmill', 'kiln'] },
+  { name: 'Resources', icon: 'woodcutter', items: ['woodcutter', 'quarry', 'olivegrove', 'mine', 'papermaker'] },
+  { name: 'Workshops', icon: 'oil', items: ['oilpress', 'sawmill', 'kiln', 'foundry', 'scriptorium'] },
+  { name: 'Learning', icon: 'wisdom', items: ['school', 'academy'] },
   { name: 'Trade', icon: 'harbor', items: ['harbor', 'storehouse', 'lighthouse'] },
 ];
 
@@ -169,7 +169,8 @@ export class Hud {
       for (const id of c.items) {
         const info = id === 'road' || id === 'demolish' ? TOOL_INFO[id] : null;
         const def = info ? null : BUILDINGS[id as BuildingId];
-        const key = info ? info.key : String(BUILD_ORDER.indexOf(id as BuildingId) + 1);
+        const n = BUILD_ORDER.indexOf(id as BuildingId) + 1;
+        const key = info ? info.key : n <= 9 ? String(n) : '';
         const root = el('button', 'card');
         root.innerHTML = `<span class="key">${key}</span><span class="big">${icon(id)}</span><span class="name">${info?.name ?? def!.name}</span>`;
         const costEl = el('span', 'costs');
@@ -234,7 +235,7 @@ export class Hud {
       if (def.sells) rows.push(`<div class="tip-row"><span>Ships</span><span>${def.sells} goods/s</span></div>`);
       rows.push(`<div class="tip-row"><span>Place</span><span>${PLACEMENT_TEXT[def.placement]} · by a road</span></div>`);
       if (def.needsAdjacent) rows.push(`<div class="tip-row"><span>Bonus</span><span>×1 per adjacent ${NODES[def.needsAdjacent].name.toLowerCase()} (max 3)</span></div>`);
-      html = `<div class="tip-head"><span class="big">${icon(id)}</span><b>${def.name}</b><kbd>${BUILD_ORDER.indexOf(id) + 1}</kbd></div>
+      html = `<div class="tip-head"><span class="big">${icon(id)}</span><b>${def.name}</b>${BUILD_ORDER.indexOf(id) < 9 ? `<kbd>${BUILD_ORDER.indexOf(id) + 1}</kbd>` : ''}</div>
         <p>${def.desc}</p>${rows.join('')}${locked ? `<div class="tip-lock">${icon('lock')} Unlocks when your island becomes a ${STAGES[def.stage].name}</div>` : ''}`;
     }
     tip.innerHTML = html;
@@ -365,14 +366,19 @@ export class Hud {
   // ---------- per-frame update ----------
   update() {
     const g = this.game;
+    let shown = 0;
     for (const [r, c] of this.chips) {
-      const unlock = RESOURCE_UNLOCK[r];
+      const unlock = RESOURCES[r].stage;
       c.root.classList.toggle('hidden', unlock !== undefined && g.stage < unlock && g.res[r] < 1);
+      if (!c.root.classList.contains('hidden')) shown++;
       c.amt.textContent = fmt(g.res[r]);
       c.rate.textContent = fmtRate(g.rates[r]);
       c.rate.className = 'rate ' + (g.rates[r] < 0 ? 'neg' : 'pos');
       c.sell?.classList.toggle('on', g.sell[r]);
     }
+    const many = shown > 9;
+    $('resources').classList.toggle('many', many);
+    document.querySelector('.brand')?.classList.toggle('crowded', many);
     const hungry = g.fed < 0.99 && g.pop > 0;
     $('pop').innerHTML = `<span class="ic">${icon('people')}</span><span class="nums"><span class="amt">${Math.floor(g.pop)}/${g.popCap()}</span><span class="rate ${hungry ? 'neg' : ''}">${hungry ? 'hungry!' : `${g.workersFree} idle`}</span></span>`;
 
