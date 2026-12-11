@@ -629,13 +629,15 @@ export interface DifficultyDef {
   /** Raiders in each raid, and time between raids. */
   raidSize: number;
   raidInterval: number;
+  /** How likely the rivals are to choose each kind of attack. */
+  attacks: Record<AttackKind, number>;
 }
 
 export const DIFFICULTIES: DifficultyDef[] = [
-  { id: 'peaceful', name: 'Peaceful', hint: 'The rival islands grow, but never send raiders.', raids: false, lead: -1, growth: 0.8, raidSize: 0, raidInterval: 1 },
-  { id: 'easy', name: 'Easy', hint: 'Rivals stay a stage behind you. Smaller raids, further apart.', raids: true, lead: -1, growth: 0.8, raidSize: 0.75, raidInterval: 1.35 },
-  { id: 'normal', name: 'Normal', hint: 'The strongest rival keeps pace with your island.', raids: true, lead: 0, growth: 1, raidSize: 1, raidInterval: 1 },
-  { id: 'hard', name: 'Hard', hint: 'The strongest rival grows a stage ahead of you. Bigger raids, more often.', raids: true, lead: 1, growth: 1.3, raidSize: 1.3, raidInterval: 0.75 },
+  { id: 'peaceful', name: 'Peaceful', hint: 'The rival islands grow, but never attack you.', raids: false, lead: -1, growth: 0.8, raidSize: 0, raidInterval: 1, attacks: { raid: 1, destroy: 0, conquest: 0 } },
+  { id: 'easy', name: 'Easy', hint: 'Rivals stay a stage behind you and never try to conquer you. Smaller attacks, further apart.', raids: true, lead: -1, growth: 0.8, raidSize: 0.75, raidInterval: 1.35, attacks: { raid: 0.7, destroy: 0.3, conquest: 0 } },
+  { id: 'normal', name: 'Normal', hint: 'The strongest rival keeps pace with your island.', raids: true, lead: 0, growth: 1, raidSize: 1, raidInterval: 1, attacks: { raid: 0.5, destroy: 0.3, conquest: 0.2 } },
+  { id: 'hard', name: 'Hard', hint: 'The strongest rival grows a stage ahead of you. Bigger attacks, more often, and more of them out to conquer.', raids: true, lead: 1, growth: 1.3, raidSize: 1.3, raidInterval: 0.75, attacks: { raid: 0.4, destroy: 0.3, conquest: 0.3 } },
 ];
 export const DEFAULT_DIFFICULTY: DifficultyId = 'normal';
 
@@ -650,13 +652,86 @@ export const RIVAL = {
   /** Seconds a rival takes to grow one stage at Normal difficulty, while it is below its cap. */
   stageTime: 300,
   /** Radius of a rival's land at each stage, in tiles. */
-  radius: [2, 2.5, 3, 3.5, 4, 4.5, 5],
+  radius: [2, 2.5, 3, 3.5, 4, 4.8, 5.6],
+  /**
+   * From this stage a rival raises a land bridge toward the player's island, halfway at first;
+   * from the next one the bridge reaches the player's shore and the two islands share a walled border.
+   */
+  bridgeStage: 4,
+  /** Half the width of the land bridge, in tiles, before the noise widens it. */
+  bridgeWidth: 2.4,
   /** Buildings standing at the start of each stage; more go up as the rival grows toward the next. */
   buildings: [2, 4, 7, 10, 14, 18, 22],
   /** Seconds of growth a rival gains when its raiders carry off all they came for, and loses when every raider falls. */
   lootGain: 120,
   defeatLoss: 240,
+  /** Defenders of a rival island at each of its stages. */
+  garrison: [0, 2, 4, 6, 9, 12, 16],
+  /** Fighting strength of one defender. */
+  defenderStrength: 0.7,
 };
+
+// ---------------- attacks ----------------
+
+/** Raid: carry off goods. Destroy: burn buildings. Conquest: take the agora and force a tribute. */
+export type AttackKind = 'raid' | 'destroy' | 'conquest';
+
+export const ATTACK_KINDS: Record<AttackKind, { name: string; verb: string; desc: string }> = {
+  raid: { name: 'Raid', verb: 'raid', desc: 'Carry off drachmae and goods.' },
+  destroy: { name: 'Destroy', verb: 'lay waste to', desc: 'Burn buildings and set the island back.' },
+  conquest: { name: 'Conquest', verb: 'conquer', desc: 'Take the agora and make the island pay tribute.' },
+};
+
+/** What each kind of enemy attack on the player's island goes after. */
+export const ENEMY_ATTACK: Record<AttackKind, { plunder: number; burns: (size: number) => number }> = {
+  raid: { plunder: 0.18, burns: () => 0 },
+  destroy: { plunder: 0.03, burns: (size) => size * 2 + 1 },
+  conquest: { plunder: 0, burns: () => 0 },
+};
+
+/** A rival tries to conquer only from this stage on, and only when it stands at most this far below the player. */
+export const CONQUEST_MIN_STAGE = 3;
+export const CONQUEST_MAX_GAP = 1;
+
+export const TRIBUTE = {
+  /** Seconds an attacker must hold an undefended agora to impose a tribute. */
+  holdTime: 15,
+  /** Drachmae a second the player pays a rival that conquered them, by the player's stage, and for how long. */
+  paid: [0, 0, 1, 2, 3, 5, 8],
+  paidTime: 600,
+  /** Drachmae a second a rival the player conquered pays, by its stage. */
+  received: [0.3, 0.6, 1, 1.6, 2.4, 3.5, 5],
+};
+
+export const EXPEDITION = {
+  /** Tiles per second: warships, and hoplites marching overland. */
+  shipSpeed: 1.6,
+  marchSpeed: 1,
+  /** Share of the enemy's strength that falls each second of fighting. */
+  killRate: 0.12,
+  /** Longest a battle lasts before the hoplites fall back, in seconds. */
+  maxFight: 60,
+  /** Defenders fight this much harder for their own agora against a conquest. */
+  citadel: 1.5,
+  /** Seconds the victors spend setting the island alight, and growth it loses, in seconds. */
+  burnTime: 12,
+  destroySetback: 360,
+  /** Growth a raided island loses, in seconds. */
+  raidSetback: 60,
+  /** Survivors needed to carry off the whole of an island's loot. */
+  fullCrew: 6,
+};
+
+/** What a rival island has to carry off, at each of its stages. */
+export const RIVAL_LOOT: Cost[] = [
+  { gold: 20, wood: 20 },
+  { gold: 60, wood: 40, stone: 30 },
+  { gold: 150, planks: 30, oil: 15 },
+  { gold: 350, planks: 50, wine: 20, cloth: 15 },
+  { gold: 700, terracotta: 40, bronze: 15 },
+  { gold: 1200, bronze: 30, scrolls: 20 },
+  { gold: 2000, bronze: 50, scrolls: 30 },
+];
 
 /** What a rival island builds, and from which of its stages. */
 export const RIVAL_BUILDINGS: [BuildingId, number][] = [
@@ -705,7 +780,13 @@ export type TechEffect =
   /** Time between raids. */
   | { kind: 'raidInterval'; mult: number }
   /** Speed at which the rival islands grow. */
-  | { kind: 'rivalGrowth'; mult: number };
+  | { kind: 'rivalGrowth'; mult: number }
+  /** Speed of the player's warships. */
+  | { kind: 'fleetSpeed'; mult: number }
+  /** Loot brought home by the player's expeditions. */
+  | { kind: 'expeditionLoot'; mult: number }
+  /** Tribute paid by conquered islands. */
+  | { kind: 'tribute'; mult: number };
 
 export type TechBranch = 'crafts' | 'farming' | 'sea' | 'transport' | 'civic' | 'learning' | 'household' | 'war';
 export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
@@ -793,11 +874,12 @@ export const TECHS: TechDef[] = [
   { id: 'symposium', name: 'Symposium', desc: 'Wine, songs and debate: wine sells for 50% more and vineyards grow 30% more.', branch: 'household', tier: 4, cost: { gold: 1400, wine: 110, wisdom: 30 }, requires: ['warpLoom'], stage: 4, effects: [{ kind: 'price', res: 'wine', mult: 1.5 }, { kind: 'production', building: 'vineyard', mult: 1.3 }] },
   { id: 'purpleDye', name: 'Purple Dye', desc: 'Dye from sea snails, worth its weight in silver: cloth sells for 60% more.', branch: 'household', tier: 5, cost: { gold: 2450, cloth: 140, wisdom: 70 }, requires: ['symposium'], stage: 5, effects: [{ kind: 'price', res: 'cloth', mult: 1.6 }] },
 
-  // Warfare: hoplites in the barracks, the rival islands and their raiders
+  // Warfare: hoplites in the barracks, the rival islands, their attacks and yours
   { id: 'envoys', name: 'Envoys', desc: 'Guest-friends on the rival islands bring news and stir up quarrels: rivals grow 25% slower.', branch: 'war', tier: 0, cost: { gold: 160, oil: 20 }, requires: [], stage: 1, effects: [{ kind: 'rivalGrowth', mult: 0.75 }] },
   { id: 'hiddenStores', name: 'Hidden Storerooms', desc: 'Goods kept in cellars and hillside caves: raiders carry off 40% less.', branch: 'war', tier: 1, cost: { gold: 220, stone: 90 }, requires: [], stage: 2, effects: [{ kind: 'raidLoot', mult: 0.6 }] },
   { id: 'phalanx', name: 'Phalanx', desc: 'Hoplites drill shoulder to shoulder behind locked shields: soldiers fight 50% stronger.', branch: 'war', tier: 2, cost: { gold: 380, bread: 60 }, requires: [], stage: 2, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
   { id: 'bronzeArmor', name: 'Bronze Armor', desc: 'Crested helmets, cuirasses and greaves: soldiers fight 50% stronger.', branch: 'war', tier: 3, cost: { gold: 900, bronze: 40 }, requires: ['phalanx'], stage: 3, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
   { id: 'strategoi', name: 'Strategoi', desc: 'Elected generals lead the army with a plan: soldiers fight 30% stronger.', branch: 'war', tier: 4, cost: { gold: 1500, wisdom: 40 }, requires: ['bronzeArmor', 'philosophy'], stage: 4, effects: [{ kind: 'soldierStrength', mult: 1.3 }] },
-  { id: 'triremes', name: 'Trireme Patrols', desc: 'Warships with bronze rams guard the coast: raids come half as often.', branch: 'war', tier: 5, cost: { gold: 2600, planks: 300, bronze: 90 }, requires: ['strategoi'], stage: 5, effects: [{ kind: 'raidInterval', mult: 2 }] },
+  { id: 'triremes', name: 'Trireme Patrols', desc: 'Warships with bronze rams guard the coast and carry your hoplites: attacks come half as often and expeditions sail 50% faster.', branch: 'war', tier: 5, cost: { gold: 2600, planks: 300, bronze: 90 }, requires: ['strategoi'], stage: 5, effects: [{ kind: 'raidInterval', mult: 2 }, { kind: 'fleetSpeed', mult: 1.5 }] },
+  { id: 'hegemony', name: 'Hegemony', desc: 'Your island leads a league of cities: conquered islands pay twice the tribute and expeditions bring back 50% more loot.', branch: 'war', tier: 6, cost: { gold: 4000, bronze: 120, wisdom: 90 }, requires: ['triremes'], stage: 6, effects: [{ kind: 'tribute', mult: 2 }, { kind: 'expeditionLoot', mult: 1.5 }] },
 ];

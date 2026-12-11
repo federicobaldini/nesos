@@ -56,6 +56,15 @@ export class TechBonuses {
   get raidIntervalMult() {
     return this.mult((e) => (e.kind === 'raidInterval' ? e.mult : undefined));
   }
+  get fleetSpeed() {
+    return this.mult((e) => (e.kind === 'fleetSpeed' ? e.mult : undefined));
+  }
+  get expeditionLootMult() {
+    return this.mult((e) => (e.kind === 'expeditionLoot' ? e.mult : undefined));
+  }
+  get tributeMult() {
+    return this.mult((e) => (e.kind === 'tribute' ? e.mult : undefined));
+  }
   get rivalGrowthMult() {
     return this.mult((e) => (e.kind === 'rivalGrowth' ? e.mult : undefined));
   }
