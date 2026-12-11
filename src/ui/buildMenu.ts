@@ -1,7 +1,6 @@
 // Build menu: category tabs, a card per tool or building with its live cost, and the hover tooltip.
 import { BUILDINGS, BUILD_ORDER, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, STAGES, type BuildingId, type Cost, type Tool } from '../game/defs';
 import type { Game } from '../game/game';
-import { costEntries } from '../game/types';
 import { $, costHtml, el, fitX, ioHtml, setHtml, tipRow, uiScale } from './dom';
 import { icon, type IconId } from './icons';
 
@@ -49,7 +48,6 @@ interface Card {
   root: HTMLButtonElement;
   costEl: HTMLElement;
   /** Last rendered cost state, to touch the DOM only when it changes. */
-  costKey: string;
 }
 
 /** What the build menu needs from the input controller. */
@@ -99,7 +97,7 @@ export class BuildMenu {
       this.hovered = null;
       this.tooltipEl.classList.add('hidden');
     });
-    this.cards.set(id, { root, costEl, costKey: '' });
+    this.cards.set(id, { root, costEl });
     return root;
   }
 
@@ -131,13 +129,7 @@ export class BuildMenu {
   }
 
   private updateToolCard(id: ToolOnly, c: Card) {
-    const cost = id === 'road' ? this.game.roadCost : {};
-    const key = id === 'road' ? JSON.stringify(cost) : '';
-    if (key && c.costKey !== key) {
-      c.costKey = key;
-      setHtml(c.costEl, costHtml(this.game, cost));
-    }
-    return { cost, locked: false };
+    return { cost: id === 'road' ? this.game.roadCost : {}, locked: false };
   }
 
   private updateBuildingCard(id: BuildingId, c: Card) {
@@ -147,11 +139,8 @@ export class BuildMenu {
     const maxed = !!def.maxCount && g.count(id) >= def.maxCount;
     const locked = g.stage < def.stage || maxed;
     const lockText = maxed ? 'Built' : `${icon('lock')} ${STAGES[def.stage].name}`;
-    const key = locked ? lockText : JSON.stringify(cost) + JSON.stringify(costEntries(cost).map(([r, v]) => g.res[r] >= v));
-    if (key !== c.costKey) {
-      c.costKey = key;
-      setHtml(c.costEl, locked ? `<span class="lock">${lockText}</span>` : costHtml(g, cost));
-    }
+    // the cost shows in the tooltip; the card only says why it cannot be built
+    setHtml(c.costEl, locked ? `<span class="lock">${lockText}</span>` : '');
     return { cost, locked };
   }
 

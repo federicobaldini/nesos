@@ -115,14 +115,11 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 2px 7px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  min-height: 18px;
 }
-.costs .icon {
-  width: 17px;
-  height: 17px;
-  margin-right: 1px;
+.costs:empty {
+  display: none;
 }
 .cost.short {
   color: var(--bad);
