@@ -99,12 +99,12 @@ export function placementError(town: Town, type: BuildingId, x: number, y: numbe
   return siteError(town, type, x, y) ?? (canAfford(town, costOf(town, type)) ? null : 'Not enough resources');
 }
 
-/** Why a building cannot go on a tile, whatever the town can afford; null if it can. */
-export function siteError(town: Town, type: BuildingId, x: number, y: number): string | null {
+/** Why a building cannot go on a tile, whatever the town can afford; null if it can. With `clearing`, a tree or rock there will be cleared first. */
+export function siteError(town: Town, type: BuildingId, x: number, y: number, clearing = false): string | null {
   const def = BUILDINGS[type];
   if (town.stage < def.stage) return 'Locked';
   if (!town.isActive(x, y)) return 'Not on the island';
-  if (town.nodeAt(x, y) || town.buildingAt(x, y) || town.isRoad(x, y)) return 'Tile is occupied';
+  if ((!clearing && town.nodeAt(x, y)) || town.buildingAt(x, y) || town.isRoad(x, y)) return 'Tile is occupied';
   if (def.placement === 'grass' && town.isCoast(x, y)) return 'Needs grass, not sand';
   if (def.placement === 'coast' && !town.isCoast(x, y)) return 'Must be built on the coast';
   if (def.openSea && !town.touchesSea(x, y)) return 'Must face the open sea, not a lake';

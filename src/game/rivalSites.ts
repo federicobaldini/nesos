@@ -1,20 +1,20 @@
 // Where a rival builds: on tiles along a grid of streets from its agora (or off it, where the streets cannot reach),
 // with the road tiles it must pave to link a new building to the agora, as the player links theirs.
-import { BUILDINGS, type BuildingId } from './defs';
+import { BUILDINGS, type BuildingId, type NodeType } from './defs';
 import type { Rival } from './rivals';
 import { siteError } from './town';
 import { DIRS4, tileCoords, tileIndex } from './types';
 
 /** Streets run along every n-th row and column from the agora; the tiles between are for buildings. */
 const STREET_SPACING = 5;
-/** Paving a tile off the streets counts as this many street tiles, and clearing a tree or rock for it as many more: roads keep to the streets and spare the woods where they can. */
+/** Paving a tile off the streets counts as this many street tiles, and clearing a tree or rock for a road or a building as many more: roads keep to the streets and the town spares the woods where it can. */
 const OFF_STREET = 4;
 const CLEARING = 6;
 
 export interface Site {
   x: number;
   y: number;
-  /** Road tiles still to pave (trees or rocks on them cleared first), from the town's roads to the site. */
+  /** Road tiles still to pave (trees or rocks on them cleared first), from the town's roads to the site, whose own tree or rock is cleared too. */
   roads: number[];
 }
 
@@ -66,14 +66,25 @@ export function findSite(r: Rival, type: BuildingId, score: SiteScore): Site | n
     if ((!shore && onStreet(r, t.x, t.y)) || r.ruins.has(tileIndex(t.x, t.y))) continue;
     const via = cheapestWay(t.x, t.y, cost);
     if (via < 0) continue;
-    const s = score(t.x, t.y, cost.get(via)!);
-    if (s >= bestScore || siteError(town, type, t.x, t.y)) continue;
+    const node = town.nodeAt(t.x, t.y);
+    const s = score(t.x, t.y, cost.get(via)! + (node ? CLEARING : 0));
+    if (s >= bestScore || (node && workedNearby(r, t.x, t.y, node)) || siteError(town, type, t.x, t.y, true)) continue;
     [best, bestScore] = [{ x: t.x, y: t.y, via }, s];
   }
   if (!best) return null;
   const roads: number[] = [];
   for (let i = best.via; i >= 0; i = prev.get(i)!) if (!town.network.tiles.has(i)) roads.push(i);
   return { x: best.x, y: best.y, roads };
+}
+
+/** Whether a building next to (x, y) works trees, rocks or veins like the one there: clearing it would cost that building output. */
+function workedNearby(r: Rival, x: number, y: number, node: NodeType) {
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const b = (dx || dy) && r.town.buildingAt(x + dx, y + dy);
+      if (b && BUILDINGS[b.type].needsAdjacent === node) return true;
+    }
+  return false;
 }
 
 /** The reachable tile next to (x, y) cheapest to pave the way to; -1 if none. */

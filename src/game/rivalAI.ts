@@ -256,7 +256,7 @@ export class RivalGovernor {
     return this.town.buildings.filter((b) => b.haul > free);
   }
 
-  /** Puts a building up on its best site, paving the streets to it; or saves up for it. */
+  /** Puts a building up on its best site, clearing it and paving the streets to it; or saves up for it. */
   private place(type: BuildingId): Placed {
     const t = this.town;
     const site = findSite(this.r, type, this.scorer(type));
@@ -271,6 +271,7 @@ export class RivalGovernor {
       this.r.clearNode(...tileCoords(i));
       t.placeRoad(...tileCoords(i));
     }
+    this.r.clearNode(site.x, site.y);
     t.build(type, site.x, site.y);
     this.saving = {};
     for (const [r] of costEntries(BUILDINGS[type].produces ?? {})) this.madeAt.set(r, this.time);
