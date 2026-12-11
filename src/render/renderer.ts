@@ -1,8 +1,9 @@
 // Draws the world: sea, island tiles, nodes, buildings, ghosts and particles.
 import { BUILDINGS, RESOURCES, RESOURCE_IDS, type BuildingId, type ResourceId, type Tool } from '../game/defs';
 import type { Building, Game } from '../game/game';
-import { CENTER, SIZE } from '../game/island';
+import { CENTER, SIZE, hash2 } from '../game/island';
 import { iconImage, type IconId } from '../ui/icons';
+import { daylight, type Light } from './daylight';
 import { HH, HW, diamond, diamondPath, drawBuilding, drawCarrier, drawNode, drawPerson, poly, shade, ship } from './art';
 
 export const LAND_H = 10;
@@ -68,6 +69,19 @@ function carrierTier(best: number, tiles: number) {
   if (Math.random() >= share) return 0;
   return Math.random() < 0.6 ? best : 1 + Math.floor(Math.random() * best);
 }
+
+/** Where lamps, windows and fires glow at night, above each building's ground point. */
+const LAMPS: Partial<Record<BuildingId, { h: number; r: number; a: number; whenWorking?: boolean }>> = {
+  hall: { h: -12, r: 30, a: 0.3 },
+  house: { h: -9, r: 22, a: 0.4 },
+  harbor: { h: -14, r: 18, a: 0.4 },
+  school: { h: -10, r: 20, a: 0.32 },
+  academy: { h: -12, r: 22, a: 0.32 },
+  scriptorium: { h: -10, r: 18, a: 0.32, whenWorking: true },
+  kiln: { h: -6, r: 20, a: 0.4, whenWorking: true },
+  foundry: { h: -6, r: 24, a: 0.45, whenWorking: true },
+  lighthouse: { h: -52, r: 70, a: 0.6, whenWorking: true },
+};
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const easeOutBack = (k: number) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
@@ -226,20 +240,68 @@ export class Renderer {
     this.drawLand(t);
     this.drawCursor();
     this.drawObjects(t);
+    const light = daylight.sample();
+    this.drawTimeOfDay(light, t);
     this.drawStatusIcons(t);
     this.drawParticles(t);
-    this.drawLighting();
+    this.drawLighting(light);
   }
 
-  /** Screen-space finishing pass: warm sunlight and a soft vignette. */
-  private drawLighting() {
+  /** Tint the scene for the time of day, then light lamps, windows and fires after dusk. */
+  private drawTimeOfDay(l: Light, t: number) {
+    const { ctx, game } = this;
+    const world = ctx.getTransform();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const [r, g, b] = l.tint.map(Math.round);
+    if (r < 255 || g < 255 || b < 255) {
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = `rgb(${r},${g},${b})`;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+    if (l.wash[3] > 0.003) {
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.fillStyle = `rgba(${l.wash.slice(0, 3).map(Math.round).join(',')},${l.wash[3] * 4})`;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.setTransform(world);
+    if (l.lamps < 0.02) return;
+
+    ctx.globalCompositeOperation = 'lighter';
+    for (const bd of game.buildings) {
+      const src = LAMPS[bd.type];
+      if (!src) continue;
+      const working = bd.status === 'ok' && !bd.paused;
+      if (src.whenWorking && !working) continue;
+      const i = bd.y * SIZE + bd.x;
+      const p = iso(bd.x, bd.y);
+      const [ox, oy] = bd.type === 'hall' && game.stage === 0 ? [14, -2] : [0, src.h];
+      const x = p.x + ox;
+      const y = p.y - this.lift[i] + oy;
+      const flicker = 1 + Math.sin(t * 7 + bd.id * 1.7) * 0.06 + Math.sin(t * 13 + bd.id) * 0.04;
+      const rad = src.r * flicker;
+      const a = src.a * l.lamps;
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      glow.addColorStop(0, `rgba(255,190,100,${a})`);
+      glow.addColorStop(0.2, `rgba(255,160,70,${a * 0.4})`);
+      glow.addColorStop(1, 'rgba(255,140,50,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /** Screen-space finishing pass: sunlight for the time of day and a soft vignette. */
+  private drawLighting(l: Light) {
     const { ctx } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    const sun = ctx.createRadialGradient(this.w * 0.2, -this.h * 0.1, 0, this.w * 0.2, -this.h * 0.1, this.w * 0.9);
-    sun.addColorStop(0, 'rgba(255,214,150,0.16)');
-    sun.addColorStop(1, 'rgba(255,214,150,0)');
-    ctx.fillStyle = sun;
-    ctx.fillRect(0, 0, this.w, this.h);
+    if (l.sun > 0.01) {
+      const sun = ctx.createRadialGradient(this.w * 0.2, -this.h * 0.1, 0, this.w * 0.2, -this.h * 0.1, this.w * 0.9);
+      sun.addColorStop(0, `rgba(255,${Math.round(214 - (l.sun > 1 ? (l.sun - 1) * 80 : 0))},150,${0.16 * l.sun})`);
+      sun.addColorStop(1, 'rgba(255,214,150,0)');
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, this.w, this.h);
+    }
     const v = ctx.createRadialGradient(this.w / 2, this.h / 2, Math.min(this.w, this.h) * 0.45, this.w / 2, this.h / 2, Math.max(this.w, this.h) * 0.75);
     v.addColorStop(0, 'rgba(10,30,50,0)');
     v.addColorStop(1, 'rgba(10,30,50,0.28)');
@@ -249,6 +311,7 @@ export class Renderer {
 
   private drawWater(t: number) {
     const { ctx, game } = this;
+    const night = daylight.sample().night;
     const m = 10;
     for (let y = -m; y < SIZE + m; y++)
       for (let x = -m; x < SIZE + m; x++) {
@@ -258,6 +321,11 @@ export class Renderer {
         const wave = Math.sin(t * 1.1 + x * 0.8 + y * 0.45) * 0.5 + 0.5;
         if (s > 0) {
           diamond(ctx, p.x, p.y, 1.02, shade(SHALLOW[s], 0.96 + wave * 0.08));
+        } else if (night > 0.05 && hash2(x, y, 7) < 0.05) {
+          // starlight glinting on the dark sea
+          const tw = Math.sin(t * (1.5 + hash2(x, y, 9) * 2) + hash2(x, y, 11) * 6) * 0.5 + 0.5;
+          ctx.fillStyle = `rgba(255,250,225,${night * tw * 0.9})`;
+          ctx.fillRect(p.x - 0.75 + (hash2(x, y, 13) - 0.5) * 20, p.y - 0.75 + (hash2(x, y, 15) - 0.5) * 8, 1.5, 1.5);
         } else if (wave > 0.75) {
           ctx.fillStyle = `rgba(255,255,255,${(wave - 0.75) * 0.22})`;
           diamondPath(ctx, p.x, p.y, 0.9);
