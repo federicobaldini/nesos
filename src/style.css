@@ -944,46 +944,6 @@ kbd {
   }
 }
 
-/* Crew control in the building panel */
-.crew {
-  align-items: center;
-}
-.crew-ctl {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.crew-n small {
-  color: var(--muted);
-  font-weight: 600;
-  margin-left: 2px;
-}
-.step {
-  font-weight: 800;
-  font-size: 15px;
-  line-height: 1;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: var(--border);
-  background: var(--paper-2);
-  font-family: inherit;
-  color: inherit;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: background 0.15s, transform 0.1s;
-}
-.step:hover:not(:disabled) {
-  background: var(--paper-3);
-}
-.step:active:not(:disabled) {
-  transform: scale(0.92);
-}
-.step:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
 .status .neg {
   color: var(--bad);
 }

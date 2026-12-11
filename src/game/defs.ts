@@ -95,10 +95,8 @@ export interface BuildingDef {
   /** Island stage (0-based) that unlocks this building. */
   stage: number;
   cost: Cost;
-  /** Workers assigned when built: output is balanced around this crew. */
+  /** Most people who can work here: output grows with each one present. */
   workers: number;
-  /** Most workers the player can assign (defaults to `workers`). */
-  maxWorkers?: number;
   /** Goods are hauled here: buildings near a depot lose nothing to transport. */
   depot?: boolean;
   popCap?: number;
@@ -140,7 +138,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 10 },
     workers: 1,
-    maxWorkers: 3,
     produces: { wood: 0.35 },
     needsAdjacent: 'tree',
     placement: 'land',
@@ -152,7 +149,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 20 },
     workers: 1,
-    maxWorkers: 3,
     produces: { stone: 0.3 },
     needsAdjacent: 'rock',
     placement: 'land',
@@ -164,7 +160,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 15, stone: 5 },
     workers: 1,
-    maxWorkers: 3,
     produces: { food: 0.45 },
     placement: 'grass',
     buildable: true,
@@ -175,7 +170,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 18 },
     workers: 1,
-    maxWorkers: 2,
     produces: { food: 0.6 },
     placement: 'coast',
     buildable: true,
@@ -186,7 +180,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 20, stone: 10 },
     workers: 1,
-    maxWorkers: 3,
     produces: { olives: 0.35 },
     placement: 'grass',
     buildable: true,
@@ -197,7 +190,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 1,
     cost: { wood: 30, stone: 40 },
     workers: 2,
-    maxWorkers: 4,
     consumes: { olives: 0.6 },
     produces: { oil: 0.2 },
     placement: 'land',
@@ -209,7 +201,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 1,
     cost: { wood: 40, stone: 25 },
     workers: 2,
-    maxWorkers: 4,
     consumes: { wood: 0.6 },
     produces: { planks: 0.3 },
     placement: 'land',
@@ -221,7 +212,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 2,
     cost: { planks: 30, stone: 50 },
     workers: 2,
-    maxWorkers: 4,
     consumes: { stone: 0.6 },
     produces: { terracotta: 0.3 },
     placement: 'land',
@@ -233,7 +223,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 25, stone: 10 },
     workers: 2,
-    maxWorkers: 4,
     sells: 1.2,
     placement: 'coast',
     buildable: true,
@@ -254,7 +243,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 1,
     cost: { wood: 40, stone: 30 },
     workers: 2,
-    maxWorkers: 4,
     produces: { ore: 0.25 },
     needsAdjacent: 'rock',
     placement: 'land',
@@ -266,7 +254,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 1,
     cost: { wood: 30, stone: 15 },
     workers: 2,
-    maxWorkers: 3,
     produces: { paper: 0.2 },
     placement: 'coast',
     buildable: true,
@@ -277,7 +264,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 2,
     cost: { stone: 50, planks: 25 },
     workers: 2,
-    maxWorkers: 4,
     consumes: { ore: 0.4, wood: 0.3 },
     produces: { bronze: 0.15 },
     placement: 'land',
@@ -289,7 +275,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 2,
     cost: { stone: 50, planks: 30 },
     workers: 2,
-    maxWorkers: 3,
     consumes: { paper: 0.3, oil: 0.1 },
     produces: { scrolls: 0.12 },
     placement: 'land',
@@ -301,7 +286,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 2,
     cost: { stone: 60, planks: 20 },
     workers: 2,
-    maxWorkers: 4,
     consumes: { scrolls: 0.06 },
     produces: { wisdom: 0.2 },
     placement: 'land',
@@ -313,7 +297,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 3,
     cost: { stone: 150, bronze: 40, terracotta: 40, gold: 800 },
     workers: 4,
-    maxWorkers: 6,
     consumes: { scrolls: 0.15, oil: 0.1 },
     produces: { wisdom: 0.6 },
     placement: 'land',

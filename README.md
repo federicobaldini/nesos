@@ -16,7 +16,7 @@ npm run build    # production build in dist/
 - Build from the bottom bar (keys 1–9). Woodcutters and quarries get faster with adjacent trees or rocks, up to 3.
 - Every building must touch a road linked to the Agora, or it won't work. Drag to paint roads (R). Demolish (X) removes roads and buildings for a few drachmae, and clears trees and rocks for free.
 - Buildings need workers. Cottages raise the population cap, and people need food to grow. Hungry people work at half speed.
-- Choose each building's crew with +/- in its panel: every extra worker adds a little less output.
+- Each building holds a fixed number of workers and produces in proportion to how many are present; free citizens fill buildings automatically.
 - Carriers haul goods along the roads to the Agora or a Storehouse. Far from a depot, output drops; transport technologies upgrade porters to donkeys, ox carts and horse carts.
 - Production chains: olives → olive oil; wood → planks; marble → terracotta; copper ore + wood → bronze; papyrus + oil → scrolls.
 - Schools and the Academy read scrolls and produce wisdom, needed for advanced technologies and to become a Polis.

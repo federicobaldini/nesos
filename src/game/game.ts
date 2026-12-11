@@ -28,25 +28,15 @@ export interface Building {
   status: Status;
   /** Current output multiplier (for display). */
   eff: number;
-  /** Workers the player wants here. */
-  staff: number;
   /** Workers actually at work this tick. */
   assigned: number;
   /** Road tiles to the nearest depot (-1 = none reachable). */
   haul: number;
 }
 
-/** Each extra worker adds a bit less than the previous one. */
-const CREW_FALLOFF = 0.85;
-function crewOutput(n: number) {
-  return (1 - CREW_FALLOFF ** n) / (1 - CREW_FALLOFF);
-}
-/** Output multiplier of `n` workers relative to the building's default crew. */
+/** Share of full output given by the workers present. */
 export function crewMult(def: BuildingDef, n: number) {
-  return def.workers > 0 ? crewOutput(n) / crewOutput(def.workers) : 1;
-}
-export function maxWorkers(def: BuildingDef) {
-  return def.maxWorkers ?? def.workers;
+  return def.workers > 0 ? n / def.workers : 1;
 }
 
 export interface SaveData {
@@ -57,7 +47,7 @@ export interface SaveData {
   sell: Record<ResourceId, boolean>;
   pop: number;
   techs?: string[];
-  buildings: { type: BuildingId; x: number; y: number; staff?: number }[];
+  buildings: { type: BuildingId; x: number; y: number }[];
   roads?: number[];
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   cleared?: number[];
@@ -129,7 +119,7 @@ export class Game {
       for (const id of save.techs ?? []) this.techs.add(id);
       for (const i of save.inlets ?? []) this.inlets.add(i);
       this.refreshMaps();
-      for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b.staff);
+      for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y);
       for (const i of save.roads ?? []) this.roads.add(i);
       for (const i of save.cleared ?? []) {
         this.cleared.add(i);
@@ -449,17 +439,8 @@ export class Game {
     return true;
   }
 
-  private addBuilding(type: BuildingId, x: number, y: number, staff?: number) {
-    const def = BUILDINGS[type];
-    staff = Math.max(Math.min(def.workers, 1), Math.min(maxWorkers(def), staff ?? def.workers));
-    this.buildings.push({ id: this.nextId++, type, x, y, status: 'ok', eff: 0, staff, assigned: 0, haul: -1 });
-  }
-
-  /** Change how many workers the player wants in a building. */
-  setStaff(b: Building, n: number) {
-    const def = BUILDINGS[b.type];
-    if (def.workers === 0) return;
-    b.staff = Math.max(1, Math.min(maxWorkers(def), n));
+  private addBuilding(type: BuildingId, x: number, y: number) {
+    this.buildings.push({ id: this.nextId++, type, x, y, status: 'ok', eff: 0, assigned: 0, haul: -1 });
   }
 
   private payDemolish(gold: number) {
@@ -593,7 +574,7 @@ export class Game {
     // Hungry people work at half speed.
     const morale = 0.5 + 0.5 * this.fed;
 
-    // Staff buildings: first one worker each, in building order, then fill up to the wanted crew.
+    // Staff buildings: first one worker each, in building order, then fill them up to capacity.
     let free = Math.floor(this.pop + 1e-6);
     for (const b of this.buildings) b.assigned = 0;
     const linked = this.buildings.filter((b) => BUILDINGS[b.type].workers > 0 && this.isLinked(b));
@@ -603,7 +584,7 @@ export class Game {
         free--;
       }
     for (const b of linked) {
-      const more = Math.min(free, b.staff - b.assigned);
+      const more = Math.min(free, BUILDINGS[b.type].workers - b.assigned);
       if (more > 0) {
         b.assigned += more;
         free -= more;
@@ -688,7 +669,7 @@ export class Game {
       sell: { ...this.sell },
       pop: this.pop,
       techs: [...this.techs],
-      buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y, staff: b.staff })),
+      buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y })),
       roads: [...this.roads],
       cleared: [...this.cleared],
       inlets: [...this.inlets],

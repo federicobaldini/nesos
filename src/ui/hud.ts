@@ -15,7 +15,7 @@ import {
   type ResourceId,
   type Tool,
 } from '../game/defs';
-import { DEMOLISH_COST, ROAD_COST, costEntries, crewMult, maxWorkers, type Building, type Game, type ToastKind } from '../game/game';
+import { DEMOLISH_COST, ROAD_COST, costEntries, type Building, type Game, type ToastKind } from '../game/game';
 
 export interface Controller {
   buildType: Tool | null;
@@ -225,10 +225,7 @@ export class Hud {
       const locked = g.stage < def.stage;
       const rows: string[] = [];
       rows.push(`<div class="tip-row"><span>Cost</span><span>${costHtml(g, g.costOf(id))}</span></div>`);
-      if (def.workers) {
-        const max = maxWorkers(def);
-        rows.push(`<div class="tip-row"><span>Workers</span><span>${icon('worker')} ${def.workers}${max > def.workers ? ` (up to ${max})` : ''}</span></div>`);
-      }
+      if (def.workers) rows.push(`<div class="tip-row"><span>Workers</span><span>${icon('worker')} up to ${def.workers}</span></div>`);
       if (def.popCap) rows.push(`<div class="tip-row"><span>Houses</span><span>${icon('people')} +${def.popCap}</span></div>`);
       if (def.consumes) rows.push(`<div class="tip-row"><span>Uses</span><span>${ioHtml(def.consumes)} /s</span></div>`);
       if (def.produces) rows.push(`<div class="tip-row"><span>Makes</span><span>${ioHtml(def.produces)} /s</span></div>`);
@@ -296,10 +293,7 @@ export class Hud {
     if (def.produces) rows.push(`<div class="tip-row"><span>Makes</span><span>${ioHtml(def.produces)} /s</span></div>`);
     if (def.sells) rows.push(`<div class="tip-row"><span>Ships</span><span>${def.sells} goods/s</span></div>`);
     if (def.workers)
-      rows.push(`<div class="tip-row crew"><span>Workers</span><span class="crew-ctl">
-        <button class="step" data-action="crew-" title="Fewer workers">&minus;</button>
-        <span class="crew-n"></span>
-        <button class="step" data-action="crew+" title="More workers">+</button></span></div>`);
+      rows.push(`<div class="tip-row"><span>Workers</span><span class="crew-n"></span></div>`);
     if (def.popCap) rows.push(`<div class="tip-row"><span>Houses</span><span>${icon('people')} ${def.popCap}</span></div>`);
     this.infoEl.innerHTML = `<div class="info-head"><span class="big">${icon(b.type)}</span><b>${def.name}</b>
         <button class="x" data-action="close">${icon('close')}</button></div>
@@ -338,11 +332,6 @@ export class Hud {
     else if (a === 'sell') {
       const r = (e.target as HTMLElement).closest<HTMLElement>('[data-r]')!.dataset.r as ResourceId;
       this.game.sell[r] = !this.game.sell[r];
-      this.update();
-    } else if ((a === 'crew+' || a === 'crew-') && this.ctrl.selected) {
-      const b = this.ctrl.selected;
-      this.game.setStaff(b, b.staff + (a === 'crew+' ? 1 : -1));
-      audio.play('click');
       this.update();
     } else if (a === 'demolish' && this.ctrl.selected) {
       if (this.game.demolish(this.ctrl.selected)) {
@@ -455,12 +444,7 @@ export class Hud {
         s += `<br><small>${icon('cart')} ${b.haul} road tiles to a depot by ${way}${loss ? `: <b class="neg">-${loss}%</b>. A storehouse nearby helps.` : ''}</small>`;
       }
       const crew = this.infoEl.querySelector('.crew-n');
-      if (crew) {
-        const max = maxWorkers(def);
-        crew.innerHTML = `${icon('worker')} <b>${b.assigned}</b>/${b.staff} <small>×${crewMult(def, b.staff).toFixed(2)}</small>`;
-        this.infoEl.querySelector<HTMLButtonElement>('[data-action="crew-"]')!.disabled = b.staff <= 1;
-        this.infoEl.querySelector<HTMLButtonElement>('[data-action="crew+"]')!.disabled = b.staff >= max;
-      }
+      if (crew) crew.innerHTML = `${icon('worker')} ${b.assigned} / ${def.workers}`;
       this.infoStatus.className = `status ${cls}`;
       this.infoStatus.innerHTML = s;
     }
