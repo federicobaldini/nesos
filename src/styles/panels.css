@@ -183,6 +183,11 @@ button.rival-row:hover {
   font-size: 13px;
   margin: 8px 0;
 }
+.desc.hint {
+  font-size: 12px;
+  font-style: italic;
+  opacity: 0.7;
+}
 .status {
   font-size: 13px;
   margin-top: 8px;

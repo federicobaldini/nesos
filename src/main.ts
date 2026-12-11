@@ -1,5 +1,6 @@
 import './styles/index.css';
-import { BUILD_ORDER, STAGES, type Tool } from './game/defs';
+import { BUILD_ORDER, STAGES, type ResourceId, type Tool } from './game/defs';
+import type { Handwork } from './game/handwork';
 import { Game } from './game/game';
 import { parseSave, type Building, type GameEvent } from './game/types';
 import { audio, type Sfx } from './audio/audio';
@@ -311,10 +312,9 @@ function handleClick(sx: number, sy: number) {
   }
   const t = renderer.pick(sx, sy);
   const b = game.buildingAt(t.x, t.y);
-  if (b) {
-    ctrl.select(b);
-    return;
-  }
+  // The first click on a building selects it; each further one works it by hand.
+  if (b && b === ctrl.selected) return showHandwork(b.x, b.y, game.work(b));
+  if (b) return ctrl.select(b);
   const rival = game.rivals.landAt(t.x, t.y);
   if (rival) {
     ctrl.select(null);
@@ -322,17 +322,19 @@ function handleClick(sx: number, sy: number) {
     audio.play('click');
     return;
   }
-  const node = game.tileAt(t.x, t.y)?.node;
-  const got = game.gather(t.x, t.y);
-  if (got && node) {
-    renderer.addParticle(t.x, t.y, `+${got.amount}`, got.res);
-    renderer.wobbleTile(t.x, t.y);
-    const sounds: Record<string, Sfx> = { wood: 'chop', stone: 'stone', ore: 'stone', figs: 'rustle' };
-    audio.play(sounds[got.res] ?? 'click');
-    return;
-  }
+  if (showHandwork(t.x, t.y, game.gather(t.x, t.y))) return;
   ctrl.select(null);
   hud.showRival(null);
+}
+
+const HANDWORK_SOUNDS: Partial<Record<ResourceId, Sfx>> = { wood: 'chop', stone: 'stone', ore: 'stone', figs: 'rustle' };
+
+function showHandwork(x: number, y: number, got: Handwork | null): boolean {
+  if (!got) return false;
+  renderer.addParticle(x, y, `+${got.amount}`, got.res);
+  renderer.wobbleTile(x, y);
+  audio.play(HANDWORK_SOUNDS[got.res] ?? 'click');
+  return true;
 }
 
 // ---------- audio ----------
