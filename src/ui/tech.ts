@@ -26,7 +26,8 @@ function techIcon(t: TechDef): IconId {
   if (e.kind === 'buildCost') return 'tools';
   if (e.kind === 'soldierStrength') return 'shield';
   if (e.kind === 'raidLoot') return 'storehouse';
-  if (e.kind === 'raidInterval') return 'harbor';
+  if (e.kind === 'raidInterval' || e.kind === 'fleetSpeed') return 'harbor';
+  if (e.kind === 'tribute' || e.kind === 'expeditionLoot') return 'gold';
   return 'scroll';
 }
 
