@@ -48,6 +48,7 @@ const ctrl: Controller = {
   openTech() {
     techTree.open();
   },
+  highlight: new Set(),
   reset() {
     if (!confirm('Start a new island? Your current progress will be lost.')) return;
     resetting = true;
@@ -56,6 +57,7 @@ const ctrl: Controller = {
   },
 };
 
+renderer.highlight = ctrl.highlight;
 const hud = new Hud(game, ctrl);
 
 game.on((e) => {

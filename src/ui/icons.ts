@@ -27,6 +27,7 @@ type UiIcon =
   | 'fig'
   | 'cart'
   | 'pin'
+  | 'eye'
   | 'caret'
   | 'pause'
   | 'play';
@@ -68,6 +69,7 @@ const BODIES: Record<IconId, string> = {
   school: '<rect x="4" y="5" width="16" height="11" rx="1" fill="#9c7451"/><rect x="6" y="7" width="12" height="7" fill="#e0c48c"/><path d="M8 9.5l2 2 3-3 3 2" stroke="#6e4a2f"/><path d="M9 16l-2 5M15 16l2 5"/>',
   academy: '<path d="M3 9l9-5 9 5z" fill="#f3efe6"/><path d="M4 9h16v2H4zM4 19h16v2H4z" fill="#f3efe6"/><path d="M7 11v8M12 11v8M17 11v8"/><circle cx="12" cy="6.8" r="1" fill="#2f6a3e" stroke="none"/>',
   // tools and UI
+  eye: '<path d="M2 12c2.5-4.5 6-6.5 10-6.5s7.5 2 10 6.5c-2.5 4.5-6 6.5-10 6.5S4.5 16.5 2 12z" fill="#f6f1e4"/><circle cx="12" cy="12" r="3.2" fill="#2f6fa8"/><circle cx="12" cy="12" r="1.2" fill="#2b2420" stroke="none"/>',
   pin: '<path d="M9 3h6l-1 6 3 3H7l3-3z" fill="#cf6a43"/><path d="M12 12v9"/>',
   caret: '<path d="M6.5 9.5l5.5 5.5 5.5-5.5" stroke-width="2.8"/>',
   pause: '<rect x="6" y="5" width="4.5" height="14" rx="1" fill="#f4e7cf"/><rect x="13.5" y="5" width="4.5" height="14" rx="1" fill="#f4e7cf"/>',

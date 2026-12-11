@@ -25,6 +25,8 @@ export interface Controller {
   select(b: Building | null): void;
   reset(): void;
   openTech(): void;
+  /** Building types picked out on the map (shared with the renderer). */
+  highlight: Set<BuildingId>;
 }
 
 const PIN_KEY = 'nesos-pinned';
@@ -113,6 +115,12 @@ export class Hud {
   private infoEl = $('info-panel');
   private tooltipEl = $('build-tooltip');
   private toastsEl = $('toasts');
+  private citizensEl!: HTMLElement;
+  /** Re-anchor open drop-downs to their buttons (the top bar may still be moving). */
+  private placeOpen: (() => void)[] = [];
+  private citizensKey = '';
+  private highlightEl!: HTMLElement;
+  private highlightKey = '';
   private stageRows: { r: ResourceId; need: number; val: HTMLElement; bar: HTMLElement; row: HTMLElement; hint: HTMLElement }[] = [];
   private stageBtn: HTMLButtonElement | null = null;
   private techBtn!: HTMLButtonElement;
@@ -127,6 +135,7 @@ export class Hud {
   ) {
     this.buildTopBar();
     this.buildMenu();
+    this.buildCitizens();
     this.stageEl.addEventListener('click', (e) => this.onStageClick(e));
     this.infoEl.addEventListener('click', (e) => this.onInfoClick(e));
   }
@@ -166,6 +175,103 @@ export class Hud {
       audio.setMusicVolume(audio.musicVolume > 0 ? 0 : 0.5);
       label();
     });
+  }
+
+  /** Population chip opens a panel of who works where, with per-type map highlighting. */
+  private buildCitizens() {
+    const pop = $('pop');
+    const panel = el('div', 'panel citizens-panel hidden');
+    this.citizensEl = panel;
+    document.body.appendChild(panel);
+    this.highlightEl = el('div', 'highlight-bar panel hidden');
+    document.body.appendChild(this.highlightEl);
+    const place = () => {
+      const r = pop.getBoundingClientRect();
+      panel.style.top = `${r.bottom + 8}px`;
+      panel.style.left = `${Math.max(8, Math.min(window.innerWidth - panel.offsetWidth - 8, r.right - panel.offsetWidth))}px`;
+    };
+    this.placeOpen.push(() => !panel.classList.contains('hidden') && place());
+    pop.addEventListener('click', () => {
+      panel.classList.toggle('hidden');
+      pop.classList.toggle('open', !panel.classList.contains('hidden'));
+      this.citizensKey = '';
+      this.update();
+      place();
+    });
+    const close = () => {
+      panel.classList.add('hidden');
+      pop.classList.remove('open');
+    };
+    window.addEventListener('pointerdown', (e) => {
+      const t = e.target as Node;
+      if (!panel.contains(t) && !pop.contains(t)) close();
+    });
+    window.addEventListener('keydown', (e) => e.key === 'Escape' && close());
+    const onClick = (e: MouseEvent) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-hl]');
+      if (!btn) return;
+      const id = btn.dataset.hl as BuildingId | 'clear';
+      if (id === 'clear') this.ctrl.highlight.clear();
+      else this.toggleHighlight(id);
+    };
+    panel.addEventListener('click', onClick);
+    this.highlightEl.addEventListener('click', onClick);
+  }
+
+  private toggleHighlight(id: BuildingId) {
+    if (this.ctrl.highlight.has(id)) this.ctrl.highlight.delete(id);
+    else this.ctrl.highlight.add(id);
+    audio.play('click');
+    this.citizensKey = '';
+    this.update();
+  }
+
+  private renderCitizens() {
+    const g = this.game;
+    const types = BUILD_ORDER.filter((id) => g.count(id) > 0);
+    const rows = types.map((id) => {
+      const def = BUILDINGS[id];
+      const list = g.buildings.filter((b) => b.type === id);
+      const staff = list.reduce((n, b) => n + b.assigned, 0);
+      const trouble = list.filter((b) => b.status !== 'ok').length;
+      return { id, def, n: list.length, staff, cap: def.workers * list.length, trouble };
+    });
+    const working = rows.reduce((n, r) => n + r.staff, 0);
+    const hl = this.ctrl.highlight;
+    const key = JSON.stringify([Math.floor(g.pop), g.popCap(), g.workersFree, rows, [...hl]]);
+    if (key === this.citizensKey) return;
+    this.citizensKey = key;
+    const row = (r: (typeof rows)[number]) => `<div class="cit-row ${hl.has(r.id) ? 'on' : ''}">
+        <span class="g-ic">${icon(r.id)}</span>
+        <span class="cit-name">${r.def.name}${r.n > 1 ? ` <small>× ${r.n}</small>` : ''}</span>
+        <span class="cit-staff">${r.cap ? `${icon('worker')} ${r.staff}/${r.cap}` : r.def.popCap ? `${icon('people')} ${(r.def.popCap + g.housingBonus) * r.n}` : ''}</span>
+        <span class="cit-warn">${r.trouble ? `<span title="${r.trouble} not working">${icon('warning')}${r.trouble}</span>` : ''}</span>
+        <button class="g-pin cit-eye ${hl.has(r.id) ? 'on' : ''}" data-hl="${r.id}" title="Highlight on the map">${icon('eye')}</button>
+      </div>`;
+    const jobs = rows.filter((r) => r.cap > 0);
+    const other = rows.filter((r) => r.cap === 0);
+    this.citizensEl.innerHTML = `<div class="cit-sum">
+        <div><b>${Math.floor(g.pop)}</b><small>citizens</small></div>
+        <div><b>${working}</b><small>working</small></div>
+        <div class="${g.workersFree ? 'idle' : ''}"><b>${g.workersFree}</b><small>idle</small></div>
+        <div><b>${g.popCap()}</b><small>homes for</small></div>
+      </div>
+      ${g.fed < 0.99 && g.pop > 0 ? `<div class="cit-hungry">${icon('warning')} Not enough food: people work at half speed and stop arriving.</div>` : ''}
+      ${g.workersFree === 0 && rows.some((r) => r.staff < r.cap) ? `<div class="cit-hint">Every citizen has a job. Build cottages for more workers, or pause a building to free its crew.</div>` : ''}
+      <div class="goods-group">Jobs</div>${jobs.map(row).join('')}
+      ${other.length ? `<div class="goods-group">Other buildings</div>${other.map(row).join('')}` : ''}
+      ${hl.size ? `<button class="btn cit-clear" data-hl="clear">Clear highlights</button>` : ''}`;
+  }
+
+  private renderHighlightBar() {
+    const hl = [...this.ctrl.highlight];
+    const key = hl.join();
+    if (key === this.highlightKey) return;
+    this.highlightKey = key;
+    this.highlightEl.classList.toggle('hidden', !hl.length);
+    this.highlightEl.innerHTML = `<span>Highlighted</span>${hl
+      .map((id) => `<button class="hl-tag" data-hl="${id}" title="Stop highlighting">${icon(id)}${BUILDINGS[id].name}${icon('close', 'x')}</button>`)
+      .join('')}<button class="hl-tag clear" data-hl="clear">${icon('close')} Clear</button>`;
   }
 
   /** The Goods button and its drop-down: every non-core resource, grouped, with sell and pin toggles. */
@@ -213,6 +319,7 @@ export class Hud {
       panel.style.top = `${r.bottom + 8}px`;
       panel.style.left = `${Math.max(8, Math.min(window.innerWidth - panel.offsetWidth - 8, r.left + r.width / 2 - panel.offsetWidth / 2))}px`;
     };
+    this.placeOpen.push(() => !panel.classList.contains('hidden') && place());
     this.goodsBtn.addEventListener('click', () => {
       panel.classList.toggle('hidden');
       this.goodsBtn.classList.toggle('open', !panel.classList.contains('hidden'));
@@ -371,6 +478,7 @@ export class Hud {
       rows.push(`<div class="tip-row"><span>Workers</span><span class="crew-n"></span></div>`);
     if (def.popCap) rows.push(`<div class="tip-row"><span>Houses</span><span>${icon('people')} ${def.popCap}</span></div>`);
     this.infoEl.innerHTML = `<div class="info-head"><span class="big">${icon(b.type)}</span><b>${def.name}</b>
+        <button class="x eye" data-action="highlight" title="Highlight all of this type">${icon('eye')}</button>
         <button class="x" data-action="close">${icon('close')}</button></div>
       <p class="desc">${def.desc}</p>${rows.join('')}<div class="status"></div>
       <div class="info-actions">${this.game.canPause(b) ? '<button class="btn" data-action="pause"></button>' : ''}${
@@ -410,6 +518,8 @@ export class Hud {
       const r = (e.target as HTMLElement).closest<HTMLElement>('[data-r]')!.dataset.r as ResourceId;
       this.game.sell[r] = !this.game.sell[r];
       this.update();
+    } else if (a === 'highlight' && this.ctrl.selected) {
+      this.toggleHighlight(this.ctrl.selected.type);
     } else if (a === 'pause' && this.ctrl.selected) {
       this.game.togglePause(this.ctrl.selected);
       audio.play('click');
@@ -478,6 +588,10 @@ export class Hud {
     $('resources').classList.toggle('many', many);
     document.querySelector('.brand')?.classList.toggle('crowded', many);
     const hungry = g.fed < 0.99 && g.pop > 0;
+    if (!this.citizensEl.classList.contains('hidden')) this.renderCitizens();
+    this.renderHighlightBar();
+    for (const f of this.placeOpen) f();
+    this.infoEl.querySelector('[data-action="highlight"]')?.classList.toggle('on', !!this.renderedInfo && this.ctrl.highlight.has(this.renderedInfo.type));
     $('pop').innerHTML = `<span class="ic">${icon('people')}</span><span class="nums"><span class="amt">${Math.floor(g.pop)}/${g.popCap()}</span><span class="rate ${hungry ? 'neg' : ''}">${hungry ? 'hungry!' : `${g.workersFree} idle`}</span></span>`;
 
     for (const [id, c] of this.cards) {
