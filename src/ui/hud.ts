@@ -1,4 +1,4 @@
-// HUD: wires the DOM overlay components (resource bar, citizens, build menu, stage, info and rival panels, raid banner) and shows toasts.
+// HUD: wires the DOM overlay components (resource bar, citizens, build menu, stage, info, war and rival panels, raid banner) and shows toasts.
 import type { BuildingId, Tool } from '../game/defs';
 import type { Game } from '../game/game';
 import type { Rival } from '../game/rivals';
@@ -12,6 +12,7 @@ import { RaidBanner } from './raidBanner';
 import { RivalPanel } from './rivalPanel';
 import { ResourceBar } from './resourceBar';
 import { StagePanel } from './stagePanel';
+import { WarPanel } from './warPanel';
 
 export interface Controller {
   buildType: Tool | null;
@@ -20,6 +21,8 @@ export interface Controller {
   select(b: Building | null): void;
   reset(): void;
   openTech(): void;
+  /** Centres the map on a tile. */
+  lookAt(x: number, y: number): void;
   /** Building types picked out on the map (shared with the renderer). */
   highlight: Set<BuildingId>;
 }
@@ -38,6 +41,7 @@ export class Hud {
   private info: InfoPanel;
   private raid: RaidBanner;
   private rival: RivalPanel;
+  private war: WarPanel;
   private toastsEl = $('toasts');
 
   constructor(game: Game, ctrl: Controller) {
@@ -49,10 +53,26 @@ export class Hud {
     this.info = new InfoPanel(game, ctrl, (id) => this.citizens.toggleHighlight(id), refresh);
     this.raid = new RaidBanner(game);
     this.rival = new RivalPanel(game);
+    this.war = new WarPanel(game, (r) => {
+      this.showRival(r);
+      ctrl.lookAt(r.x, r.y);
+    });
+    $('btn-war').addEventListener('click', () => this.toggleWar());
+  }
+
+  /** Open or close the war panel; it shares its side of the screen with the building and rival panels. */
+  toggleWar() {
+    const open = !this.war.isOpen;
+    if (open) this.showRival(null);
+    this.war.show(open);
+  }
+  get warOpen() {
+    return this.war.isOpen;
   }
 
   /** Open the panel of a rival island clicked on the map, or close it. */
   showRival(r: Rival | null) {
+    if (r) this.war.show(false);
     this.rival.show(r);
   }
   get rivalOpen() {
@@ -83,5 +103,6 @@ export class Hud {
     this.info.update();
     this.raid.update();
     this.rival.update();
+    this.war.update();
   }
 }

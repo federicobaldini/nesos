@@ -43,6 +43,9 @@ const ctrl: Controller = {
   openTech() {
     techTree.open();
   },
+  lookAt(x: number, y: number) {
+    renderer.lookAt(x, y);
+  },
   highlight: new Set(),
   reset() {
     if (!confirm('Start a new island? Your current progress will be lost.')) return;
@@ -247,8 +250,9 @@ window.addEventListener('keydown', (e) => {
 });
 /** Escape first drops the tool in hand or the selection; with nothing to drop it pauses. */
 function escape() {
-  if (hud.rivalOpen) {
+  if (hud.rivalOpen || hud.warOpen) {
     hud.showRival(null);
+    if (hud.warOpen) hud.toggleWar();
     return;
   }
   if (!ctrl.buildType && !ctrl.selected) {

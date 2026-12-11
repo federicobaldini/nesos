@@ -118,6 +118,13 @@ export class Renderer implements Scene {
     return best ?? base;
   }
 
+  /** Centre the camera on a tile. */
+  lookAt(x: number, y: number) {
+    const p = iso(x, y);
+    Object.assign(this.cam, { x: p.x, y: p.y - LAND_H });
+    this.clampCamera();
+  }
+
   /** The camera stays over the map and the rival islands around it. */
   clampCamera() {
     const b = this.bounds();
