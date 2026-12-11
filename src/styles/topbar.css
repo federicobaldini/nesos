@@ -118,3 +118,19 @@
     gap: 6px;
   }
 }
+/* hover card of a good in the bar */
+.res-tip {
+  position: fixed;
+  z-index: 20;
+  width: 260px;
+  padding: 12px 14px;
+  pointer-events: none;
+  font-size: 13px;
+}
+.res-tip p {
+  margin: 6px 0 8px;
+  color: #5a4a40;
+}
+.res-tip .tip-row > span:last-child {
+  text-align: right;
+}

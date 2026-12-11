@@ -5,6 +5,7 @@ import type { Game } from '../game/game';
 import { $, Dropdown, el, fitX, fmt, fmtRate, setHtml, setText } from './dom';
 import { icon } from './icons';
 import { tradable } from '../game/trade';
+import { ResourceTip } from './resourceTip';
 
 const PIN_KEY = 'nesos-pinned';
 /** Order of the always-visible resources in the top bar; the food chip (every edible good together) follows the first. */
@@ -29,6 +30,7 @@ export class ResourceBar {
   private food: Chip;
   private rows = new Map<ResourceId, GoodsRow>();
   private goods: Dropdown;
+  private tip: ResourceTip;
   /** Goods the player pinned to the top bar (a UI preference, kept outside the save). */
   private pinned = new Set<ResourceId>(JSON.parse(localStorage.getItem(PIN_KEY) ?? '[]'));
 
@@ -37,6 +39,7 @@ export class ResourceBar {
     private refresh: () => void,
     private openTrade: () => void,
   ) {
+    this.tip = new ResourceTip(game);
     const bar = $('resources');
     const order = [...CORE_ORDER, ...RESOURCE_IDS.filter((r) => !CORE_ORDER.includes(r))];
     for (const r of order) bar.appendChild(this.buildChip(r));
@@ -58,7 +61,7 @@ export class ResourceBar {
   private buildChip(r: ResourceId) {
     const def = RESOURCES[r];
     const chip = el('div', 'chip res');
-    chip.title = def.price ? `${def.name} · worth ${def.price} drachmae each` : def.name;
+    this.tip.attach(chip, r);
     const amt = el('span', 'amt', '0');
     const rate = el('span', 'rate');
     const nums = el('span', 'nums');
@@ -78,7 +81,7 @@ export class ResourceBar {
   /** All food in one chip: citizens eat a little of every edible good. */
   private buildFoodChip(): Chip {
     const chip = el('div', 'chip res');
-    chip.title = 'Food: ' + EDIBLES.map((r) => RESOURCES[r].name.toLowerCase()).join(', ') + '. Citizens eat a little of each.';
+    this.tip.attach(chip, 'food');
     const amt = el('span', 'amt', '0');
     const rate = el('span', 'rate');
     const nums = el('span', 'nums');
@@ -147,6 +150,7 @@ export class ResourceBar {
 
   update() {
     const g = this.game;
+    this.tip.update();
     let shown = 0;
     for (const [r, c] of this.chips) {
       const visible = this.unlocked(r) && (RESOURCES[r].group === 'core' || this.pinned.has(r));
