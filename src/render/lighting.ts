@@ -87,22 +87,48 @@ function glow(ctx: CanvasRenderingContext2D, x: number, y: number, rad: number, 
   ctx.globalAlpha = 1;
 }
 
-/** Screen-space finishing pass: sunlight for the time of day and a soft vignette. */
+/** Sun and vignette are smooth gradients: painted this much smaller than the screen and stretched over it. */
+const FINISH_SCALE = 1 / 8;
+let finish: { canvas: HTMLCanvasElement; key: string } | null = null;
+
+/**
+ * Screen-space finishing pass: sunlight for the time of day and a soft vignette, both baked into
+ * one small cached layer so each frame costs a single stretched image instead of two gradients.
+ */
 export function drawSunAndVignette(s: Scene, l: Light) {
   const { ctx, w, h } = s;
   ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
-  if (l.sun > 0.01) {
-    // past 1 the sun is low and redder
-    const green = Math.round(214 - (l.sun > 1 ? (l.sun - 1) * 80 : 0));
-    const sun = ctx.createRadialGradient(w * 0.2, -h * 0.1, 0, w * 0.2, -h * 0.1, w * 0.9);
-    sun.addColorStop(0, `rgba(255,${green},150,${0.16 * l.sun})`);
-    sun.addColorStop(1, 'rgba(255,214,150,0)');
-    ctx.fillStyle = sun;
-    ctx.fillRect(0, 0, w, h);
-  }
-  const v = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.75);
-  v.addColorStop(0, 'rgba(10,30,50,0)');
-  v.addColorStop(1, 'rgba(10,30,50,0.28)');
-  ctx.fillStyle = v;
-  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(finishLayer(w, h, Math.round(l.sun * 100) / 100), 0, 0, w, h);
+}
+
+function finishLayer(w: number, h: number, sun: number) {
+  const key = `${w}|${h}|${sun}`;
+  if (finish?.key === key) return finish.canvas;
+  const canvas = finish?.canvas ?? document.createElement('canvas');
+  canvas.width = Math.ceil(w * FINISH_SCALE);
+  canvas.height = Math.ceil(h * FINISH_SCALE);
+  const c = canvas.getContext('2d')!;
+  c.setTransform(FINISH_SCALE, 0, 0, FINISH_SCALE, 0, 0);
+  if (sun > 0.01) paintSun(c, w, h, sun);
+  paintVignette(c, w, h);
+  finish = { canvas, key };
+  return canvas;
+}
+
+function paintSun(c: CanvasRenderingContext2D, w: number, h: number, sun: number) {
+  // past 1 the sun is low and redder
+  const green = Math.round(214 - (sun > 1 ? (sun - 1) * 80 : 0));
+  const g = c.createRadialGradient(w * 0.2, -h * 0.1, 0, w * 0.2, -h * 0.1, w * 0.9);
+  g.addColorStop(0, `rgba(255,${green},150,${0.16 * sun})`);
+  g.addColorStop(1, 'rgba(255,214,150,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
+}
+
+function paintVignette(c: CanvasRenderingContext2D, w: number, h: number) {
+  const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.75);
+  g.addColorStop(0, 'rgba(10,30,50,0)');
+  g.addColorStop(1, 'rgba(10,30,50,0.28)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
 }
