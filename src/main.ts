@@ -1,6 +1,7 @@
 import './style.css';
 import { BUILD_ORDER, STAGES, type Tool } from './game/defs';
-import { Game, type Building, type SaveData } from './game/game';
+import { Game } from './game/game';
+import type { Building, SaveData } from './game/types';
 import { audio, type Sfx } from './audio/audio';
 import type { IconId } from './ui/icons';
 import { Renderer } from './render/renderer';

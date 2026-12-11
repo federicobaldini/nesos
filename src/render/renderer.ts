@@ -1,6 +1,7 @@
 // Renderer: owns the canvas and camera, maps screen points to tiles, and runs the render layers in order each frame.
 import type { BuildingId, Tool } from '../game/defs';
-import type { Building, Game } from '../game/game';
+import type { Game } from '../game/game';
+import type { Building } from '../game/types';
 import { CENTER, SIZE } from '../game/island';
 import type { IconId } from '../ui/icons';
 import { HH, HW } from './art/primitives';

@@ -1,10 +1,12 @@
 // Life on the roads: idle citizens strolling near depots and carriers hauling goods between buildings.
 import { BUILDINGS, RESOURCES, RESOURCE_IDS, type BuildingDef, type ResourceId } from '../game/defs';
-import type { Building, Game } from '../game/game';
+import type { Game } from '../game/game';
+import type { Building } from '../game/types';
 import { SIZE } from '../game/island';
 import { iconImage } from '../ui/icons';
 import { drawCarrier, drawPerson } from './art/people';
-import { LAND_H, clamp, iso, tileXY, type DrawItem, type Scene } from './view';
+import { tileCoords } from '../game/types';
+import { LAND_H, clamp, iso, type DrawItem, type Scene } from './view';
 
 /** A citizen strolling along the road network. */
 interface Walker {
@@ -78,8 +80,8 @@ export class Traffic {
 
   private walkerItem(w: Walker, t: number): DrawItem {
     const k = clamp((t - w.start) / w.dur, 0, 1);
-    const [fx, fy] = tileXY(w.from);
-    const [tx, ty] = tileXY(w.to);
+    const [fx, fy] = tileCoords(w.from);
+    const [tx, ty] = tileCoords(w.to);
     const wx = fx + (tx - fx) * k;
     const wy = fy + (ty - fy) * k;
     const p = iso(wx, wy);
@@ -92,8 +94,8 @@ export class Traffic {
     const k = (t - c.start) / c.pace;
     const seg = Math.min(c.path.length - 2, Math.floor(k));
     const f = clamp(k - seg, 0, 1);
-    const [ax, ay] = tileXY(c.path[seg]);
-    const [bx, by] = tileXY(c.path[seg + 1]);
+    const [ax, ay] = tileCoords(c.path[seg]);
+    const [bx, by] = tileCoords(c.path[seg + 1]);
     // the first and last half tiles are inside the buildings: start and stop at their door
     const lo = seg === 0 ? 0.45 : 0;
     const hi = seg === c.path.length - 2 ? 0.55 : 1;
@@ -191,7 +193,7 @@ export class Traffic {
 
   /** Pick the next road tile, avoiding turning back unless at a dead end. */
   private walkOn(w: Walker, t: number, near: (i: number) => boolean) {
-    const [x, y] = tileXY(w.to);
+    const [x, y] = tileCoords(w.to);
     const next: number[] = [];
     for (const [dx, dy] of DIRS4) {
       const i = (y + dy) * SIZE + x + dx;

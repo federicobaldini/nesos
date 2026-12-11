@@ -1,5 +1,6 @@
 // Harbor ships and fishing boats: moored most of the time, now and then out to sea and back.
-import type { Building, Game } from '../game/game';
+import type { Game } from '../game/game';
+import type { Building } from '../game/types';
 import { ship } from './art/props';
 import { iso, smoothstep, type DrawItem, type Scene } from './view';
 

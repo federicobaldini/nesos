@@ -1,7 +1,7 @@
 // Shared rendering helpers: isometric projection, easing, and the scene state every layer reads.
 import type { BuildingId, Tool } from '../game/defs';
-import type { Building, Game } from '../game/game';
-import { SIZE } from '../game/island';
+import type { Game } from '../game/game';
+import type { Building } from '../game/types';
 import { HH, HW } from './art/primitives';
 
 /** Height of the island's land above the sea, in pixels. */
@@ -42,8 +42,3 @@ export interface Scene {
   readonly dpr: number;
 }
 
-/** Split a tile index into its coordinates. */
-export function tileXY(i: number): [number, number] {
-  const x = i % SIZE;
-  return [x, (i - x) / SIZE];
-}

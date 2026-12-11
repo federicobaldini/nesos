@@ -1,0 +1,175 @@
+// Road network: which roads link to the Agora, how far each road tile is from a depot, and carrier routes.
+import { BUILDINGS } from './defs';
+import { SIZE } from './island';
+import { DIRS4, tileCoords, tileIndex, type Building } from './types';
+
+/** What the road network needs to know about the rest of the game. */
+export interface RoadWorld {
+  readonly buildings: Building[];
+  buildingAt(x: number, y: number): Building | undefined;
+}
+
+/** Longest path followed back to a depot, as a guard against loops. */
+const MAX_PATH = 400;
+
+export class RoadNetwork {
+  /** Tile indices covered by road. */
+  readonly tiles = new Set<number>();
+  /** Road tiles linked to the Agora (recomputed lazily). */
+  private connected = new Set<number>();
+  private dirty = true;
+  /** Road tile -> road tiles to the nearest depot, and the next tile on the way there. */
+  private haulDist = new Map<number, number>();
+  private haulNext = new Map<number, number>();
+
+  constructor(private world: RoadWorld) {}
+
+  add(i: number) {
+    this.tiles.add(i);
+    this.dirty = true;
+  }
+  remove(i: number) {
+    this.tiles.delete(i);
+    this.dirty = true;
+  }
+  /** Something other than a road changed what the roads link to. */
+  invalidate() {
+    this.dirty = true;
+  }
+
+  isRoad(x: number, y: number) {
+    return x >= 0 && y >= 0 && x < SIZE && y < SIZE && this.tiles.has(tileIndex(x, y));
+  }
+  isConnected(x: number, y: number) {
+    if (this.dirty) this.refreshConnected();
+    return this.connected.has(tileIndex(x, y));
+  }
+  /** A building works only if it touches the Agora or a road linked to it. */
+  isLinked(b: { x: number; y: number; type?: string }) {
+    if (b.type === 'hall') return true;
+    const h = this.hall();
+    return DIRS4.some(([dx, dy]) => (b.x + dx === h.x && b.y + dy === h.y) || this.isConnected(b.x + dx, b.y + dy));
+  }
+  isDepot(b: Building) {
+    return !!BUILDINGS[b.type].depot && (b.type === 'hall' || (b.status === 'ok' && b.assigned > 0));
+  }
+  /** Road tiles from this road tile to the nearest depot (undefined = not reachable). */
+  depotDistAt(i: number) {
+    return this.haulDist.get(i);
+  }
+
+  private hall() {
+    return this.world.buildings.find((b) => b.type === 'hall')!;
+  }
+
+  /** Flood-fill the road network outward from the Agora. */
+  private refreshConnected() {
+    this.dirty = false;
+    this.connected.clear();
+    const h = this.hall();
+    const queue: number[] = [];
+    const visit = (x: number, y: number) => {
+      const i = tileIndex(x, y);
+      if (!this.isRoad(x, y) || this.connected.has(i)) return;
+      this.connected.add(i);
+      queue.push(i);
+    };
+    for (const [dx, dy] of DIRS4) visit(h.x + dx, h.y + dy);
+    while (queue.length) {
+      const [x, y] = tileCoords(queue.pop()!);
+      for (const [dx, dy] of DIRS4) visit(x + dx, y + dy);
+    }
+  }
+
+  /** Breadth-first search over the linked roads outward from every working depot; updates each building's haul distance. */
+  refreshHaul() {
+    this.haulDist.clear();
+    this.haulNext.clear();
+    const queue: number[] = [];
+    const visit = (x: number, y: number, from: number, dist: number) => {
+      const i = tileIndex(x, y);
+      if (!this.isConnected(x, y) || this.haulDist.has(i)) return;
+      this.haulDist.set(i, dist);
+      this.haulNext.set(i, from);
+      queue.push(i);
+    };
+    for (const d of this.world.buildings) {
+      if (!this.isDepot(d)) continue;
+      for (const [dx, dy] of DIRS4) visit(d.x + dx, d.y + dy, tileIndex(d.x, d.y), 1);
+    }
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q];
+      const [x, y] = tileCoords(i);
+      for (const [dx, dy] of DIRS4) visit(x + dx, y + dy, i, this.haulDist.get(i)! + 1);
+    }
+    for (const b of this.world.buildings) b.haul = this.haulOf(b);
+  }
+
+  /** Road tiles from a building to its nearest depot: 0 next to one, -1 if none is reachable. */
+  private haulOf(b: Building) {
+    if (this.isDepot(b)) return 0;
+    let haul = -1;
+    for (const [dx, dy] of DIRS4) {
+      const n = this.world.buildingAt(b.x + dx, b.y + dy);
+      if (n && this.isDepot(n)) haul = 0;
+      const d = this.haulDist.get(tileIndex(b.x + dx, b.y + dy));
+      if (d !== undefined && (haul < 0 || d < haul)) haul = d;
+    }
+    return haul;
+  }
+
+  /** Tiles a carrier walks from building `b` to its depot (the last one is the depot itself). */
+  haulPath(b: Building): number[] {
+    let best = -1;
+    let bestD = Infinity;
+    for (const [dx, dy] of DIRS4) {
+      const i = tileIndex(b.x + dx, b.y + dy);
+      const n = this.world.buildingAt(b.x + dx, b.y + dy);
+      if (n && this.isDepot(n)) return [i];
+      const d = this.haulDist.get(i);
+      if (d !== undefined && d < bestD) [best, bestD] = [i, d];
+    }
+    const path: number[] = [];
+    for (let i = best, guard = 0; i >= 0 && guard < MAX_PATH; guard++) {
+      path.push(i);
+      const next = this.haulNext.get(i);
+      if (next === undefined) break;
+      if (!this.tiles.has(next)) {
+        path.push(next);
+        break;
+      }
+      i = next;
+    }
+    return path;
+  }
+
+  /** Shortest road route between two linked buildings: their tiles and the road tiles in between. */
+  roadPath(a: Building, b: Building): number[] | null {
+    const ai = tileIndex(a.x, a.y);
+    const bi = tileIndex(b.x, b.y);
+    if (DIRS4.some(([dx, dy]) => a.x + dx === b.x && a.y + dy === b.y)) return [ai, bi];
+    const goal = new Set<number>();
+    for (const [dx, dy] of DIRS4) if (this.isConnected(b.x + dx, b.y + dy)) goal.add(tileIndex(b.x + dx, b.y + dy));
+    const prev = new Map<number, number>();
+    const queue: number[] = [];
+    const visit = (x: number, y: number, from: number) => {
+      const j = tileIndex(x, y);
+      if (prev.has(j) || !this.isConnected(x, y)) return;
+      prev.set(j, from);
+      queue.push(j);
+    };
+    for (const [dx, dy] of DIRS4) visit(a.x + dx, a.y + dy, -1);
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q];
+      if (goal.has(i)) {
+        const path = [bi];
+        for (let j = i; j !== -1; j = prev.get(j)!) path.push(j);
+        path.push(ai);
+        return path.reverse();
+      }
+      const [x, y] = tileCoords(i);
+      for (const [dx, dy] of DIRS4) visit(x + dx, y + dy, i);
+    }
+    return null;
+  }
+}

@@ -2,6 +2,8 @@
 import { audio } from '../audio/audio';
 import { icon, type IconId } from './icons';
 import {
+  DEMOLISH_COST,
+  ROAD_COST,
   BUILDINGS,
   BUILD_ORDER,
   NODES,
@@ -16,7 +18,8 @@ import {
   type ResourceId,
   type Tool,
 } from '../game/defs';
-import { DEMOLISH_COST, ROAD_COST, costEntries, type Building, type Game, type ToastKind } from '../game/game';
+import type { Game } from '../game/game';
+import { costEntries, type Building, type ToastKind } from '../game/types';
 
 export interface Controller {
   buildType: Tool | null;

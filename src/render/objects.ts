@@ -1,6 +1,6 @@
 // Object layer: everything standing on the island (nodes, buildings, boats, workers, walkers), drawn back to front.
 import { BUILDINGS, type BuildingId } from '../game/defs';
-import type { Building } from '../game/game';
+import type { Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
 import { drawBuilding } from './art/buildings';
 import { drawNode } from './art/nodes';

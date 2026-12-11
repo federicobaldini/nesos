@@ -1,7 +1,8 @@
 // Technology tree modal: branches as rows, tiers as columns, lines for prerequisites.
 import { audio } from '../audio/audio';
 import { RESOURCES, TECHS, TECH_BRANCHES, type TechDef, type Cost } from '../game/defs';
-import { costEntries, type Game } from '../game/game';
+import type { Game } from '../game/game';
+import { costEntries } from '../game/types';
 import { STAGES } from '../game/defs';
 import { icon, type IconId } from './icons';
 import { fmt } from './hud';

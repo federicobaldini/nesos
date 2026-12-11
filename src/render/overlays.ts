@@ -1,5 +1,5 @@
 // Overlays drawn above everything in the world: building status badges and floating gain particles.
-import type { Building } from '../game/game';
+import type { Building } from '../game/types';
 import { iconImage, type IconId } from '../ui/icons';
 import { LAND_H, iso, type Scene } from './view';
 
