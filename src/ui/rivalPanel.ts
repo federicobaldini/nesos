@@ -1,6 +1,6 @@
 // Rival panel: a rival island's stage, defenders and border, and the controls to send hoplites against it.
 import { audio } from '../audio/audio';
-import { ATTACK_KINDS, STAGES, type AttackKind } from '../game/defs';
+import { ATTACK_KINDS, BUILDINGS, STAGES, type AttackKind } from '../game/defs';
 import type { Game } from '../game/game';
 import type { Rival } from '../game/rivals';
 import { $, setHtml } from './dom';
@@ -61,6 +61,7 @@ export class RivalPanel {
         <div class="segmented kinds" role="radiogroup" aria-label="Attack">${kinds}</div>
         <p class="hint kind-desc"></p>
         <label class="row soldiers"><span>${icon('shield')} Hoplites</span><input name="soldiers" type="range" min="1" step="1" /><b class="n"></b></label>
+        <p class="hint more"></p>
         <p class="hint route"></p>
         <button class="btn send" data-action="send"></button>
         <div class="req-hint"></div>
@@ -71,20 +72,20 @@ export class RivalPanel {
   update() {
     const r = this.rival;
     if (!r) return;
+    if (r.annexed) {
+      this.show(null);
+      return;
+    }
     const g = this.game;
     const q = <T extends HTMLElement>(sel: string) => this.root.querySelector<T>(sel)!;
     const where = r.bordering ? 'Its land meets yours at the wall.' : 'It lies across the sea.';
-    setHtml(q('.desc'), `${r.tributary ? 'Tributary' : 'Rival'} ${STAGES[r.stage].name}. ${where}`);
+    setHtml(q('.desc'), `Rival ${STAGES[r.stage].name}. ${where}`);
     const lines = [`${icon('shield')} ${Math.round(r.garrison)} defenders ready`];
-    if (r.tributary) lines.push(`${icon('gold')} Pays you ${(r.tribute * g.bonuses.tributeMult).toFixed(1)} drachmae a second`);
     if (g.tribute?.rival === r.index) lines.push(`${icon('warning')} You pay it tribute: win an attack against it to stop`);
     if (g.expeditions.current) lines.push(`${icon('info')} ${expeditionLine(g)}`);
     setHtml(q('.status'), lines.join('<br>'));
     q('.status').className = `status ${g.tribute?.rival === r.index ? 'bad' : ''}`;
 
-    const attack = q('.attack');
-    attack.classList.toggle('hidden', r.tributary);
-    if (r.tributary) return;
     this.root.querySelectorAll<HTMLElement>('[data-kind]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kind === this.kind)));
     setHtml(q('.kind-desc'), ATTACK_KINDS[this.kind].desc + (this.kind === 'conquest' ? ' Defenders fight harder for their agora.' : ''));
     const available = g.hoplites().count;
@@ -94,6 +95,7 @@ export class RivalPanel {
     slider.value = String(this.count);
     slider.disabled = available < 1;
     setHtml(q('.soldiers .n'), `${available ? this.count : 0} / ${available}`);
+    setHtml(q('.more'), `Each Barracks holds ${BUILDINGS.barracks.workers} hoplites: build more for a bigger army.`);
     const way = g.expeditions.route(r);
     setHtml(q('.route'), `${way.byLand ? 'Overland, across the wall' : 'By sea, from your harbor'} · about ${Math.round(way.travel)}s each way`);
     const err = g.expeditions.sendError(r);

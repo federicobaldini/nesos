@@ -21,15 +21,16 @@ import {
   type NodeType,
   type ResourceId,
 } from './defs';
+import { annex, annexLand } from './annex';
 import { CENTER, generateIsland, type Tile } from './island';
 import { IslandMap } from './islandMap';
 import { Expeditions } from './expeditions';
 import { Raids } from './raids';
-import { Rivals } from './rivals';
+import { Rivals, type Rival } from './rivals';
 import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
 import { TechBonuses } from './techBonuses';
-import { costEntries, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
+import { costEntries, tileCoords, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
 
 /** Resources a new island starts with. */
 const START_RES: Cost = { wood: 5, stone: 6, fish: 15 };
@@ -73,7 +74,7 @@ export class Game {
     this.tiles = generateIsland(this.seed);
     this.map = new IslandMap(this.tiles, () => this.stage);
     this.network = new RoadNetwork(this);
-    this.rivals = new Rivals(this, (e) => this.emit(e), () => this.rivalLandChanged());
+    this.rivals = new Rivals(this, (e) => this.emit(e), () => this.landChanged());
     if (save) this.load(save);
     else {
       Object.assign(this.res, START_RES);
@@ -91,13 +92,15 @@ export class Game {
     for (const id of save.techs ?? []) this.techs.add(id);
     for (const i of save.inlets ?? []) this.map.inlets.add(i);
     this.raids.load(save.raid);
-    this.rivals.load(save.rivals);
+    const tributaries = this.rivals.load(save.rivals);
+    for (const r of this.rivals.list) if (r.annexed) annexLand(this, r);
     this.tribute = save.tribute ?? null;
     this.expeditions.load(save.expedition);
     this.map.setForeign(this.rivals.foreignTiles());
     this.map.refresh();
-    for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b.paused);
+    for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b);
     for (const i of save.roads ?? []) this.network.add(i);
+    for (const r of tributaries) annex(this, r);
     for (const i of save.cleared ?? []) {
       this.cleared.add(i);
       this.tiles[i].node = null;
@@ -107,18 +110,21 @@ export class Game {
     for (const i of this.roads) this.tiles[i].node = null;
     // saves from before lakes were told apart may have harbors facing one
     this.openSeaChannels();
+    // saves from before the rival islands grew to meet it may have buildings and roads on what is now a rival's side of the border
+    this.refundStranded();
+    for (const i of this.roads) if (!this.isActive(...tileCoords(i))) this.network.remove(i);
   }
 
   toSave(): SaveData {
     return {
-      version: 5,
+      version: 6,
       seed: this.seed,
       stage: this.stage,
       res: { ...this.res },
       sell: { ...this.sell },
       pop: this.pop,
       techs: [...this.techs],
-      buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y, ...(b.paused ? { paused: true } : {}) })),
+      buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y, ...(b.paused ? { paused: true } : {}), ...(b.annexed ? { annexed: true } : {}) })),
       roads: [...this.roads],
       cleared: [...this.cleared],
       inlets: [...this.map.inlets],
@@ -241,8 +247,10 @@ export class Game {
   }
 
   // ---------- costs ----------
+  /** Price of the next building of a type: dearer with each one the player built (not those taken with an island). */
   costOf(type: BuildingId, countOffset = 0): Cost {
-    const n = Math.max(0, this.count(type) + countOffset);
+    const own = this.buildings.filter((b) => b.type === type && !b.annexed).length;
+    const n = Math.max(0, own + countOffset);
     const k = COST_GROWTH ** n * this.bonuses.buildCostMult;
     const out: Cost = {};
     for (const [r, v] of costEntries(BUILDINGS[type].cost)) out[r] = Math.ceil(v * k);
@@ -291,8 +299,10 @@ export class Game {
     return true;
   }
 
-  private addBuilding(type: BuildingId, x: number, y: number, paused = false) {
-    this.buildings.push({ id: this.nextId++, type, x, y, status: 'ok', eff: 0, paused, assigned: 0, haul: -1 });
+  addBuilding(type: BuildingId, x: number, y: number, opts: { paused?: boolean; annexed?: boolean } = {}) {
+    const building: Building = { id: this.nextId++, type, x, y, status: 'ok', eff: 0, paused: !!opts.paused, assigned: 0, haul: -1 };
+    if (opts.annexed) building.annexed = true;
+    this.buildings.push(building);
     this.mapRevision++;
   }
 
@@ -421,8 +431,8 @@ export class Game {
     this.refundStranded();
   }
 
-  /** A rival's land bridge rose: the sea and the coast change around it, and it may now share a border. */
-  private rivalLandChanged() {
+  /** A rival island grew or was annexed: the sea and the coast change around it, and borders may have formed. */
+  landChanged() {
     this.map.setForeign(this.rivals.foreignTiles());
     this.map.refresh();
     this.openSeaChannels();
@@ -459,16 +469,22 @@ export class Game {
     if (this.map.openChannels(spots, blocked)) this.network.invalidate();
   }
 
-  /** Safety net: a coastal building that still ended up inland is packed up with a full refund. */
+  /** Takes over a rival island the player conquered. */
+  annex(r: Rival) {
+    annex(this, r);
+  }
+
+  /** Safety net: a coastal building that ended up inland, or any building off the island, is packed up with a full refund. */
   private refundStranded() {
     const stranded = this.buildings.filter((b) => {
       const def = BUILDINGS[b.type];
+      if (!this.isActive(b.x, b.y)) return b.type !== 'hall';
       return def.placement === 'coast' && (!this.isCoast(b.x, b.y) || (def.openSea && !this.touchesSea(b.x, b.y)));
     });
     for (const b of stranded) {
       this.removeBuilding(b);
       this.refund(this.costOf(b.type));
     }
-    if (stranded.length) this.toast(`${stranded.length} coastal building(s) ended up inland and were refunded. Rebuild them on the new coast!`);
+    if (stranded.length) this.toast(`${stranded.length} building(s) ended up inland or off your land and were refunded. Rebuild them on your coast!`);
   }
 }

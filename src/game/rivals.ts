@@ -1,9 +1,9 @@
 // Rival islands: islands out at sea that grow like the player's, stage by stage, with roads and every kind of building;
-// they attack the player and in the end reach the player's shore with a land bridge.
-import { BUILDINGS, RIVAL, STAGES, TRIBUTE, type BuildingId, type NodeType } from './defs';
+// they attack the player, their land grows until it meets the player's, and a conquered one is annexed.
+import { BUILDINGS, RIVAL, STAGES, type BuildingId, type NodeType } from './defs';
 import { difficulty } from './difficulty';
 import type { Game } from './game';
-import { CENTER, fbm, generateIsland, hash2 } from './island';
+import { CENTER, generateIsland, hash2, islandCentres } from './island';
 import { DIRS4, tileIndex, type GameEvent } from './types';
 
 const LAST_STAGE = STAGES.length - 1;
@@ -11,14 +11,8 @@ const LAST_STAGE = STAGES.length - 1;
 const RIVAL_HEAL = 1 / 30;
 /** A rival held back by its cap still grows this far toward its next stage, so its town keeps filling in. */
 const CAPPED_PROGRESS = 0.8;
-/** The harbor faces this far round from the player's island (radians), clear of the land bridge. */
+/** The harbor faces this far round from the player's island (radians), clear of the land that grows toward it. */
 const HARBOR_TURN = 0.9;
-/** Step along the bridge's axis when laying it out, in tiles. */
-const BRIDGE_STEP = 0.25;
-/** The bridge stops this far short of the player's island, so the two shores meet tile to tile. */
-const BRIDGE_OVERLAP = 0.5;
-/** Share of the bridge that rises at bridgeStage; the rest rises at the stage after. */
-const BRIDGE_FIRST_PART = 0.75;
 /** Streets run along every n-th row and column from the agora. */
 const STREET_SPACING = 5;
 /** Streets reach this far past the outermost building, in tiles. */
@@ -51,8 +45,6 @@ export interface RivalTile {
   /** Stage from which the tile is land. */
   from: number;
   node: NodeType | null;
-  /** Part of the land bridge, not of the island itself. */
-  bridge: boolean;
   rnd: number;
 }
 
@@ -69,7 +61,9 @@ export interface RivalBuilding {
 export interface RivalSave {
   stage: number;
   progress: number;
-  /** Conquered by the player: it pays tribute and no longer attacks. */
+  /** Conquered and annexed by the player: its land, roads and buildings are the player's (and in the save as theirs). */
+  annexed?: boolean;
+  /** Older saves: conquered when that made it pay tribute; it is annexed on loading. */
   tributary?: boolean;
 }
 
@@ -88,7 +82,8 @@ export class Rival {
   stage = 0;
   /** Seconds grown toward the next stage. */
   progress = 0;
-  tributary = false;
+  /** Conquered by the player: its land, roads and buildings are now part of the player's island. */
+  annexed = false;
   /** Defenders lost and not yet replaced. */
   wounded = 0;
   /** Where its land meets the player's, once it does. */
@@ -103,57 +98,26 @@ export class Rival {
     readonly index: number,
     readonly name: string,
     readonly color: string,
-    /** Centre tile, outside the player's map. */
+    /** Centre tile, and the world seed its island is generated from. */
     readonly x: number,
     readonly y: number,
     private seed: number,
-    /** Tiles that are (or will be) the player's land: the rival's never covers them. */
-    blocked: (x: number, y: number) => boolean,
   ) {
-    // the same island generator as the player's, with its own seed, centred on the rival
-    const own = generateIsland(seed + 7919 * (index + 1));
-    for (const t of own) {
+    for (const t of generateIsland(seed, index + 1)) {
       if (!t.land) continue;
-      const [tx, ty] = [t.x - CENTER + x, t.y - CENTER + y];
-      if (blocked(tx, ty)) continue;
       const from = STAGES.findIndex((s) => t.dist <= s.radius);
-      if (from >= 0) this.byKey.set(key(tx, ty), { x: tx, y: ty, dist: t.dist, from, node: t.node, bridge: false, rnd: t.rnd });
+      if (from >= 0) this.byKey.set(key(t.x, t.y), { x: t.x, y: t.y, dist: t.dist, from, node: t.node, rnd: t.rnd });
     }
-    this.layBridge(blocked);
     this.tiles = [...this.byKey.values()].sort((a, b) => a.dist - b.dist);
     this.refresh();
-  }
-
-  /**
-   * A strip of land from the centre toward the player's island, out to where the player's land begins:
-   * most of it rises at bridgeStage, the end at the stage after.
-   */
-  private layBridge(blocked: (x: number, y: number) => boolean) {
-    const [ux, uy] = this.towardPlayer;
-    let length = 0;
-    while (length < RIVAL.distance && !blocked(Math.round(this.x + ux * length), Math.round(this.y + uy * length))) length += BRIDGE_STEP;
-    const reach = RIVAL.bridgeWidth + 1.5;
-    for (let a = 0; a <= length; a += BRIDGE_STEP)
-      for (let p = -reach; p <= reach; p += BRIDGE_STEP) {
-        const tx = Math.round(this.x + ux * a - uy * p);
-        const ty = Math.round(this.y + uy * a + ux * p);
-        const along = (tx - this.x) * ux + (ty - this.y) * uy;
-        const across = Math.abs(-(tx - this.x) * uy + (ty - this.y) * ux);
-        const width = RIVAL.bridgeWidth + fbm(tx / 2, ty / 2, this.seed + 970 + this.index);
-        if (along < 0 || along > length + BRIDGE_OVERLAP || across > width || blocked(tx, ty)) continue;
-        const from = along <= length * BRIDGE_FIRST_PART ? RIVAL.bridgeStage : RIVAL.bridgeStage + 1;
-        const t = this.byKey.get(key(tx, ty));
-        if (t) t.from = Math.min(t.from, from);
-        else this.byKey.set(key(tx, ty), { x: tx, y: ty, dist: Math.hypot(tx - this.x, ty - this.y), from, node: null, bridge: true, rnd: hash2(tx, ty, this.seed + 950) });
-      }
   }
 
   isLand(x: number, y: number) {
     return this.land.has(key(x, y));
   }
-  /** Land tiles, nearest the centre first. */
+  /** Land tiles, nearest the centre first: none once annexed, when they are the player's. */
   landTiles() {
-    return this.tiles.filter((t) => t.from <= this.stage);
+    return this.annexed ? [] : this.tiles.filter((t) => t.from <= this.stage);
   }
   /** Its land has reached the player's. */
   get bordering() {
@@ -162,10 +126,6 @@ export class Rival {
   /** Defenders standing ready. */
   get garrison() {
     return Math.max(0, RIVAL.garrison[this.stage] - this.wounded);
-  }
-  /** Drachmae a second it pays as a tributary, before bonuses. */
-  get tribute() {
-    return TRIBUTE.received[this.stage];
   }
   /** Share of the way to the next stage. */
   get growth() {
@@ -177,7 +137,7 @@ export class Rival {
     const d = Math.hypot(CENTER - this.x, CENTER - this.y);
     return [(CENTER - this.x) / d, (CENTER - this.y) / d];
   }
-  /** The shore tile facing the player's island beside the land bridge, where its ships put out from. */
+  /** The shore tile facing the player's island, off to one side, where its ships put out from. */
   get harbor(): RivalTile {
     return this.layout().harbor;
   }
@@ -186,14 +146,14 @@ export class Rival {
     const [wx, wy] = this.seaSide(this.harbor) ?? this.towardPlayer;
     return [this.harbor.x + wx, this.harbor.y + wy];
   }
-  /** Where an army coming over the land bridge reaches the island itself. */
+  /** Where an army coming overland reaches the island: its side of the border nearest the line between the two centres. */
   get landfall(): [number, number] {
     const [ux, uy] = this.towardPlayer;
-    let a = 0;
-    while (this.byKey.get(key(Math.round(this.x + ux * (a + 1)), Math.round(this.y + uy * (a + 1))))?.bridge === false) a++;
-    return [this.x + ux * a, this.y + uy * a];
+    const across = (e: BorderEdge) => Math.abs(-(e.x - this.x) * uy + (e.y - this.y) * ux);
+    const e = [...this.border].sort((a, b) => across(a) - across(b))[0];
+    return e ? [e.x + e.dx, e.y + e.dy] : [this.x, this.y];
   }
-  /** The direction the harbor faces: turned off the bridge's axis, always to the same side. */
+  /** The direction the harbor faces: turned off the line to the player's island, always to the same side. */
   private get harborDir(): [number, number] {
     const [ux, uy] = this.towardPlayer;
     const [c, s] = [Math.cos(HARBOR_TURN), Math.sin(HARBOR_TURN)];
@@ -272,11 +232,11 @@ export class Rival {
     const count = this.buildingCount();
     const k0 = `${this.stage}|${count}`;
     if (this.cache?.key === k0) return this.cache;
-    const land = this.landTiles().filter((t) => !t.bridge);
+    const land = this.landTiles();
     const harbor = this.findHarbor(land);
     const buildings: RivalBuilding[] = [{ type: 'hall', x: this.x, y: this.y, variant: 0 }];
     if (this.stage >= 1) buildings.push({ type: 'harbor', x: harbor.x, y: harbor.y, variant: 1, water: this.seaSide(harbor) ?? undefined });
-    const streetTile = (x: number, y: number) => this.isLand(x, y) && !this.byKey.get(key(x, y))!.bridge && this.onStreet({ x, y });
+    const streetTile = (x: number, y: number) => this.isLand(x, y) && this.onStreet({ x, y });
     const taken = new Set(buildings.map((b) => key(b.x, b.y)));
     const counts = new Map<BuildingId, number>();
     const civic = buildings.length;
@@ -328,10 +288,17 @@ export class Rival {
     this.progress = Math.max(0, this.progress + seconds);
   }
 
+  /** The player takes it over: it stops growing and its land is no longer its own. */
+  annex() {
+    this.annexed = true;
+    this.border = [];
+    this.refresh();
+  }
+
   load(s: RivalSave) {
     this.stage = Math.max(0, Math.min(LAST_STAGE, s.stage));
     this.progress = s.progress;
-    this.tributary = !!s.tributary;
+    this.annexed = !!s.annexed;
     this.refresh();
   }
 
@@ -359,13 +326,8 @@ export class Rivals {
   ) {
     const seed = game.seed;
     const names = [...RIVAL.names].sort((a, b) => hash2(a.length, a.charCodeAt(0), seed) - hash2(b.length, b.charCodeAt(0), seed));
-    const base = hash2(seed, 1, 91) * Math.PI * 2;
-    this.list = RIVAL.colors.map((color, i) => {
-      const angle = base + (i * Math.PI * 2) / RIVAL.colors.length + (hash2(seed, i, 93) - 0.5) * 0.5;
-      const x = Math.round(CENTER + Math.cos(angle) * RIVAL.distance);
-      const y = Math.round(CENTER + Math.sin(angle) * RIVAL.distance);
-      return new Rival(i, names[i], color, x, y, seed, (tx, ty) => game.inBounds(tx, ty) && game.tiles[tileIndex(tx, ty)].land);
-    });
+    const centres = islandCentres(seed).slice(1);
+    this.list = RIVAL.colors.map((color, i) => new Rival(i, names[i], color, centres[i][0], centres[i][1], seed));
   }
 
   /** The rival whose land covers a tile, if any. */
@@ -376,7 +338,7 @@ export class Rivals {
   /** Tiles on the player's map covered by rival land. */
   foreignTiles() {
     const out: number[] = [];
-    for (const r of this.list) for (const t of r.landTiles()) if (this.game.inBounds(t.x, t.y)) out.push(tileIndex(t.x, t.y));
+    for (const r of this.list) for (const t of r.landTiles()) out.push(tileIndex(t.x, t.y));
     return out;
   }
 
@@ -399,26 +361,34 @@ export class Rivals {
 
   tick(dt: number) {
     const rate = difficulty.spec.growth * this.game.bonuses.rivalGrowthMult;
-    for (const r of this.list) {
+    for (const r of this.free) {
       r.heal(dt);
-      if (r.tributary) this.game.res.gold += r.tribute * this.game.bonuses.tributeMult * dt;
       if (!r.grow(dt * rate, this.cap(r))) continue;
-      if (r.stage >= RIVAL.bridgeStage) this.onLand();
-      if (!this.quiet) this.notify({ type: 'toast', text: `${r.name}, ${r.tributary ? 'your tributary' : 'a rival island'}, has grown into a ${STAGES[r.stage].name}.`, kind: 'info' });
+      this.onLand();
+      if (!this.quiet) this.notify({ type: 'toast', text: `${r.name}, a rival island, has grown into a ${STAGES[r.stage].name}.`, kind: 'info' });
     }
   }
 
-  /** Saves from before the rivals existed: each one starts a stage below where it may grow. */
-  load(saved: RivalSave[] | undefined) {
+  /** Rivals not yet annexed. */
+  get free() {
+    return this.list.filter((r) => !r.annexed);
+  }
+
+  /**
+   * Saves from before the rivals existed: each one starts a stage below where it may grow.
+   * Returns the rivals an older save had made tributaries, which are to be annexed now.
+   */
+  load(saved: RivalSave[] | undefined): Rival[] {
     this.list.forEach((r, i) => r.load(saved?.[i] ?? { stage: this.cap(r) - 1, progress: 0 }));
+    return this.list.filter((r, i) => saved?.[i]?.tributary && !r.annexed);
   }
   toSave(): RivalSave[] {
-    return this.list.map((r) => ({ stage: r.stage, progress: r.progress, ...(r.tributary ? { tributary: true } : {}) }));
+    return this.list.map((r) => ({ stage: r.stage, progress: r.progress, ...(r.annexed ? { annexed: true } : {}) }));
   }
 
   /** A free rival strong enough to raid, picked at random with the stronger ones likelier; null if none is. */
   raider(minStage: number): Rival | null {
-    const able = this.list.filter((r) => r.stage >= minStage && !r.tributary);
+    const able = this.free.filter((r) => r.stage >= minStage);
     let roll = Math.random() * able.reduce((n, r) => n + r.stage, 0);
     for (const r of able) if ((roll -= r.stage) < 0) return r;
     return able[0] ?? null;

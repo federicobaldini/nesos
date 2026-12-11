@@ -64,7 +64,7 @@ export class Overlays {
     const px = 1 / this.s.cam.zoom;
     ctx.textAlign = 'center';
     ctx.lineJoin = 'round';
-    for (const r of game.rivals.list) {
+    for (const r of game.rivals.free) {
       const p = iso(r.x, r.y);
       const y = p.y - LAND_H - RIVAL_LABEL_RISE;
       if (!inView(this.s, p.x, y, 30, 30, 120)) continue;
@@ -74,7 +74,7 @@ export class Overlays {
       ctx.strokeText(r.name, p.x, y);
       ctx.fillStyle = '#fffbe8';
       ctx.fillText(r.name, p.x, y);
-      const sub = `${r.tributary ? 'Tributary' : 'Rival'} ${STAGES[r.stage].name}`;
+      const sub = `Rival ${STAGES[r.stage].name}`;
       ctx.font = `bold ${12 * px}px ui-rounded, system-ui, sans-serif`;
       ctx.strokeText(sub, p.x, y + 15 * px);
       ctx.fillStyle = '#f1dfc4';

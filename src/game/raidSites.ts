@@ -5,7 +5,7 @@ import type { Rival } from './rivals';
 
 export type Site = [x: number, y: number, dx: number, dy: number];
 
-/** Up to `n` places where a rival's army crosses the border, nearest the land bridge's middle first, spread out. */
+/** Up to `n` places where a rival's army crosses the border, nearest the line between the two islands' centres first, spread out. */
 export function crossings(rival: Rival, n: number): Site[] {
   const [ux, uy] = rival.towardPlayer;
   const across = (e: { x: number; y: number }) => Math.abs(-(e.x - rival.x) * uy + (e.y - rival.y) * ux);
@@ -30,7 +30,7 @@ export function landingSites(game: Game, n: number, rival: Rival): Site[] {
   }
   const [ux, uy] = rival.towardPlayer;
   const facing = all.filter(([x, y]) => -(ux * (x - CENTER) + uy * (y - CENTER)) > FACING_RIVAL * Math.hypot(x - CENTER, y - CENTER));
-  // the rival's harbor faces off to one side of its land bridge: its ships keep to that side
+  // the rival's harbor faces off to one side of the line between the islands: its ships keep to that side
   const side = facing.filter(([x, y]) => -(x - rival.x) * uy + (y - rival.y) * ux >= 0);
   return spread(side.length ? side : facing.length ? facing : all, n, false);
 }

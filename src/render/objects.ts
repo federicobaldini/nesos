@@ -1,5 +1,5 @@
 // Object layer: everything standing on the island (nodes, buildings, boats, workers, walkers) and on the rival islands, drawn back to front.
-import { BUILDINGS, type BuildingId } from '../game/defs';
+import { BUILDINGS, type BuildingId, type NodeType } from '../game/defs';
 import type { Rival } from '../game/rivals';
 import type { Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
@@ -34,6 +34,11 @@ const FADED_BUILDING = 0.3;
 const GHOST_ALPHA = 0.6;
 /** The rival's flag flies beside its Agora: offset from the Agora's anchor and pole height, in pixels. */
 const RIVAL_FLAG = { x: 22, y: 4, h: 40 };
+/**
+ * Trees and rocks on the rival islands stand still and come in this many looks of each kind, so each is one stamp
+ * from the sprite cache: those islands now fill the edges of the screen, and drawing them shape by shape cost thousands of draw calls.
+ */
+const RIVAL_NODE_LOOKS = 16;
 /** Half a border wall's thickness, as a share of a tile. */
 const WALL_THICK = 0.1;
 /** Share of the border's stretches that carry a tower. */
@@ -42,6 +47,8 @@ const WALL_TOWERS = 0.18;
 const SPRITE_REACH = { above: 150, below: 30, side: 100 };
 
 export class ObjectLayer {
+  /** Tiles with a node on them, and the map revision they were found for. */
+  private nodes: { revision: number; tiles: Tile[] } | null = null;
   /** Tiles whose node was just clicked: the time of the click. */
   private wobble = new Map<number, number>();
   /** Buildings just placed: the time they were placed. */
@@ -65,7 +72,7 @@ export class ObjectLayer {
   draw(t: number) {
     const items: DrawItem[] = [];
     const { game } = this.s;
-    for (const tile of game.tiles) {
+    for (const tile of this.nodeTiles()) {
       const it = this.nodeItem(tile, t);
       if (it) items.push(it);
     }
@@ -82,9 +89,16 @@ export class ObjectLayer {
     for (const it of this.traffic.items(t)) if (this.visible(it.px, it.py)) items.push(it);
     for (const it of raidItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
     for (const it of expeditionItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
-    for (const r of game.rivals.list) items.push(...this.rivalItems(r, t), ...this.wallItems(r));
+    for (const r of game.rivals.free) items.push(...this.rivalItems(r, t), ...this.wallItems(r));
     items.sort((a, b) => a.d - b.d || a.x - b.x);
     for (const it of items) it.fn();
+  }
+
+  /** Island tiles with a tree, rock, bush or copper on them, worked out again only when the map changes. */
+  private nodeTiles(): Tile[] {
+    const { game } = this.s;
+    if (this.nodes?.revision !== game.mapRevision) this.nodes = { revision: game.mapRevision, tiles: game.tiles.filter((t) => t.node && game.isActive(t.x, t.y)) };
+    return this.nodes.tiles;
   }
 
   private visible(x: number, y: number) {
@@ -153,18 +167,27 @@ export class ObjectLayer {
     else drawBuilding(ctx, type, 0, 0, t, opts);
   }
 
-  /** The wall along a rival's border with the island: one stretch per shared tile edge. */
+  /** A still tree, rock, bush or copper vein from the sprite cache, in one of a few looks. */
+  private stampNode(node: NodeType, rnd: number, x: number, y: number) {
+    const look = Math.floor(rnd * RIVAL_NODE_LOOKS);
+    const r = (look + 0.5) / RIVAL_NODE_LOOKS;
+    this.sprites.draw(this.s.ctx, `node:${node}:${look}`, x, y, this.s.cam.zoom * this.s.dpr, (c) => drawNode(c, node, 0, 0, r, 0, 0));
+  }
+
+  /**
+   * The wall along a rival's border with the island: one stretch per shared tile edge. A stretch looks the same
+   * wherever it stands, given which way it faces and whether it has a tower, so each is one stamp from the sprite cache.
+   */
   private wallItems(r: Rival): DrawItem[] {
     const items: DrawItem[] = [];
     for (const e of r.border) {
       const [mx, my] = [e.x + e.dx / 2, e.y + e.dy / 2];
-      const a = iso(mx + e.dy / 2, my - e.dx / 2);
-      const b = iso(mx - e.dy / 2, my + e.dx / 2);
-      [a.y, b.y] = [a.y - LAND_H, b.y - LAND_H];
-      if (!this.visible((a.x + b.x) / 2, a.y)) continue;
-      const th = iso(e.dx * WALL_THICK, e.dy * WALL_THICK);
+      const m = iso(mx, my);
+      const gy = m.y - LAND_H;
+      if (!this.visible(m.x, gy)) continue;
       const tower = hash2(e.x * 2 + e.dx, e.y * 2 + e.dy, 41) < WALL_TOWERS;
-      items.push({ d: mx + my + 0.01, x: mx, fn: () => borderWall(this.s.ctx, a, b, th, e.dx ? 0.9 : 0.76, tower) });
+      const key = `wall:${e.dx},${e.dy}:${tower}`;
+      items.push({ d: mx + my + 0.01, x: mx, fn: () => this.sprites.draw(this.s.ctx, key, m.x, gy, this.s.cam.zoom * this.s.dpr, (c) => wallStretch(c, e.dx, e.dy, tower)) });
     }
     return items;
   }
@@ -186,14 +209,14 @@ export class ObjectLayer {
           ctx.translate(p.x, gy);
           this.stamp(b.type, opts, t);
           ctx.restore();
-          if (b.type === 'hall') flag(ctx, p.x + RIVAL_FLAG.x, gy + RIVAL_FLAG.y, RIVAL_FLAG.h, r.tributary ? PAL.aegean : r.color, t);
+          if (b.type === 'hall') flag(ctx, p.x + RIVAL_FLAG.x, gy + RIVAL_FLAG.y, RIVAL_FLAG.h, r.color, t);
         },
       });
     }
     for (const tile of r.nodes()) {
       const p = iso(tile.x, tile.y);
       const gy = p.y - LAND_H;
-      if (this.visible(p.x, gy)) items.push({ d: tile.x + tile.y, x: tile.x, fn: () => drawNode(ctx, tile.node!, p.x, gy, tile.rnd, 0, t) });
+      if (this.visible(p.x, gy)) items.push({ d: tile.x + tile.y, x: tile.x, fn: () => this.stampNode(tile.node!, tile.rnd, p.x, gy) });
     }
     return items;
   }
@@ -253,4 +276,11 @@ export class ObjectLayer {
       },
     };
   }
+}
+
+/** A stretch of border wall centred on its anchor, across the edge between two tiles one (dx, dy) step apart. */
+function wallStretch(ctx: CanvasRenderingContext2D, dx: number, dy: number, tower: boolean) {
+  const a = iso(dy / 2, -dx / 2);
+  const b = iso(-dy / 2, dx / 2);
+  borderWall(ctx, a, b, iso(dx * WALL_THICK, dy * WALL_THICK), dx ? 0.9 : 0.76, tower);
 }

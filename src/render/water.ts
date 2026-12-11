@@ -1,5 +1,5 @@
 // Water layer: the sea's shallows, wave glints and starlight, and the foam ring along the coasts of the island and its rivals.
-import { SIZE, hash2 } from '../game/island';
+import { SIZE, hash2, type Tile } from '../game/island';
 import type { Game } from '../game/game';
 import type { RivalTile } from '../game/rivals';
 import { DIRS4 } from '../game/types';
@@ -8,8 +8,8 @@ import { inView, iso, type Scene } from './view';
 
 /** Water shades by depth: 1-2 = shallows, 3 = submerged future land. */
 const SHALLOW = ['', '#2f9fcf', '#4cc0da', '#3aaad3'];
-/** Sea tiles drawn beyond the map edge so the water reaches the screen border and the rival islands. */
-const SEA_MARGIN = 45;
+/** Sea tiles drawn beyond the map edge so the water reaches the screen border. */
+const SEA_MARGIN = 24;
 /**
  * Waves, glints and stars are bucketed into a few brightness steps so each step is one fill:
  * a handful of draw calls per frame instead of one per tile, with no visible banding.
@@ -34,6 +34,8 @@ export class Water {
   private rivalStages = '';
   /** Rival land with water beside it, where foam breaks. */
   private rivalCoast: RivalTile[] = [];
+  /** The player's coast tiles, and the map revision they were found for. */
+  private coast: { revision: number; tiles: Tile[] } | null = null;
   private stars: Star[] = [];
 
   constructor(private s: Scene) {
@@ -67,8 +69,8 @@ export class Water {
 
   /** 2 right next to a rival's land, 1 two tiles out. */
   private computeRivalShallow() {
-    const rivals = this.s.game.rivals.list;
-    this.rivalStages = rivals.map((r) => r.stage).join();
+    const rivals = this.s.game.rivals.free;
+    this.rivalStages = rivalKey(this.s.game);
     this.rivalShallow.clear();
     this.rivalCoast = rivals.flatMap((r) => r.landTiles().filter((t) => isRivalCoast(this.s.game, t.x, t.y)));
     for (const r of rivals)
@@ -98,7 +100,7 @@ export class Water {
   }
 
   draw(t: number, night: number) {
-    if (this.s.game.rivals.list.map((r) => r.stage).join() !== this.rivalStages) this.computeShallow();
+    if (rivalKey(this.s.game) !== this.rivalStages) this.computeShallow();
     const shades = Array.from({ length: SHALLOW.length * SHADE_STEPS }, () => new Path2D());
     const glints = Array.from({ length: GLINT_STEPS }, () => new Path2D());
     const b = this.visibleTiles();
@@ -157,8 +159,8 @@ export class Water {
   private drawFoam(t: number) {
     const { ctx, game } = this.s;
     const path = new Path2D();
-    for (const tile of game.tiles) {
-      if (!game.isCoast(tile.x, tile.y)) continue;
+    if (this.coast?.revision !== game.mapRevision) this.coast = { revision: game.mapRevision, tiles: game.tiles.filter((t) => game.isCoast(t.x, t.y)) };
+    for (const tile of this.coast.tiles) {
       const p = iso(tile.x, tile.y);
       if (inView(this.s, p.x, p.y, HH * 2, HH * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
     }
@@ -170,6 +172,9 @@ export class Water {
     ctx.fill(path);
   }
 }
+
+/** What the rival islands' shallows depend on: which are still rivals, and their stages. */
+const rivalKey = (game: Game) => game.rivals.free.map((r) => `${r.index}:${r.stage}`).join();
 
 /** Rival land with water on at least one side. */
 export function isRivalCoast(game: Game, x: number, y: number) {

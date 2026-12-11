@@ -1,6 +1,8 @@
 // Raids on the map: raider ships sailing over from a rival island and back, the bands ashore, the hoplites marching out to fight them and buildings on fire.
 import { RAID } from '../game/defs';
+import type { Point } from '../game/island';
 import type { RaidFront, Walker } from '../game/raids';
+import { alongPath } from '../game/seaRoutes';
 import { fire, ship } from './art/props';
 import type { PeopleSprites } from './sprites';
 import { LAND_H, clamp, iso, type DrawItem, type Scene } from './view';
@@ -57,15 +59,14 @@ function shipItem(s: Scene, f: RaidFront, t: number): PlacedItem | null {
   const k = shipDistance(s, f);
   const alpha = clamp((1 - k) / FADE_SHARE, 0, 1);
   if (alpha <= 0) return null;
-  const [hx, hy] = s.game.raids.rival.mooring;
-  const ax = f.landX + f.dx * MOORING;
-  const ay = f.landY + f.dy * MOORING;
-  const bx = ax + (hx - ax) * k;
-  const by = ay + (hy - ay) * k;
+  const beach: Point = [f.landX + f.dx * MOORING, f.landY + f.dy * MOORING];
+  const course = f.course ?? [s.game.raids.rival.mooring, beach];
+  const { at, dir } = alongPath(course, 1 - k);
+  const [bx, by] = at;
   const p = iso(bx, by);
-  const homeward = iso(hx - ax, hy - ay).x;
-  // the prow points right: turn it toward where the ship is heading
-  const flip = f.phase === 'sailing' ? homeward < 0 : homeward > 0;
+  // the prow points right, and the course runs out to the beach: turn it toward where the ship is heading
+  const ahead = iso(dir[0], dir[1]).x;
+  const flip = f.phase === 'sailing' ? ahead > 0 : ahead < 0;
   return {
     d: bx + by,
     x: bx,

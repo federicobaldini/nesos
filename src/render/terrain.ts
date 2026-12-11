@@ -48,7 +48,7 @@ export class Terrain {
       return;
     }
     const { game, ghost } = this.s;
-    const rivals = game.rivals.list.map((r) => `${r.stage}:${r.buildings().length}`).join();
+    const rivals = game.rivals.free.map((r) => `${r.index}:${r.stage}:${r.buildings().length}`).join();
     this.cache.draw(`${game.mapRevision}|${ghost}|${rivals}`, (c) => {
       this.ctx = c;
       this.drawLand(t);
@@ -58,7 +58,7 @@ export class Terrain {
   /** Land tiles back to front (by diagonal), updating each tile's lift as it rises. */
   private drawLand(t: number) {
     const { game } = this.s;
-    for (const r of game.rivals.list) this.drawRival(r);
+    for (const r of game.rivals.free) this.drawRival(r);
     for (let d = 0; d < SIZE * 2; d++)
       for (let x = 0; x < SIZE; x++) {
         const y = d - x;

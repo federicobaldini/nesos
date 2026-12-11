@@ -2,7 +2,8 @@
 // fight the defenders, raid, burn or take the agora, and come home with what they won.
 import { ATTACK_KINDS, EXPEDITION, RESOURCES, RIVAL, RIVAL_LOOT, TRIBUTE, type AttackKind, type Cost } from './defs';
 import type { Game } from './game';
-import { CENTER } from './island';
+import { CENTER, type Point } from './island';
+import { pathLength, seaCourse } from './seaRoutes';
 import type { Rival } from './rivals';
 import { costEntries, type GameEvent } from './types';
 
@@ -31,50 +32,13 @@ export interface Expedition {
   path: Point[];
 }
 
-type Point = [number, number];
-
-/** Warships keep at least this far from the island's centre, in tiles, so they sail round it and never over it. */
-const SEA_LANE = 24;
-/** Step along the lane round the island, in radians. */
-const LANE_STEP = 0.15;
-
-/** Length of a path, in tiles. */
-const pathLength = (p: Point[]) => p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
-
-/** The point a share `k` of the way along a path, and the direction it heads there. */
-export function alongPath(p: Point[], k: number): { at: Point; dir: Point } {
-  let left = Math.max(0, Math.min(1, k)) * pathLength(p);
-  for (let i = 1; i < p.length; i++) {
-    const [a, b] = [p[i - 1], p[i]];
-    const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    if (left <= d || i === p.length - 1) {
-      const f = d ? Math.min(1, left / d) : 0;
-      return { at: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], dir: [b[0] - a[0], b[1] - a[1]] };
-    }
-    left -= d;
-  }
-  return { at: p[0], dir: [0, 0] };
-}
-
-/** A sea route from the harbor out to the lane round the island, along it, and across to the rival. */
-function seaRoute(from: Point, to: Point): Point[] {
-  const angle = (p: Point) => Math.atan2(p[1] - CENTER, p[0] - CENTER);
-  const lane = (a: number): Point => [CENTER + Math.cos(a) * SEA_LANE, CENTER + Math.sin(a) * SEA_LANE];
-  const a0 = angle(from);
-  let turn = angle(to) - a0;
-  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-  const path: Point[] = [from];
-  const steps = Math.ceil(Math.abs(turn) / LANE_STEP);
-  for (let i = 0; i <= steps; i++) path.push(lane(a0 + (turn * i) / Math.max(1, steps)));
-  path.push(to);
-  return path;
-}
-
 /** Seconds a raid takes to strip the island once the defenders are beaten. */
 const RAID_TIME = 5;
 
 export class Expeditions {
   current: Expedition | null = null;
+  /** The last sea course worked out, and what it depends on: courses change only when the map does. */
+  private course: { key: string; path: Point[] } | null = null;
 
   constructor(
     private game: Game,
@@ -99,7 +63,7 @@ export class Expeditions {
   /** Why an expedition against this rival cannot set out, or null if it can. */
   sendError(r: Rival): string | null {
     if (this.current) return 'Your hoplites are already away on an expedition.';
-    if (r.tributary) return `${r.name} already pays you tribute.`;
+    if (r.annexed) return `${r.name} is already yours.`;
     if (this.game.raids.ashore || this.game.raids.landingIn) return 'Not while your island is under attack.';
     if (!this.game.hoplites().count) return 'You need hoplites on duty in a Barracks.';
     if (!r.bordering && !this.harbor(r)) return `${r.name} lies across the sea: build a Harbor for your warships.`;
@@ -109,17 +73,22 @@ export class Expeditions {
   /** How they would go, and how long each way takes. */
   route(r: Rival): { byLand: boolean; path: Point[]; travel: number } {
     if (r.bordering) {
-      // from the agora along the land bridge, which runs straight to the rival's centre
-      const path: Point[] = [
-        [CENTER, CENTER],
-        [r.x, r.y],
-      ];
+      // from the agora across the border where the two islands meet
+      const path: Point[] = [[CENTER, CENTER], r.landfall];
       return { byLand: true, path, travel: pathLength(path) / EXPEDITION.marchSpeed };
     }
+    const path = this.seaPath(r);
+    return { byLand: false, path, travel: pathLength(path) / (EXPEDITION.shipSpeed * this.game.bonuses.fleetSpeed) };
+  }
+
+  /** The course from the player's nearest harbor to the rival's, kept until the map changes. */
+  private seaPath(r: Rival): Point[] {
     const h = this.harbor(r);
     const dir = h ? this.game.waterDir(h.x, h.y) : null;
-    const path = seaRoute(h && dir ? [h.x + dir[0], h.y + dir[1]] : [CENTER, CENTER], r.mooring);
-    return { byLand: false, path, travel: pathLength(path) / (EXPEDITION.shipSpeed * this.game.bonuses.fleetSpeed) };
+    const from: Point = h && dir ? [h.x + dir[0], h.y + dir[1]] : [CENTER, CENTER];
+    const key = `${r.index}|${r.stage}|${from}|${this.game.mapRevision}`;
+    if (this.course?.key !== key) this.course = { key, path: seaCourse(this.game, from, r.mooring) };
+    return this.course.path;
   }
 
   /** The player's harbor nearest the rival, where warships set out from. */
@@ -217,8 +186,8 @@ export class Expeditions {
       r.addGrowth(-EXPEDITION.destroySetback);
       this.notify({ type: 'toast', text: `Your hoplites set ${r.name} ablaze: it will take a long time to rebuild.`, kind: 'good' });
     } else {
-      r.tributary = true;
-      this.notify({ type: 'toast', text: `${r.name} is conquered! It will pay you tribute and attack you no more.`, kind: 'good' });
+      this.game.annex(r);
+      this.notify({ type: 'toast', text: `${r.name} is conquered! Its land, roads and buildings are now part of your island.`, kind: 'good' });
     }
     if (this.game.tribute?.rival === r.index) this.game.endTribute(`You beat ${r.name}: you no longer pay it tribute.`);
     this.next(e, 'homebound');

@@ -1,4 +1,4 @@
-// Road network: which roads link to the Agora, how far each road tile is from a depot, and carrier routes.
+// Road network: which roads link to an Agora (the player's own, or that of an annexed island), how far each road tile is from a depot, and carrier routes.
 import { BUILDINGS } from './defs';
 import { SIZE } from './island';
 import { DIRS4, tileCoords, tileIndex, type Building } from './types';
@@ -44,11 +44,11 @@ export class RoadNetwork {
     if (this.dirty) this.refreshConnected();
     return this.connected.has(tileIndex(x, y));
   }
-  /** A building works only if it touches the Agora or a road linked to it. */
+  /** A building works only if it touches an Agora or a road linked to one. */
   isLinked(b: { x: number; y: number; type?: string }) {
     if (b.type === 'hall') return true;
-    const h = this.hall();
-    return DIRS4.some(([dx, dy]) => (b.x + dx === h.x && b.y + dy === h.y) || this.isConnected(b.x + dx, b.y + dy));
+    const halls = this.halls();
+    return DIRS4.some(([dx, dy]) => halls.some((h) => b.x + dx === h.x && b.y + dy === h.y) || this.isConnected(b.x + dx, b.y + dy));
   }
   isDepot(b: Building) {
     return !!BUILDINGS[b.type].depot && (b.type === 'hall' || (b.status === 'ok' && b.assigned > 0));
@@ -58,15 +58,14 @@ export class RoadNetwork {
     return this.haulDist.get(i);
   }
 
-  private hall() {
-    return this.world.buildings.find((b) => b.type === 'hall')!;
+  private halls() {
+    return this.world.buildings.filter((b) => b.type === 'hall');
   }
 
-  /** Flood-fill the road network outward from the Agora. */
+  /** Flood-fill the road network outward from every Agora. */
   private refreshConnected() {
     this.dirty = false;
     this.connected.clear();
-    const h = this.hall();
     const queue: number[] = [];
     const visit = (x: number, y: number) => {
       const i = tileIndex(x, y);
@@ -74,7 +73,7 @@ export class RoadNetwork {
       this.connected.add(i);
       queue.push(i);
     };
-    for (const [dx, dy] of DIRS4) visit(h.x + dx, h.y + dy);
+    for (const h of this.halls()) for (const [dx, dy] of DIRS4) visit(h.x + dx, h.y + dy);
     while (queue.length) {
       const [x, y] = tileCoords(queue.pop()!);
       for (const [dx, dy] of DIRS4) visit(x + dx, y + dy);

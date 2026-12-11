@@ -21,17 +21,19 @@ export interface Building {
   assigned: number;
   /** Road tiles to the nearest depot (-1 = none reachable). */
   haul: number;
+  /** Taken over with a conquered island: it does not count toward the price of building more of its kind. */
+  annexed?: boolean;
 }
 
 export interface SaveData {
-  version: 5;
+  version: 6;
   seed: number;
   stage: number;
   res: Record<ResourceId, number>;
   sell: Record<ResourceId, boolean>;
   pop: number;
   techs?: string[];
-  buildings: { type: BuildingId; x: number; y: number; paused?: boolean }[];
+  buildings: { type: BuildingId; x: number; y: number; paused?: boolean; annexed?: boolean }[];
   roads?: number[];
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   cleared?: number[];
@@ -54,24 +56,27 @@ const V2_STAGE_INDEX = [0, 2, 4, 6];
 /** Saves before version 4 had a single food good, which came from fishing huts, barley fields and fig trees. */
 const OLD_FOOD = 'food';
 
-/** Saves before version 5 had a 34-tile map centred on tile 17. */
-const V4_SIZE = 34;
-const V4_CENTER = 17;
+/** Saves before version 5 had a 34-tile map centred on tile 17; version 5 a 48-tile one centred on tile 24, without the rival islands. */
+const V4_MAP = { size: 34, centre: 17 };
+const V5_MAP = { size: 48, centre: 24 };
+/** Seconds of quiet before the next raid, for a save whose raid was under way when the map was redrawn around it. */
+const MIGRATED_RAID_DELAY = 60;
 
 type OldSave = Omit<SaveData, 'version'> & { version: number };
 
-/** Moves everything on an old, smaller map to the same place around the centre of the current one. */
-function recentre(data: OldSave) {
-  const k = CENTER - V4_CENTER;
-  const index = (i: number) => tileIndex((i % V4_SIZE) + k, Math.floor(i / V4_SIZE) + k);
+/**
+ * Moves everything on an old, smaller map to the same place around the centre of the current one.
+ * Raids and expeditions under way are called off: the rival islands have moved since.
+ */
+function recentre(data: OldSave, old: { size: number; centre: number }) {
+  const k = CENTER - old.centre;
+  const index = (i: number) => tileIndex((i % old.size) + k, Math.floor(i / old.size) + k);
   for (const b of data.buildings) [b.x, b.y] = [b.x + k, b.y + k];
   data.roads = data.roads?.map(index);
   data.cleared = data.cleared?.map(index);
   data.inlets = data.inlets?.map(index);
-  for (const f of data.raid?.fronts ?? []) {
-    Object.assign(f, { landX: f.landX + k, landY: f.landY + k, x: f.x + k, y: f.y + k });
-    if (f.squad) Object.assign(f.squad, { x: f.squad.x + k, y: f.squad.y + k });
-  }
+  if (data.raid?.fronts.length) data.raid = { ...data.raid, fronts: [], time: 0, next: MIGRATED_RAID_DELAY };
+  delete data.expedition;
 }
 
 /** Brings an older save up to the current format. */
@@ -85,15 +90,15 @@ function migrate(data: OldSave): SaveData {
     delete res[OLD_FOOD];
     delete sell[OLD_FOOD];
   }
-  if (data.version < 5) recentre(data);
-  return { ...data, version: 5 };
+  if (data.version < 6) recentre(data, data.version < 5 ? V4_MAP : V5_MAP);
+  return { ...data, version: 6 };
 }
 
 /** Reads a save from JSON text: undefined when it is not a save of the current or an earlier supported format. */
 export function parseSave(raw: string): SaveData | undefined {
   try {
     const data = JSON.parse(raw) as OldSave;
-    const valid = [2, 3, 4, 5].includes(data?.version) && Number.isFinite(data.seed) && Array.isArray(data.buildings) && typeof data.res === 'object';
+    const valid = [2, 3, 4, 5, 6].includes(data?.version) && Number.isFinite(data.seed) && Array.isArray(data.buildings) && typeof data.res === 'object';
     return valid ? migrate(data) : undefined;
   } catch {
     return undefined;

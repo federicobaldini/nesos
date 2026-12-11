@@ -649,19 +649,14 @@ export const RIVAL = {
   /** Names the rival islands are given from, and the colours of their flags. */
   names: ['Melanthos', 'Korythos', 'Argyra', 'Pelagia', 'Skotia', 'Drakonis'],
   colors: ['#b8402f', '#6d4a8f', '#2f6f73'],
-  /** Distance of each rival's centre from the player's island centre, in tiles: two islands' full reach apart, and a little more. */
-  distance: 46,
+  /** Distance of each rival's centre from the player's island centre, in tiles: close enough that the two islands grow until they meet. */
+  distance: 36,
   /** Stages each rival stays below the strongest one: the first is the strongest. */
   offsets: [0, -1, -1],
   /** Seconds a rival takes to grow one stage at Normal difficulty, while it is below its cap. */
   stageTime: 300,
-  /**
-   * From this stage a rival raises a land bridge toward the player's island, halfway at first;
-   * from the next one the bridge reaches the player's shore and the two islands share a walled border.
-   */
-  bridgeStage: 4,
-  /** Half the width of the land bridge, in tiles, before the noise widens it. */
-  bridgeWidth: 2.8,
+  /** Stage at which a rival's land and the player's meet, once both have reached it: from then they share a walled border. */
+  borderStage: 5,
   /** Buildings standing at the start of each stage, besides its agora and harbor; more go up as the rival grows toward the next. */
   buildings: [4, 12, 26, 44, 68, 96, 130],
   /** Seconds of growth a rival gains when its raiders carry off all they came for, and loses when every raider falls. */
@@ -675,13 +670,13 @@ export const RIVAL = {
 
 // ---------------- attacks ----------------
 
-/** Raid: carry off goods. Destroy: burn buildings. Conquest: take the agora and force a tribute. */
+/** Raid: carry off goods. Destroy: burn buildings. Conquest: take the agora (the player annexes the island; a rival forces a tribute). */
 export type AttackKind = 'raid' | 'destroy' | 'conquest';
 
 export const ATTACK_KINDS: Record<AttackKind, { name: string; verb: string; desc: string }> = {
   raid: { name: 'Raid', verb: 'raid', desc: 'Carry off drachmae and goods.' },
   destroy: { name: 'Destroy', verb: 'lay waste to', desc: 'Burn buildings and set the island back.' },
-  conquest: { name: 'Conquest', verb: 'conquer', desc: 'Take the agora and make the island pay tribute.' },
+  conquest: { name: 'Conquest', verb: 'conquer', desc: 'Take the agora and annex the island: its land, roads and buildings become yours.' },
 };
 
 /** What each kind of enemy attack on the player's island goes after. */
@@ -696,13 +691,11 @@ export const CONQUEST_MIN_STAGE = 3;
 export const CONQUEST_MAX_GAP = 1;
 
 export const TRIBUTE = {
-  /** Seconds an attacker must hold an undefended agora to impose a tribute. */
+  /** Seconds an attacker must hold an undefended agora to take it (a rival then imposes a tribute; the player annexes the island). */
   holdTime: 15,
   /** Drachmae a second the player pays a rival that conquered them, by the player's stage, and for how long. */
   paid: [0, 0, 1, 2, 3, 5, 8],
   paidTime: 600,
-  /** Drachmae a second a rival the player conquered pays, by its stage. */
-  received: [0.3, 0.6, 1, 1.6, 2.4, 3.5, 5],
 };
 
 export const EXPEDITION = {
@@ -765,9 +758,7 @@ export type TechEffect =
   /** Speed of the player's warships. */
   | { kind: 'fleetSpeed'; mult: number }
   /** Loot brought home by the player's expeditions. */
-  | { kind: 'expeditionLoot'; mult: number }
-  /** Tribute paid by conquered islands. */
-  | { kind: 'tribute'; mult: number };
+  | { kind: 'expeditionLoot'; mult: number };
 
 export type TechBranch = 'crafts' | 'farming' | 'sea' | 'transport' | 'civic' | 'learning' | 'household' | 'war';
 export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
@@ -862,5 +853,5 @@ export const TECHS: TechDef[] = [
   { id: 'bronzeArmor', name: 'Bronze Armor', desc: 'Crested helmets, cuirasses and greaves: soldiers fight 50% stronger.', branch: 'war', tier: 3, cost: { gold: 900, bronze: 40 }, requires: ['phalanx'], stage: 3, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
   { id: 'strategoi', name: 'Strategoi', desc: 'Elected generals lead the army with a plan: soldiers fight 30% stronger.', branch: 'war', tier: 4, cost: { gold: 1500, wisdom: 40 }, requires: ['bronzeArmor', 'philosophy'], stage: 4, effects: [{ kind: 'soldierStrength', mult: 1.3 }] },
   { id: 'triremes', name: 'Trireme Patrols', desc: 'Warships with bronze rams guard the coast and carry your hoplites: attacks come half as often and expeditions sail 50% faster.', branch: 'war', tier: 5, cost: { gold: 2600, planks: 300, bronze: 90 }, requires: ['strategoi'], stage: 5, effects: [{ kind: 'raidInterval', mult: 2 }, { kind: 'fleetSpeed', mult: 1.5 }] },
-  { id: 'hegemony', name: 'Hegemony', desc: 'Your island leads a league of cities: conquered islands pay twice the tribute and expeditions bring back 50% more loot.', branch: 'war', tier: 6, cost: { gold: 4000, bronze: 120, wisdom: 90 }, requires: ['triremes'], stage: 6, effects: [{ kind: 'tribute', mult: 2 }, { kind: 'expeditionLoot', mult: 1.5 }] },
+  { id: 'hegemony', name: 'Hegemony', desc: 'Your island leads a league of cities that fight beside you: soldiers fight 30% stronger and expeditions bring back 50% more loot.', branch: 'war', tier: 6, cost: { gold: 4000, bronze: 120, wisdom: 90 }, requires: ['triremes'], stage: 6, effects: [{ kind: 'soldierStrength', mult: 1.3 }, { kind: 'expeditionLoot', mult: 1.5 }] },
 ];

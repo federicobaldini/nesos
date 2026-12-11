@@ -15,8 +15,10 @@ import {
 } from './defs';
 import { difficulty } from './difficulty';
 import type { Game } from './game';
+import type { Point } from './island';
 import { raidReport, sightedText } from './raidReport';
 import { crossings, landingSites } from './raidSites';
+import { seaCourse } from './seaRoutes';
 import type { Rival } from './rivals';
 import type { Building, GameEvent } from './types';
 
@@ -57,6 +59,8 @@ export interface RaidFront extends Walker {
   fire: number;
   /** Seconds since the ship cast off. */
   sailed: number;
+  /** The ship's course over the water from the rival's harbor to the beach (none overland, or in older saves). */
+  course?: Point[];
 }
 
 export interface RaidState {
@@ -178,6 +182,7 @@ export class Raids {
     const raiders = Math.max(sites.length, Math.round(size.raiders * spec.raidSize));
     const band = Math.max(1, Math.round(raiders / sites.length));
     s.fronts = sites.map(([x, y, dx, dy]) => newFront(x, y, dx, dy, band, goal.burns(size.burns), goal.plunder));
+    if (!byLand) for (const f of s.fronts) f.course = seaCourse(this.game, rival.mooring, [f.landX + f.dx, f.landY + f.dy]);
     Object.assign(s, { rival: rival.index, kind, byLand, conquered: false, time: -RAID.warning });
     const hint = this.game.count('barracks') ? '' : ' Build a Barracks to defend the island!';
     this.notify({ type: 'toast', text: `${sightedText(rival.name, kind, byLand, sites.length)}${hint}`, kind: 'error', quiet: true });
