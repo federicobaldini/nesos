@@ -37,6 +37,7 @@ const ctrl: Controller = {
   select(b: Building | null) {
     this.selected = b;
     renderer.selected = b;
+    if (b) hud.showRival(null);
     hud.update();
   },
   openTech() {
@@ -245,6 +246,10 @@ window.addEventListener('keydown', (e) => {
 });
 /** Escape first drops the tool in hand or the selection; with nothing to drop it pauses. */
 function escape() {
+  if (hud.rivalOpen) {
+    hud.showRival(null);
+    return;
+  }
   if (!ctrl.buildType && !ctrl.selected) {
     pause.toggle();
     return;
@@ -286,6 +291,13 @@ function handleClick(sx: number, sy: number) {
     ctrl.select(b);
     return;
   }
+  const rival = game.rivals.landAt(t.x, t.y);
+  if (rival) {
+    ctrl.select(null);
+    hud.showRival(rival);
+    audio.play('click');
+    return;
+  }
   const node = game.tileAt(t.x, t.y)?.node;
   const got = game.gather(t.x, t.y);
   if (got && node) {
@@ -296,6 +308,7 @@ function handleClick(sx: number, sy: number) {
     return;
   }
   ctrl.select(null);
+  hud.showRival(null);
 }
 
 // ---------- audio ----------

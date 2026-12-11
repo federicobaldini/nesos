@@ -193,6 +193,7 @@ button {
 
 #stage-panel::before,
 #info-panel::before,
+#rival-panel::before,
 .modal-card::before,
 .tagline::before {
   content: '';

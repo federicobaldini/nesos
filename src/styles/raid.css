@@ -17,6 +17,9 @@
   pointer-events: none;
   white-space: nowrap;
 }
+.raid-banner.ours {
+  background: rgba(36, 74, 120, 0.95);
+}
 .raid-banner .icon {
   width: 18px;
   height: 18px;

@@ -1,6 +1,7 @@
-// HUD: wires the DOM overlay components (resource bar, citizens, build menu, stage and info panels, raid banner) and shows toasts.
+// HUD: wires the DOM overlay components (resource bar, citizens, build menu, stage, info and rival panels, raid banner) and shows toasts.
 import type { BuildingId, Tool } from '../game/defs';
 import type { Game } from '../game/game';
+import type { Rival } from '../game/rivals';
 import type { Building, ToastKind } from '../game/types';
 import { BuildMenu } from './buildMenu';
 import { CitizensPanel } from './citizens';
@@ -8,6 +9,7 @@ import { $, el } from './dom';
 import { icon, type IconId } from './icons';
 import { InfoPanel } from './infoPanel';
 import { RaidBanner } from './raidBanner';
+import { RivalPanel } from './rivalPanel';
 import { ResourceBar } from './resourceBar';
 import { StagePanel } from './stagePanel';
 
@@ -35,6 +37,7 @@ export class Hud {
   private stage: StagePanel;
   private info: InfoPanel;
   private raid: RaidBanner;
+  private rival: RivalPanel;
   private toastsEl = $('toasts');
 
   constructor(game: Game, ctrl: Controller) {
@@ -45,6 +48,15 @@ export class Hud {
     this.stage = new StagePanel(game, () => ctrl.openTech(), refresh);
     this.info = new InfoPanel(game, ctrl, (id) => this.citizens.toggleHighlight(id), refresh);
     this.raid = new RaidBanner(game);
+    this.rival = new RivalPanel(game);
+  }
+
+  /** Open the panel of a rival island clicked on the map, or close it. */
+  showRival(r: Rival | null) {
+    this.rival.show(r);
+  }
+  get rivalOpen() {
+    return this.rival.isOpen;
   }
 
   /** Called when a tool is chosen by keyboard: jump to its tab. */
@@ -70,5 +82,6 @@ export class Hud {
     this.stage.update();
     this.info.update();
     this.raid.update();
+    this.rival.update();
   }
 }

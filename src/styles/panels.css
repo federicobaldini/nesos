@@ -1,6 +1,7 @@
 /* Side panels: island stage progress and the selected building's info, status and market. */
 #stage-panel,
-#info-panel {
+#info-panel,
+#rival-panel {
   position: fixed;
   top: 66px;
   width: 250px;
@@ -9,8 +10,41 @@
 #stage-panel {
   left: 12px;
 }
-#info-panel {
+#info-panel,
+#rival-panel {
   right: 12px;
+}
+.attack {
+  margin-top: 10px;
+}
+.attack.hidden {
+  display: none;
+}
+.attack .segmented {
+  justify-content: space-between;
+}
+.attack .segmented button {
+  padding: 4px 8px;
+}
+.attack .hint {
+  margin: 6px 0;
+  font-size: 12px;
+}
+.attack .soldiers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.attack .soldiers input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--terracotta);
+}
+.attack .send {
+  width: 100%;
+  margin-top: 4px;
 }
 .stage-title {
   display: flex;
@@ -201,7 +235,8 @@
 }
 @media (max-width: 1000px) {
   #stage-panel,
-  #info-panel {
+  #info-panel,
+  #rival-panel {
     width: 210px;
   }
 }
