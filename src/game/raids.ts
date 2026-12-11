@@ -1,7 +1,9 @@
-// Sea raids: raiders sighted, landing in bands, the hoplites sent against each band, pillage and fire, and the report when they sail off.
+// Sea raids from the rival islands: raiders sighted, landing in bands, the hoplites sent against each band, pillage and fire, and the report when they sail off.
 import { BUILDINGS, RAID, RAID_SIZE, RAID_START_STAGE, RESOURCE_IDS, RESOURCES } from './defs';
+import { difficulty } from './difficulty';
 import type { Game } from './game';
 import { CENTER } from './island';
+import type { Rival } from './rivals';
 import type { Building, GameEvent } from './types';
 
 export type FrontPhase = 'approaching' | 'ashore' | 'retreating' | 'sailing';
@@ -39,6 +41,8 @@ export interface RaidState {
   /** Seconds since the bands landed: negative while their ships are still sailing in. */
   time: number;
   fronts: RaidFront[];
+  /** The rival island the raiders sailed from (saves from before the rivals have none). */
+  rival?: number;
   /** Hoplites mustered at the landing, the strength of each, and how many have fallen. */
   mustered: number;
   strength: number;
@@ -66,6 +70,10 @@ export class Raids {
 
   get fronts(): readonly RaidFront[] {
     return this.state.fronts;
+  }
+  /** The island the current raid sailed from. */
+  get rival(): Rival {
+    return this.game.rivals.list[this.state.rival ?? 0];
   }
   /** Seconds until the sighted ships land; 0 when none are on their way. */
   get landingIn() {
@@ -115,18 +123,22 @@ export class Raids {
   // ---------- arrival ----------
   private sight() {
     const s = this.state;
-    const size = RAID_SIZE[this.game.stage];
-    const sites = landingSites(this.game, size.fronts);
-    if (!sites.length) {
+    const spec = difficulty.spec;
+    const rival = spec.raids ? this.game.rivals.raider(RAID_START_STAGE) : null;
+    const size = rival && RAID_SIZE[rival.stage];
+    const sites = rival && size ? landingSites(this.game, size.fronts, rival) : [];
+    if (!rival || !size || !sites.length) {
       s.next = this.interval();
       return;
     }
-    const band = Math.max(1, Math.round(size.raiders / sites.length));
+    const raiders = Math.max(sites.length, Math.round(size.raiders * spec.raidSize));
+    const band = Math.max(1, Math.round(raiders / sites.length));
     s.fronts = sites.map(([x, y, dx, dy]) => newFront(x, y, dx, dy, band, size.burns));
+    s.rival = rival.index;
     s.time = -RAID.warning;
     const where = sites.length > 1 ? `${sites.length} ships` : 'A ship';
     const hint = this.game.count('barracks') ? '' : ' Build a Barracks to defend the island!';
-    this.notify({ type: 'toast', text: `Black sails on the horizon! ${where} of raiders will land in ${RAID.warning} seconds.${hint}`, kind: 'error' });
+    this.notify({ type: 'toast', text: `Black sails from ${rival.name}! ${where} of raiders will land in ${RAID.warning} seconds.${hint}`, kind: 'error' });
     this.notify({ type: 'raid', what: 'sighted' });
   }
 
@@ -266,23 +278,31 @@ export class Raids {
 
   // ---------- departure ----------
   private end() {
-    this.notify({ type: 'toast', ...this.report() });
+    const fronts = this.state.fronts;
+    const landed = fronts.reduce((n, f) => n + f.landed, 0);
+    const losses = landed ? fronts.reduce((n, f) => n + f.landed - f.raiders, 0) / landed : 0;
+    const plunder = fronts.reduce((n, f) => n + f.plunder, 0) / fronts.length / RAID.plunderGoal;
+    this.game.rivals.afterRaid(this.rival, plunder, losses);
+    this.notify({ type: 'toast', ...this.report(losses) });
     this.notify({ type: 'raid', what: 'over' });
     this.state = idleRaid(this.interval());
   }
 
-  private report(): { text: string; kind: 'good' | 'error' } {
+  /** What the raid cost the island, and its rival when few of its raiders came home. */
+  private report(losses: number): { text: string; kind: 'good' | 'error' } {
     const s = this.state;
     const fell = s.fallen ? ` ${s.fallen} hoplite${s.fallen > 1 ? 's' : ''} fell in battle.` : '';
-    if (s.burned === 0 && s.stolen + s.gold < 1) return { text: `The raiders were driven back into the sea!${fell}`, kind: 'good' };
+    const name = this.rival.name;
+    const cost = losses >= 1 ? ` None of them made it back: ${name} will take a long time to recover.` : losses >= 0.5 ? ` Few made it back to ${name}.` : '';
+    if (s.burned === 0 && s.stolen + s.gold < 1) return { text: `The raiders from ${name} were driven back into the sea!${cost}${fell}`, kind: 'good' };
     const loot = [s.stolen >= 1 ? `${Math.round(s.stolen)} goods` : '', s.gold >= 1 ? `${Math.round(s.gold)} drachmae` : ''].filter(Boolean).join(' and ');
     const fires = s.burned ? `${loot ? ', and ' : ''}burned ${s.burned} building${s.burned > 1 ? 's' : ''}` : '';
-    return { text: `The raiders sailed off${loot ? ` with ${loot}` : ''}${fires}.${fell}`, kind: 'error' };
+    return { text: `The raiders sailed back to ${name}${loot ? ` with ${loot}` : ''}${fires}.${cost}${fell}`, kind: 'error' };
   }
 
   private interval() {
     const [lo, hi] = RAID.interval;
-    return (lo + Math.random() * (hi - lo)) * this.game.bonuses.raidIntervalMult;
+    return (lo + Math.random() * (hi - lo)) * this.game.bonuses.raidIntervalMult * difficulty.spec.raidInterval;
   }
 }
 
@@ -290,15 +310,24 @@ function newFront(x: number, y: number, dx: number, dy: number, raiders: number,
   return { landX: x, landY: y, dx, dy, x, y, phase: 'approaching', raiders, landed: raiders, defenders: 0, plunder: 0, burned: 0, burnGoal, target: null, fire: 0, sailed: 0 };
 }
 
-/** Up to `n` beaches facing the open sea, spread around the island: each one as far as possible from those already chosen. */
-function landingSites(game: Game, n: number): [number, number, number, number][] {
-  const beaches: [number, number, number, number][] = [];
+/** Beaches this far around from the rival's bearing, at most, are within its ships' reach (cosine of the angle). */
+const FACING_RIVAL = 0.35;
+
+/**
+ * Up to `n` beaches facing the open sea on the rival's side of the island, spread out:
+ * each one as far as possible from those already chosen.
+ */
+function landingSites(game: Game, n: number, rival: Rival): [number, number, number, number][] {
+  const all: [number, number, number, number][] = [];
   for (const t of game.tiles) {
     if (!game.isCoast(t.x, t.y) || !game.touchesSea(t.x, t.y)) continue;
     const dir = game.waterDir(t.x, t.y);
     // the ship must come in from open water, away from the island's middle
-    if (dir && dir[0] * (t.x - CENTER) + dir[1] * (t.y - CENTER) > 0) beaches.push([t.x, t.y, dir[0], dir[1]]);
+    if (dir && dir[0] * (t.x - CENTER) + dir[1] * (t.y - CENTER) > 0) all.push([t.x, t.y, dir[0], dir[1]]);
   }
+  const [ux, uy] = rival.towardPlayer;
+  const facing = all.filter(([x, y]) => -(ux * (x - CENTER) + uy * (y - CENTER)) > FACING_RIVAL * Math.hypot(x - CENTER, y - CENTER));
+  const beaches = facing.length ? facing : all;
   if (!beaches.length) return [];
   const chosen = [beaches[Math.floor(Math.random() * beaches.length)]];
   while (chosen.length < Math.min(n, beaches.length)) {

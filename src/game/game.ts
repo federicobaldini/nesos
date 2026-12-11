@@ -22,6 +22,7 @@ import {
 import { CENTER, generateIsland, type Tile } from './island';
 import { IslandMap } from './islandMap';
 import { Raids } from './raids';
+import { Rivals } from './rivals';
 import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
 import { TechBonuses } from './techBonuses';
@@ -53,6 +54,8 @@ export class Game {
   readonly map: IslandMap;
   readonly network: RoadNetwork;
   readonly raids = new Raids(this, (e) => this.emit(e));
+  /** The rival islands out at sea, where the raiders come from. */
+  readonly rivals: Rivals;
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   private cleared = new Set<number>();
   private nextId = 1;
@@ -63,6 +66,7 @@ export class Game {
     this.tiles = generateIsland(this.seed);
     this.map = new IslandMap(this.tiles, () => this.stage);
     this.network = new RoadNetwork(this);
+    this.rivals = new Rivals(this, (e) => this.emit(e));
     if (save) this.load(save);
     else {
       Object.assign(this.res, START_RES);
@@ -79,6 +83,7 @@ export class Game {
     for (const id of save.techs ?? []) this.techs.add(id);
     for (const i of save.inlets ?? []) this.map.inlets.add(i);
     this.raids.load(save.raid);
+    this.rivals.load(save.rivals);
     this.map.refresh();
     for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b.paused);
     for (const i of save.roads ?? []) this.network.add(i);
@@ -107,17 +112,24 @@ export class Game {
       cleared: [...this.cleared],
       inlets: [...this.map.inlets],
       raid: this.raids.toSave(),
+      rivals: this.rivals.toSave(),
       savedAt: Date.now(),
     };
   }
 
   tick(dt: number) {
     simulate(this, dt);
+    this.rivals.tick(dt);
     this.raids.tick(dt);
   }
-  /** Time away from the game: the economy runs on, but no raiders come while nobody can watch the coast. */
+  /** Time away from the game: the economy runs on and the rivals grow, but no raiders come while nobody can watch the coast. */
   catchUp(seconds: number) {
-    for (let s = 0; s < seconds; s++) simulate(this, 1);
+    this.rivals.quiet = true;
+    for (let s = 0; s < seconds; s++) {
+      simulate(this, 1);
+      this.rivals.tick(1);
+    }
+    this.rivals.quiet = false;
   }
 
   // ---------- events ----------

@@ -2,6 +2,7 @@
 import { RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type ResourceId } from './defs';
 import { CENTER, SIZE } from './island';
 import type { RaidState } from './raids';
+import type { RivalSave } from './rivals';
 
 export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'noNodes' | 'paused';
 
@@ -37,6 +38,8 @@ export interface SaveData {
   inlets?: number[];
   /** The next raid's countdown, or the raid under way. */
   raid?: RaidState;
+  /** Stage and growth of each rival island. */
+  rivals?: RivalSave[];
   savedAt: number;
 }
 
