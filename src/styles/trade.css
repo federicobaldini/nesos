@@ -1,6 +1,9 @@
 /* Trade window: ports with their routes, and the order for each good. */
 .trade-card {
   width: min(980px, calc(100vw / var(--ui-scale) - 40px));
+  max-height: calc(100vh / var(--ui-scale) - 40px);
+  display: flex;
+  flex-direction: column;
 }
 .trade-sub,
 .trade-hint {
@@ -11,8 +14,11 @@
 .trade-cols {
   display: grid;
   grid-template-columns: 340px 1fr;
+  /* The row must be allowed to shrink below its content, or the columns spill out instead of scrolling. */
+  grid-template-rows: minmax(0, 1fr);
   gap: 18px;
-  max-height: calc(100vh / var(--ui-scale) - 190px);
+  flex: 1;
+  min-height: 0;
 }
 .trade-cols section {
   overflow: auto;
