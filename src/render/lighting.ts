@@ -1,0 +1,90 @@
+// Lighting passes: the time-of-day tint, lamps and fires after dusk, sunlight and the vignette.
+import type { BuildingId } from '../game/defs';
+import { SIZE } from '../game/island';
+import type { Light } from './daylight';
+import { iso, type Scene } from './view';
+
+/** Where lamps, windows and fires glow at night: height above the ground point, radius and strength. */
+const LAMPS: Partial<Record<BuildingId, { h: number; r: number; a: number; whenWorking?: boolean }>> = {
+  hall: { h: -12, r: 30, a: 0.3 },
+  house: { h: -9, r: 22, a: 0.4 },
+  harbor: { h: -14, r: 18, a: 0.4 },
+  school: { h: -10, r: 20, a: 0.32 },
+  academy: { h: -12, r: 22, a: 0.32 },
+  scriptorium: { h: -10, r: 18, a: 0.32, whenWorking: true },
+  kiln: { h: -6, r: 20, a: 0.4, whenWorking: true },
+  foundry: { h: -6, r: 24, a: 0.45, whenWorking: true },
+  lighthouse: { h: -52, r: 70, a: 0.6, whenWorking: true },
+};
+/** The camp's fire sits beside the tent, not on top of it. */
+const CAMPFIRE_OFFSET: [number, number] = [14, -2];
+
+/** Tint the world for the time of day, then light lamps and fires. Runs in world space. */
+export function drawTimeOfDay(s: Scene, l: Light, t: number) {
+  const world = s.ctx.getTransform();
+  tintScreen(s, l);
+  s.ctx.setTransform(world);
+  if (l.lamps >= 0.02) drawLamps(s, l, t);
+}
+
+function tintScreen(s: Scene, l: Light) {
+  const { ctx } = s;
+  ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+  const [r, g, b] = l.tint.map(Math.round);
+  if (r < 255 || g < 255 || b < 255) {
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fillRect(0, 0, s.w, s.h);
+  }
+  if (l.wash[3] > 0.003) {
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.fillStyle = `rgba(${l.wash.slice(0, 3).map(Math.round).join(',')},${l.wash[3] * 4})`;
+    ctx.fillRect(0, 0, s.w, s.h);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawLamps(s: Scene, l: Light, t: number) {
+  const { ctx, game } = s;
+  ctx.globalCompositeOperation = 'lighter';
+  for (const b of game.buildings) {
+    const src = LAMPS[b.type];
+    if (!src || (src.whenWorking && (b.status !== 'ok' || b.paused))) continue;
+    const p = iso(b.x, b.y);
+    const [ox, oy] = b.type === 'hall' && game.stage === 0 ? CAMPFIRE_OFFSET : [0, src.h];
+    const x = p.x + ox;
+    const y = p.y - s.lift[b.y * SIZE + b.x] + oy;
+    const flicker = 1 + Math.sin(t * 7 + b.id * 1.7) * 0.06 + Math.sin(t * 13 + b.id) * 0.04;
+    glow(ctx, x, y, src.r * flicker, src.a * l.lamps);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function glow(ctx: CanvasRenderingContext2D, x: number, y: number, rad: number, a: number) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+  g.addColorStop(0, `rgba(255,190,100,${a})`);
+  g.addColorStop(0.2, `rgba(255,160,70,${a * 0.4})`);
+  g.addColorStop(1, 'rgba(255,140,50,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+}
+
+/** Screen-space finishing pass: sunlight for the time of day and a soft vignette. */
+export function drawSunAndVignette(s: Scene, l: Light) {
+  const { ctx, w, h } = s;
+  ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+  if (l.sun > 0.01) {
+    // past 1 the sun is low and redder
+    const green = Math.round(214 - (l.sun > 1 ? (l.sun - 1) * 80 : 0));
+    const sun = ctx.createRadialGradient(w * 0.2, -h * 0.1, 0, w * 0.2, -h * 0.1, w * 0.9);
+    sun.addColorStop(0, `rgba(255,${green},150,${0.16 * l.sun})`);
+    sun.addColorStop(1, 'rgba(255,214,150,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(0, 0, w, h);
+  }
+  const v = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.75);
+  v.addColorStop(0, 'rgba(10,30,50,0)');
+  v.addColorStop(1, 'rgba(10,30,50,0.28)');
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, w, h);
+}

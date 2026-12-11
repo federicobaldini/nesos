@@ -1,0 +1,155 @@
+// Object layer: everything standing on the island (nodes, buildings, boats, workers, walkers), drawn back to front.
+import { BUILDINGS, type BuildingId } from '../game/defs';
+import type { Building } from '../game/game';
+import { SIZE, type Tile } from '../game/island';
+import { drawBuilding } from './art/buildings';
+import { drawNode } from './art/nodes';
+import { drawPerson } from './art/people';
+import { boatItem } from './boats';
+import { Traffic } from './traffic';
+import { LAND_H, clamp, easeOutBack, iso, type DrawItem, type Scene } from './view';
+
+/** Seconds a clicked node wobbles. */
+const WOBBLE_TIME = 0.5;
+/** Seconds a newly placed building takes to pop up. */
+const POP_TIME = 0.35;
+/** Most workers drawn in front of one building. */
+const MAX_SHOWN_WORKERS = 4;
+/** Opacity of what is not picked out while building types are highlighted. */
+const FADED_NODE = 0.45;
+const FADED_BUILDING = 0.3;
+const GHOST_ALPHA = 0.6;
+
+export class ObjectLayer {
+  /** Tiles whose node was just clicked: the time of the click. */
+  private wobble = new Map<number, number>();
+  /** Buildings just placed: the time they were placed. */
+  private placed = new Map<number, number>();
+  private traffic: Traffic;
+
+  constructor(private s: Scene) {
+    this.traffic = new Traffic(s);
+  }
+
+  wobbleTile(tx: number, ty: number) {
+    this.wobble.set(ty * SIZE + tx, this.s.now);
+  }
+  popBuilding(b: Building) {
+    this.placed.set(b.id, this.s.now);
+  }
+
+  draw(t: number) {
+    const items: DrawItem[] = [];
+    const { game } = this.s;
+    for (const tile of game.tiles) {
+      const it = this.nodeItem(tile, t);
+      if (it) items.push(it);
+    }
+    for (const b of game.buildings) {
+      const gy = iso(b.x, b.y).y - this.s.lift[b.y * SIZE + b.x];
+      items.push(this.buildingItem(b, gy, t), ...this.workerItems(b, gy, t));
+      const boat = boatItem(this.s, b, gy, t);
+      if (boat) items.push(boat);
+    }
+    const ghost = this.ghostItem(t);
+    if (ghost) items.push(ghost);
+    items.push(...this.traffic.items(t));
+    items.sort((a, b) => a.d - b.d || a.x - b.x);
+    for (const it of items) it.fn();
+  }
+
+  private nodeItem(tile: Tile, t: number): DrawItem | null {
+    const { ctx, game } = this.s;
+    const node = tile.node;
+    if (!node || !game.isActive(tile.x, tile.y)) return null;
+    const i = tile.y * SIZE + tile.x;
+    if (this.s.lift[i] <= -4) return null;
+    const p = iso(tile.x, tile.y);
+    const gy = p.y - this.s.lift[i];
+    const wob = this.wobbleOffset(i, t);
+    const fade = this.s.highlight.size > 0;
+    return {
+      d: tile.x + tile.y,
+      x: tile.x,
+      fn: () => {
+        if (fade) ctx.globalAlpha = FADED_NODE;
+        drawNode(ctx, node, p.x, gy, tile.rnd, wob, t);
+        ctx.globalAlpha = 1;
+      },
+    };
+  }
+
+  private wobbleOffset(i: number, t: number) {
+    const start = this.wobble.get(i);
+    if (start === undefined) return 0;
+    const age = t - start;
+    if (age > WOBBLE_TIME) {
+      this.wobble.delete(i);
+      return 0;
+    }
+    return Math.sin(age * 40) * 4 * (1 - age / WOBBLE_TIME);
+  }
+
+  private buildingItem(b: Building, gy: number, t: number): DrawItem {
+    const { ctx, game, highlight } = this.s;
+    const p = iso(b.x, b.y);
+    const scale = this.popScale(b, t);
+    return {
+      d: b.x + b.y,
+      x: b.x,
+      fn: () => {
+        ctx.save();
+        ctx.translate(p.x, gy);
+        ctx.scale(1, scale);
+        if (highlight.size && !highlight.has(b.type)) ctx.globalAlpha = FADED_BUILDING;
+        drawBuilding(ctx, b.type, 0, 0, t, { stage: game.stage, variant: b.id, working: b.status === 'ok' });
+        ctx.restore();
+      },
+    };
+  }
+
+  /** Vertical scale of a building popping up after being placed. */
+  private popScale(b: Building, t: number) {
+    const start = this.placed.get(b.id);
+    if (start === undefined) return 1;
+    const k = clamp((t - start) / POP_TIME, 0, 1);
+    if (k >= 1) this.placed.delete(b.id);
+    return easeOutBack(k);
+  }
+
+  /** Workers busy in front of their building. */
+  private workerItems(b: Building, gy: number, t: number): DrawItem[] {
+    const n = Math.min(MAX_SHOWN_WORKERS, b.assigned);
+    if (!n || b.status !== 'ok' || BUILDINGS[b.type].depot) return [];
+    const p = iso(b.x, b.y);
+    return Array.from({ length: n }, (_, i) => ({
+      d: b.x + b.y + 0.4,
+      x: b.x,
+      fn: () => drawPerson(this.s.ctx, p.x - 12 + i * 9, gy + 9 - i * 2, t, b.id * 3 + i, 'work'),
+    }));
+  }
+
+  /** Translucent preview of the building about to be placed under the cursor. */
+  private ghostItem(t: number): DrawItem | null {
+    const { ctx, game, hover: h, ghost } = this.s;
+    if (!ghost || ghost === 'road' || ghost === 'demolish' || !h || !game.isActive(h.x, h.y)) return null;
+    if (game.tileAt(h.x, h.y)!.node || game.buildingAt(h.x, h.y) || game.isRoad(h.x, h.y)) return null;
+    const type: BuildingId = ghost;
+    const p = iso(h.x, h.y);
+    const wd = BUILDINGS[type].placement === 'coast' ? game.waterDir(h.x, h.y) : null;
+    return {
+      d: h.x + h.y + 0.5,
+      x: h.x,
+      fn: () => {
+        ctx.globalAlpha = GHOST_ALPHA;
+        drawBuilding(ctx, type, p.x, p.y - LAND_H, t, {
+          stage: game.stage,
+          variant: 0,
+          working: false,
+          water: wd ? iso(wd[0], wd[1]) : undefined,
+        });
+        ctx.globalAlpha = 1;
+      },
+    };
+  }
+}

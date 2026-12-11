@@ -1,0 +1,80 @@
+// Overlays drawn above everything in the world: building status badges and floating gain particles.
+import type { Building } from '../game/game';
+import { iconImage, type IconId } from '../ui/icons';
+import { LAND_H, iso, type Scene } from './view';
+
+interface Particle {
+  icon?: IconId;
+  x: number;
+  y: number;
+  text: string;
+  born: number;
+}
+
+/** Seconds a particle floats before fading out. */
+const PARTICLE_LIFE = 1;
+/** How far a particle rises over its life, in pixels. */
+const PARTICLE_RISE = 28;
+
+const STATUS_ICON: Record<Exclude<Building['status'], 'ok'>, IconId> = {
+  noRoad: 'noroad',
+  noWorkers: 'sleep',
+  paused: 'pause',
+  noInput: 'warning',
+  noNodes: 'warning',
+};
+
+export class Overlays {
+  private particles: Particle[] = [];
+
+  constructor(private s: Scene) {}
+
+  addParticle(tx: number, ty: number, text: string, icon?: IconId) {
+    const p = iso(tx, ty);
+    this.particles.push({ x: p.x + (Math.random() - 0.5) * 16, y: p.y - LAND_H - 30, text, icon, born: this.s.now });
+  }
+
+  drawStatusIcons(t: number) {
+    const { ctx, game } = this.s;
+    for (const b of game.buildings) {
+      if (b.status === 'ok') continue;
+      const p = iso(b.x, b.y);
+      const y = p.y - LAND_H - 46 + Math.sin(t * 3 + b.id) * 2;
+      ctx.beginPath();
+      ctx.arc(p.x, y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff8ec';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(58,44,37,0.5)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const img = iconImage(STATUS_ICON[b.status]);
+      if (img.complete) ctx.drawImage(img, p.x - 6, y - 6, 12, 12);
+    }
+  }
+
+  drawParticles(t: number) {
+    const { ctx } = this.s;
+    this.particles = this.particles.filter((p) => t - p.born < PARTICLE_LIFE);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 13px ui-rounded, system-ui, sans-serif';
+    for (const p of this.particles) {
+      const k = (t - p.born) / PARTICLE_LIFE;
+      ctx.globalAlpha = 1 - k * k;
+      const y = p.y - k * PARTICLE_RISE;
+      const tw = p.text ? ctx.measureText(p.text).width : 0;
+      const x = p.icon ? p.x - 7 : p.x;
+      if (p.text) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(40,30,20,0.6)';
+        ctx.strokeText(p.text, x, y);
+        ctx.fillStyle = '#fffbe8';
+        ctx.fillText(p.text, x, y);
+      }
+      if (p.icon) {
+        const img = iconImage(p.icon);
+        if (img.complete) ctx.drawImage(img, x + tw / 2 + 1, y - 12, 15, 15);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+}
