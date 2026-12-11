@@ -963,3 +963,18 @@ kbd {
     display: none;
   }
 }
+.info-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.info-actions .btn {
+  flex: 1;
+  margin: 0;
+  white-space: nowrap;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.status.paused {
+  background: var(--paper-2);
+}

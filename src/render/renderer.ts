@@ -682,7 +682,7 @@ export class Renderer {
       ctx.strokeStyle = 'rgba(58,44,37,0.5)';
       ctx.lineWidth = 1;
       ctx.stroke();
-      const img = iconImage(b.status === 'noRoad' ? 'noroad' : b.status === 'noWorkers' ? 'sleep' : 'warning');
+      const img = iconImage(b.status === 'noRoad' ? 'noroad' : b.status === 'noWorkers' ? 'sleep' : b.status === 'paused' ? 'pause' : 'warning');
       if (img.complete) ctx.drawImage(img, p.x - 6, y - 6, 12, 12);
     }
   }

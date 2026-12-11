@@ -18,7 +18,7 @@ import {
 } from './defs';
 import { CENTER, SIZE, generateIsland, type Tile } from './island';
 
-export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput';
+export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'paused';
 
 export interface Building {
   id: number;
@@ -28,6 +28,8 @@ export interface Building {
   status: Status;
   /** Current output multiplier (for display). */
   eff: number;
+  /** Stopped by the player: frees its workers and stops using inputs. */
+  paused: boolean;
   /** Workers actually at work this tick. */
   assigned: number;
   /** Road tiles to the nearest depot (-1 = none reachable). */
@@ -47,7 +49,7 @@ export interface SaveData {
   sell: Record<ResourceId, boolean>;
   pop: number;
   techs?: string[];
-  buildings: { type: BuildingId; x: number; y: number }[];
+  buildings: { type: BuildingId; x: number; y: number; paused?: boolean }[];
   roads?: number[];
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   cleared?: number[];
@@ -119,7 +121,7 @@ export class Game {
       for (const id of save.techs ?? []) this.techs.add(id);
       for (const i of save.inlets ?? []) this.inlets.add(i);
       this.refreshMaps();
-      for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y);
+      for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b.paused);
       for (const i of save.roads ?? []) this.roads.add(i);
       for (const i of save.cleared ?? []) {
         this.cleared.add(i);
@@ -440,8 +442,18 @@ export class Game {
     return true;
   }
 
-  private addBuilding(type: BuildingId, x: number, y: number) {
-    this.buildings.push({ id: this.nextId++, type, x, y, status: 'ok', eff: 0, assigned: 0, haul: -1 });
+  private addBuilding(type: BuildingId, x: number, y: number, paused = false) {
+    this.buildings.push({ id: this.nextId++, type, x, y, status: 'ok', eff: 0, paused, assigned: 0, haul: -1 });
+  }
+
+  canPause(b: Building) {
+    return BUILDINGS[b.type].workers > 0;
+  }
+  /** Pause or resume a building that has workers. Returns false if it cannot be paused. */
+  togglePause(b: Building) {
+    if (!this.canPause(b)) return false;
+    b.paused = !b.paused;
+    return true;
   }
 
   private payDemolish(gold: number) {
@@ -585,7 +597,7 @@ export class Game {
     // Staff buildings: first one worker each, in building order, then fill them up to capacity.
     let free = Math.floor(this.pop + 1e-6);
     for (const b of this.buildings) b.assigned = 0;
-    const linked = this.buildings.filter((b) => BUILDINGS[b.type].workers > 0 && this.isLinked(b));
+    const linked = this.buildings.filter((b) => BUILDINGS[b.type].workers > 0 && !b.paused && this.isLinked(b));
     for (const b of linked)
       if (free > 0) {
         b.assigned = 1;
@@ -606,6 +618,11 @@ export class Game {
       const def = BUILDINGS[b.type];
       if (!this.isLinked(b)) {
         b.status = 'noRoad';
+        b.eff = 0;
+        continue;
+      }
+      if (b.paused) {
+        b.status = 'paused';
         b.eff = 0;
         continue;
       }
@@ -677,7 +694,7 @@ export class Game {
       sell: { ...this.sell },
       pop: this.pop,
       techs: [...this.techs],
-      buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y })),
+      buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y, ...(b.paused ? { paused: true } : {}) })),
       roads: [...this.roads],
       cleared: [...this.cleared],
       inlets: [...this.inlets],

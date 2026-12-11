@@ -204,6 +204,7 @@ window.addEventListener('keydown', (e) => {
     ctrl.select(null);
   } else if (k === 'r') ctrl.setBuild(ctrl.buildType === 'road' ? null : 'road');
   else if (k === 'x') ctrl.setBuild(ctrl.buildType === 'demolish' ? null : 'demolish');
+  else if (k === 'p' && ctrl.selected && game.togglePause(ctrl.selected)) audio.play('click');
   const n = parseInt(k, 10);
   if (n >= 1 && n <= 9) {
     const id = BUILD_ORDER[n - 1];

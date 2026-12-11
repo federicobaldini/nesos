@@ -298,7 +298,9 @@ export class Hud {
     this.infoEl.innerHTML = `<div class="info-head"><span class="big">${icon(b.type)}</span><b>${def.name}</b>
         <button class="x" data-action="close">${icon('close')}</button></div>
       <p class="desc">${def.desc}</p>${rows.join('')}<div class="status"></div>
-      ${b.type !== 'hall' ? `<button class="btn danger" data-action="demolish">Demolish ${icon('gold')} ${DEMOLISH_COST.building}</button>` : ''}`;
+      <div class="info-actions">${this.game.canPause(b) ? '<button class="btn" data-action="pause"></button>' : ''}${
+        b.type !== 'hall' ? `<button class="btn danger" data-action="demolish">Demolish ${icon('gold')} ${DEMOLISH_COST.building}</button>` : ''
+      }</div>`;
     this.infoStatus = this.infoEl.querySelector('.status');
     if (def.sells) {
       // Market controls: choose which goods this island exports for drachmae.
@@ -332,6 +334,10 @@ export class Hud {
     else if (a === 'sell') {
       const r = (e.target as HTMLElement).closest<HTMLElement>('[data-r]')!.dataset.r as ResourceId;
       this.game.sell[r] = !this.game.sell[r];
+      this.update();
+    } else if (a === 'pause' && this.ctrl.selected) {
+      this.game.togglePause(this.ctrl.selected);
+      audio.play('click');
       this.update();
     } else if (a === 'demolish' && this.ctrl.selected) {
       if (this.game.demolish(this.ctrl.selected)) {
@@ -435,6 +441,9 @@ export class Hud {
       else if (b.status === 'noRoad') {
         s = `${icon('noroad')} Not connected. Build a road (R) from here to the Agora.`;
         cls = 'bad';
+      } else if (b.status === 'paused') {
+        s = `${icon('pause')} Paused: its workers help elsewhere and it uses no materials.`;
+        cls = 'paused';
       } else if (b.status === 'noWorkers') {
         s = `${icon('sleep')} Not enough workers. Build cottages and keep people fed.`;
         cls = 'bad';
@@ -445,10 +454,16 @@ export class Hud {
       else s = `${icon('check')} Connected`;
       if (def.needsAdjacent && b.type !== 'hall')
         s += `<br><small>${NODES[def.needsAdjacent].name}s nearby: ${g.adjacentNodes(b.x, b.y, def.needsAdjacent)} / 3</small>`;
-      if (def.workers && !def.depot && b.haul >= 0) {
+      if (def.workers && !def.depot && b.haul >= 0 && !b.paused) {
         const loss = Math.round(g.haulLoss(b) * 100);
         const way = TRANSPORT_TIERS[g.transportTier].name.toLowerCase();
         s += `<br><small>${icon('cart')} ${b.haul} road tiles to a depot by ${way}${loss ? `: <b class="neg">-${loss}%</b>. A storehouse nearby helps.` : ''}</small>`;
+      }
+      const pause = this.infoEl.querySelector<HTMLElement>('[data-action="pause"]');
+      const label = b.paused ? `${icon('play')} Resume` : `${icon('pause')} Pause`;
+      if (pause && pause.dataset.label !== label) {
+        pause.dataset.label = label;
+        pause.innerHTML = label;
       }
       const crew = this.infoEl.querySelector('.crew-n');
       if (crew) crew.innerHTML = `${icon('worker')} ${b.assigned} / ${def.workers}`;
