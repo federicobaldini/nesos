@@ -95,7 +95,7 @@ export class RivalPanel {
     slider.value = String(this.count);
     slider.disabled = available < 1;
     setHtml(q('.soldiers .n'), `${available ? this.count : 0} / ${available}`);
-    setHtml(q('.more'), `Each Barracks holds ${BUILDINGS.barracks.workers} hoplites: build more for a bigger army.`);
+    setHtml(q('.more'), armyHint(g, `Each Barracks holds ${BUILDINGS.barracks.workers} hoplites: build more for a bigger army.`));
     const way = g.expeditions.route(r);
     setHtml(q('.route'), `${way.byLand ? 'Overland, across the wall' : 'By sea, from your harbor'} · about ${Math.round(way.travel)}s each way`);
     const err = g.expeditions.sendError(r);
@@ -104,6 +104,17 @@ export class RivalPanel {
     setHtml(send, `Send ${available ? this.count : 0} hoplites`);
     setHtml(q('.req-hint'), err ?? '');
   }
+}
+
+/**
+ * Why the army is smaller than the barracks' places, if it is: staffing gives every building one worker
+ * before filling any, so without idle citizens each Barracks holds a single hoplite.
+ */
+export function armyHint(game: Game, otherwise: string) {
+  const g = game.hoplites();
+  const empty = g.places - g.count - game.expeditions.away;
+  if (empty <= 0) return otherwise;
+  return `${icon('warning')} ${empty} of ${g.places} places in your Barracks stand empty: no idle citizens to train. Build cottages, or pause other buildings to free their workers.`;
 }
 
 /** What the expedition under way is doing, in a line. */

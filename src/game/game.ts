@@ -444,19 +444,22 @@ export class Game {
   }
 
   /**
-   * Hoplites on duty in the barracks, less those away on an expedition, and the strength of each:
-   * those short of bread fight weaker.
+   * Hoplites on duty in the barracks, less those away on an expedition, the strength of each
+   * (those short of bread fight weaker), and the places the barracks have for them.
    */
   hoplites() {
     let count = 0;
     let power = 0;
+    let places = 0;
     for (const b of this.buildings) {
-      if (b.type !== 'barracks' || !b.assigned) continue;
+      if (b.type !== 'barracks') continue;
+      places += BUILDINGS.barracks.workers;
+      if (!b.assigned) continue;
       count += b.assigned;
       power += b.assigned * (b.status === 'noInput' ? RAID.hungryStrength : 1);
     }
     const strength = count ? (power / count) * this.bonuses.soldierStrength : 0;
-    return { count: Math.max(0, count - this.expeditions.away), strength };
+    return { count: Math.max(0, count - this.expeditions.away), strength, places };
   }
 
   /** Land of the player's island or of a rival. */

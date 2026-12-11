@@ -4,7 +4,7 @@ import type { Game } from '../game/game';
 import type { Rival } from '../game/rivals';
 import { $, setHtml } from './dom';
 import { icon } from './icons';
-import { expeditionLine } from './rivalPanel';
+import { armyHint, expeditionLine } from './rivalPanel';
 
 export class WarPanel {
   private root = $('war-panel');
@@ -51,7 +51,7 @@ export class WarPanel {
       this.root,
       `<div class="info-head"><span class="big">${icon('shield')}</span><b>War</b>
         <button class="x" data-action="close">${icon('close')}</button></div>
-      <p class="army">${army}</p><p class="hint">${more}</p>${campaign}
+      <p class="army">${army}</p><p class="hint">${armyHint(g, more)}</p>${campaign}
       <div class="market-title">Rival islands</div><div class="rivals">${rows}</div>`,
     );
   }
