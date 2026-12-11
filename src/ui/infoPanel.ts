@@ -4,7 +4,7 @@ import { BUILDINGS, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, RESOURCE_IDS, RESO
 import type { Game } from '../game/game';
 import type { Building } from '../game/types';
 import { ioRows } from './buildMenu';
-import { $, el, tipRow } from './dom';
+import { $, el, setHtml, tipRow } from './dom';
 import { icon } from './icons';
 
 /** What the info panel needs from the input controller. */
@@ -91,7 +91,7 @@ export class InfoPanel {
       const v = String(+g.bonuses.price(p.dataset.r as ResourceId).toFixed(1));
       if (p.dataset.v === v) return;
       p.dataset.v = v;
-      p.innerHTML = `${v} ${icon('gold')}`;
+      setHtml(p, `${v} ${icon('gold')}`);
     });
     const b = this.rendered;
     if (b && this.statusEl) this.updateStatus(b, this.statusEl);
@@ -105,12 +105,12 @@ export class InfoPanel {
     const label = b.paused ? `${icon('play')} Resume` : `${icon('pause')} Pause`;
     if (pause && pause.dataset.label !== label) {
       pause.dataset.label = label;
-      pause.innerHTML = label;
+      setHtml(pause, label);
     }
     const crew = this.root.querySelector('.crew-n');
-    if (crew) crew.innerHTML = `${icon('worker')} ${b.assigned} / ${def.workers}`;
+    if (crew) setHtml(crew, `${icon('worker')} ${b.assigned} / ${def.workers}`);
     statusEl.className = `status ${cls}`;
-    statusEl.innerHTML = s;
+    setHtml(statusEl, s);
   }
 
   /** The main status sentence and its style. */

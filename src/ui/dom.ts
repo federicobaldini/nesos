@@ -13,6 +13,23 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html
   return e;
 }
 
+const written = new WeakMap<Element, string>();
+
+/**
+ * Sets an element's markup or text only when it changed: the HUD refreshes ten times a second,
+ * and rewriting identical content would still make the browser restyle and repaint it.
+ */
+export function setHtml(e: Element, html: string) {
+  if (written.get(e) === html) return;
+  written.set(e, html);
+  e.innerHTML = html;
+}
+export function setText(e: Element, text: string) {
+  if (written.get(e) === text) return;
+  written.set(e, text);
+  e.textContent = text;
+}
+
 /** Compact amount: 950, 1.2k, 34k, 1.5M. */
 export function fmt(n: number): string {
   if (n < 1000) return Math.floor(n + 1e-6).toString();

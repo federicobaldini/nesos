@@ -2,7 +2,7 @@
 import { BUILDINGS, BUILD_ORDER, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, ROAD_COST, STAGES, type BuildingId, type Cost, type Tool } from '../game/defs';
 import type { Game } from '../game/game';
 import { costEntries } from '../game/types';
-import { $, costHtml, el, fitX, ioHtml, tipRow } from './dom';
+import { $, costHtml, el, fitX, ioHtml, setHtml, tipRow } from './dom';
 import { icon, type IconId } from './icons';
 
 interface Category {
@@ -131,7 +131,7 @@ export class BuildMenu {
     const cost = id === 'road' ? ROAD_COST : {};
     if (id === 'road' && !c.costKey) {
       c.costKey = 'road';
-      c.costEl.innerHTML = costHtml(this.game, ROAD_COST);
+      setHtml(c.costEl, costHtml(this.game, ROAD_COST));
     }
     return { cost, locked: false };
   }
@@ -146,7 +146,7 @@ export class BuildMenu {
     const key = locked ? lockText : JSON.stringify(cost) + JSON.stringify(costEntries(cost).map(([r, v]) => g.res[r] >= v));
     if (key !== c.costKey) {
       c.costKey = key;
-      c.costEl.innerHTML = locked ? `<span class="lock">${lockText}</span>` : costHtml(g, cost);
+      setHtml(c.costEl, locked ? `<span class="lock">${lockText}</span>` : costHtml(g, cost));
     }
     return { cost, locked };
   }

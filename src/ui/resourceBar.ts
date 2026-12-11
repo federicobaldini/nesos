@@ -2,7 +2,7 @@
 import { audio } from '../audio/audio';
 import { RESOURCE_GROUPS, RESOURCE_IDS, RESOURCES, type ResourceId } from '../game/defs';
 import type { Game } from '../game/game';
-import { $, Dropdown, el, fitX, fmt, fmtRate } from './dom';
+import { $, Dropdown, el, fitX, fmt, fmtRate, setText } from './dom';
 import { icon } from './icons';
 
 const PIN_KEY = 'nesos-pinned';
@@ -131,8 +131,8 @@ export class ResourceBar {
       const visible = this.unlocked(r) && (RESOURCES[r].group === 'core' || this.pinned.has(r));
       c.root.classList.toggle('hidden', !visible);
       if (visible) shown++;
-      c.amt.textContent = fmt(g.res[r]);
-      c.rate.textContent = fmtRate(g.rates[r]);
+      setText(c.amt, fmt(g.res[r]));
+      setText(c.rate, fmtRate(g.rates[r]));
       c.rate.className = 'rate ' + (g.rates[r] < 0 ? 'neg' : 'pos');
       c.sell?.classList.toggle('on', g.sell[r]);
     }
@@ -153,8 +153,8 @@ export class ResourceBar {
       row.root.classList.toggle('hidden', !on);
       if (on && g.rates[r] < -0.01 && g.res[r] < LOW_STOCK) short = true;
       if (!open || !on) continue;
-      row.amt.textContent = fmt(g.res[r]);
-      row.rate.textContent = fmtRate(g.rates[r]);
+      setText(row.amt, fmt(g.res[r]));
+      setText(row.rate, fmtRate(g.rates[r]));
       row.rate.className = 'g-rate ' + (g.rates[r] < -0.01 ? 'neg' : 'pos');
       row.sell?.classList.toggle('on', g.sell[r]);
       row.pin.classList.toggle('on', this.pinned.has(r));

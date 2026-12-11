@@ -2,7 +2,7 @@
 import { RESOURCES, STAGES, TECHS, type ResourceId } from '../game/defs';
 import type { Game } from '../game/game';
 import { costEntries } from '../game/types';
-import { $, el, fmt } from './dom';
+import { $, el, fmt, setText } from './dom';
 import { icon, type IconId } from './icons';
 
 const STAGE_ICONS: IconId[] = ['tent', 'megaron', 'stoa', 'hall'];
@@ -85,7 +85,7 @@ export class StagePanel {
     if (this.renderedStage !== g.stage) this.render();
     for (const row of this.rows) {
       const have = Math.min(g.res[row.r], row.need);
-      row.val.textContent = `${fmt(have)} / ${fmt(row.need)}`;
+      setText(row.val, `${fmt(have)} / ${fmt(row.need)}`);
       row.bar.style.width = `${(have / row.need) * 100}%`;
       row.row.classList.toggle('done', g.res[row.r] >= row.need);
       if (row.r === 'gold') row.hint.classList.toggle('hidden', g.count('harbor') > 0 || g.res.gold >= row.need);
