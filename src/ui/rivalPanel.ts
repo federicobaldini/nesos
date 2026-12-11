@@ -80,7 +80,7 @@ export class RivalPanel {
     const q = <T extends HTMLElement>(sel: string) => this.root.querySelector<T>(sel)!;
     const where = r.bordering ? 'Its land meets yours at the wall.' : 'It lies across the sea.';
     setHtml(q('.desc'), `Rival ${STAGES[r.stage].name}. ${where}`);
-    const lines = [`${icon('shield')} ${Math.round(r.garrison)} defenders ready`];
+    const lines = [`${icon('people')} ${Math.floor(r.town.pop)} citizens · ${icon('house')} ${r.buildings().length} buildings`, `${icon('shield')} ${Math.round(r.garrison)} defenders ready`];
     if (g.tribute?.rival === r.index) lines.push(`${icon('warning')} You pay it tribute: win an attack against it to stop`);
     if (g.expeditions.current) lines.push(`${icon('info')} ${expeditionLine(g)}`);
     setHtml(q('.status'), lines.join('<br>'));

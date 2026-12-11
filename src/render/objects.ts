@@ -1,7 +1,7 @@
 // Object layer: everything standing on the island (nodes, buildings, boats, workers, walkers) and on the rival islands, drawn back to front.
 import { BUILDINGS, type BuildingId, type NodeType } from '../game/defs';
 import type { Rival } from '../game/rivals';
-import { tileIndex, type Building } from '../game/types';
+import { tileCoords, type Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
 import { artFps, artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
 import { drawNode } from './art/nodes';
@@ -206,15 +206,18 @@ export class ObjectLayer {
   private rivalItems(r: Rival, t: number): DrawItem[] {
     const { ctx } = this.s;
     const items: DrawItem[] = [];
+    for (const i of r.ruins.keys()) {
+      const [x, y] = tileCoords(i);
+      const p = iso(x, y);
+      const gy = p.y - LAND_H;
+      if (this.visible(p.x, gy)) items.push({ d: x + y, x, fn: () => ruin(ctx, p.x, gy) });
+    }
     for (const b of r.buildings()) {
       const p = iso(b.x, b.y);
       const gy = p.y - LAND_H;
       if (!this.visible(p.x, gy)) continue;
-      if (r.ruins.has(tileIndex(b.x, b.y))) {
-        items.push({ d: b.x + b.y, x: b.x, fn: () => ruin(ctx, p.x, gy) });
-        continue;
-      }
-      const opts: BuildingArtOpts = { stage: r.stage, variant: b.variant, working: false, water: b.water && iso(b.water[0], b.water[1]) };
+      const water = r.waterOf(b);
+      const opts: BuildingArtOpts = { stage: r.stage, variant: b.id, working: false, water: water ? iso(water[0], water[1]) : undefined };
       items.push({
         d: b.x + b.y,
         x: b.x,

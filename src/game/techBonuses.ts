@@ -75,8 +75,8 @@ export class TechBonuses {
   get offeringCostMult() {
     return this.mult((e) => (e.kind === 'offeringCost' ? e.mult : undefined));
   }
-  get rivalGrowthMult() {
-    return this.mult((e) => (e.kind === 'rivalGrowth' ? e.mult : undefined));
+  get rivalOutputMult() {
+    return this.mult((e) => (e.kind === 'rivalOutput' ? e.mult : undefined));
   }
   /** Value of one unit of a good in drachmae: trade partners pay and ask multiples of it. */
   price(r: ResourceId) {

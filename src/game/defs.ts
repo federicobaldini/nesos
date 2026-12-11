@@ -535,6 +535,9 @@ export const POP_GROWTH = 0.2;
 export const COST_GROWTH = 1.15;
 /** Citizens housed by the Agora at each stage. */
 export const HALL_POP = [3, 4, 5, 6, 8, 10, 12];
+/** Goods and people every island starts with, the player's and the rivals'. */
+export const START_RES: Cost = { wood: 5, stone: 6, fish: 15 };
+export const START_POP = 2;
 export const ROAD_COST: Cost = { stone: 1 };
 /** Drachmae paid to the workers who tear down a road or a building. Pines and rocks are cleared for free. */
 export const DEMOLISH_COST = { road: 1, building: 10 };
@@ -698,8 +701,6 @@ export const RAID = {
   fleeSpeed: 1.05,
   /** Share of the usual killing pace the hoplites keep up while chasing a band on the run. */
   pursuit: 0.6,
-  /** Fighting strength of one raider. */
-  raiderStrength: 0.6,
   /** Hoplites short of bread fight at this share of their strength. */
   hungryStrength: 0.5,
   /** Share of every stored good a full band carries off per second while pillaging, and at most in all. */
@@ -741,8 +742,8 @@ export interface DifficultyDef {
   raids: boolean;
   /** Stages the strongest rival may stand ahead of the player (negative: behind). */
   lead: number;
-  /** Speed at which rivals grow. */
-  growth: number;
+  /** Share of their usual output the rivals' buildings make. */
+  output: number;
   /** Raiders in each raid, and time between raids. */
   raidSize: number;
   raidInterval: number;
@@ -757,10 +758,10 @@ export interface DifficultyDef {
 }
 
 export const DIFFICULTIES: DifficultyDef[] = [
-  { id: 'peaceful', name: 'Peaceful', hint: 'The rival islands grow, but never attack you.', raids: false, lead: -1, growth: 0.8, raidSize: 0, raidInterval: 1, threat: 0, cunning: false, garrison: 0.8, attacks: { raid: 1, destroy: 0, conquest: 0 } },
-  { id: 'easy', name: 'Easy', hint: 'Rivals stay a stage behind you and never try to conquer you. Smaller attacks, further apart.', raids: true, lead: -1, growth: 0.8, raidSize: 0.75, raidInterval: 1.35, threat: 0.45, cunning: false, garrison: 0.8, attacks: { raid: 0.7, destroy: 0.3, conquest: 0 } },
-  { id: 'normal', name: 'Normal', hint: 'The strongest rival keeps pace with your island. Rivals size their attacks to your army, and strike while your hoplites are away.', raids: true, lead: 0, growth: 1, raidSize: 1, raidInterval: 1, threat: 0.75, cunning: true, garrison: 1, attacks: { raid: 0.5, destroy: 0.3, conquest: 0.2 } },
-  { id: 'hard', name: 'Hard', hint: 'The strongest rival grows a stage ahead of you. Bigger attacks, more often, more of them out to conquer, and stronger garrisons.', raids: true, lead: 1, growth: 1.3, raidSize: 1.3, raidInterval: 0.75, threat: 1.05, cunning: true, garrison: 1.4, attacks: { raid: 0.4, destroy: 0.3, conquest: 0.3 } },
+  { id: 'peaceful', name: 'Peaceful', hint: 'The rival islands grow, but never attack you.', raids: false, lead: -1, output: 0.8, raidSize: 0, raidInterval: 1, threat: 0, cunning: false, garrison: 0.8, attacks: { raid: 1, destroy: 0, conquest: 0 } },
+  { id: 'easy', name: 'Easy', hint: 'Rivals stay a stage behind you and never try to conquer you. Smaller attacks, further apart.', raids: true, lead: -1, output: 0.8, raidSize: 0.75, raidInterval: 1.35, threat: 0.45, cunning: false, garrison: 0.8, attacks: { raid: 0.7, destroy: 0.3, conquest: 0 } },
+  { id: 'normal', name: 'Normal', hint: 'The strongest rival keeps pace with your island. Rivals size their attacks to your army, and strike while your hoplites are away.', raids: true, lead: 0, output: 1, raidSize: 1, raidInterval: 1, threat: 0.75, cunning: true, garrison: 1, attacks: { raid: 0.5, destroy: 0.3, conquest: 0.2 } },
+  { id: 'hard', name: 'Hard', hint: 'The strongest rival grows a stage ahead of you. Bigger attacks, more often, more of them out to conquer, and stronger garrisons.', raids: true, lead: 1, output: 1.3, raidSize: 1.3, raidInterval: 0.75, threat: 1.05, cunning: true, garrison: 1.4, attacks: { raid: 0.4, destroy: 0.3, conquest: 0.3 } },
 ];
 export const DEFAULT_DIFFICULTY: DifficultyId = 'normal';
 
@@ -772,25 +773,51 @@ export const RIVAL = {
   distance: 36,
   /** Stages each rival stays below the strongest one: the first is the strongest. */
   offsets: [0, -1, -1],
-  /** Seconds a rival takes to grow one stage at Normal difficulty, while it is below its cap. */
-  stageTime: 300,
   /** Stage at which a rival's land and the player's meet, once both have reached it: from then they share a walled border. */
   borderStage: 5,
-  /** Buildings standing at the start of each stage, besides its agora and harbor; more go up as the rival grows toward the next. */
-  buildings: [4, 12, 26, 44, 68, 96, 130],
-  /** Seconds of growth a rival gains when its raiders carry off all they came for, and loses when every raider falls. */
-  lootGain: 120,
-  defeatLoss: 240,
-  /** Defenders of a rival island at each of its stages. */
-  garrison: [0, 3, 5, 8, 12, 17, 24],
-  /** Fighting strength of one defender. */
-  defenderStrength: 0.7,
-  /** Rivals arm and drill their men better as they grow: each stage adds this share to the strength of their raiders and defenders. */
-  strengthPerStage: 0.25,
+  /** Hoplites a rival keeps barracks for at each of its stages, at Normal difficulty. */
+  army: [0, 0, 5, 8, 12, 17, 24],
   /** Most raiders a rival can send at each of its stages, however strong the player's army. */
   maxRaiders: [0, 0, 8, 14, 22, 32, 44],
   /** Seconds a rival takes to arm one more defender while it is attacked, at each of its stages. */
   drillTime: [20, 12, 9, 7, 5, 3.5, 2.8],
+};
+
+/** How a rival's governor runs its town (see rivalAI.ts). */
+export const RIVAL_AI = {
+  /** Seconds between its decisions. */
+  thinkTime: 2,
+  /** Clicks a second it gathers by hand while its island is below this stage, as a player does early on. */
+  clicks: 1,
+  handStages: 2,
+  /** Goods it keeps in store for building, once each good is known. */
+  reserve: { wood: 60, stone: 50, planks: 30 } as Cost,
+  /** Seconds of food it keeps for its people; units of each input it keeps for its workshops. */
+  foodSeconds: 90,
+  inputStock: 30,
+  /** Its harbors sell a good only once it has this much beyond what it keeps. */
+  sellMargin: 5,
+  /** Food a second it means to make beyond what a full town eats, so that the town can grow. */
+  foodSurplus: 0.1,
+  /** It builds more makers of a good it will not have within this many seconds at its present pace. */
+  horizon: 90,
+  /** Units a second below which it counts a good as not coming in at all. */
+  flowing: 0.01,
+  /** Seconds it lets a new maker get going before it builds another of the same good. */
+  settleTime: 25,
+  /** Links of a production chain it follows back to find what to build first. */
+  chainDepth: 4,
+  /** It builds another harbor once its harbors ship this share of what they could. */
+  busyHarbors: 0.9,
+  /** It builds a storehouse once this many buildings haul their goods further than is free. */
+  farBuildings: 4,
+  /** At most one storehouse for this many buildings. */
+  storeEvery: 12,
+  /** One ornament for this many buildings, when nothing else is wanted. */
+  decorEvery: 8,
+  /** Tiles a site is worth less for each street tile to pave to it, and more for each tree, rock or vein beside it. */
+  roadWeight: 0.6,
+  nodeWeight: 2,
 };
 
 // ---------------- attacks ----------------
@@ -851,27 +878,15 @@ export const EXPEDITION = {
   /** A raid strips this many buildings (stores first), taking this long at each. */
   lootSites: 5,
   lootTime: 6,
-  /** A destroy burns this share of the town's buildings (within these bounds), each taking this long, each setting the island back this many seconds of growth. */
+  /** A destroy burns this share of the town's buildings (within these bounds), each taking this long. */
   burnShare: 0.15,
   burnGoal: [3, 14],
   burnTime: 8,
-  burnSetback: 60,
-  /** Seconds a burned building lies in ruins before the rival rebuilds it. */
-  rebuildTime: 300,
-  /** Growth a raided island loses, in seconds. */
-  raidSetback: 60,
+  /** Seconds the ruins of a burned building stand before the rival can build on the tile again. */
+  ruinTime: 300,
+  /** Share of every good in a rival's stores a raid carries off when it strips all the buildings it came for. */
+  plunder: 0.2,
 };
-
-/** What a rival island has to carry off, at each of its stages. */
-export const RIVAL_LOOT: Cost[] = [
-  { gold: 20, wood: 20 },
-  { gold: 60, wood: 40, stone: 30 },
-  { gold: 150, planks: 30, oil: 15 },
-  { gold: 350, planks: 50, wine: 20, cloth: 15 },
-  { gold: 700, terracotta: 40, bronze: 15 },
-  { gold: 1200, bronze: 30, scrolls: 20 },
-  { gold: 2000, bronze: 50, scrolls: 30 },
-];
 
 // ---------------- technology tree ----------------
 
@@ -905,7 +920,7 @@ export type TechEffect =
   | { kind: 'raidInterval'; mult: number }
   | { kind: 'reinforce'; mult: number }
   /** Speed at which the rival islands grow. */
-  | { kind: 'rivalGrowth'; mult: number }
+  | { kind: 'rivalOutput'; mult: number }
   /** Speed of the player's warships. */
   | { kind: 'fleetSpeed'; mult: number }
   /** Loot brought home by the player's expeditions. */
@@ -1001,7 +1016,7 @@ export const TECHS: TechDef[] = [
   { id: 'purpleDye', name: 'Purple Dye', desc: 'Dye from sea snails, worth its weight in silver: cloth is worth 60% more.', branch: 'household', tier: 5, cost: { gold: 2450, cloth: 140, wisdom: 70 }, requires: ['symposium'], stage: 5, effects: [{ kind: 'price', res: 'cloth', mult: 1.6 }] },
 
   // Warfare: hoplites in the barracks, the rival islands, their attacks and yours
-  { id: 'envoys', name: 'Envoys', desc: 'Guest-friends on the rival islands bring news and stir up quarrels: rivals grow 25% slower.', branch: 'war', tier: 0, cost: { gold: 160, oil: 20 }, requires: [], stage: 1, effects: [{ kind: 'rivalGrowth', mult: 0.75 }] },
+  { id: 'envoys', name: 'Envoys', desc: 'Guest-friends on the rival islands stir up quarrels among their workers: rival buildings produce 25% less.', branch: 'war', tier: 0, cost: { gold: 160, oil: 20 }, requires: [], stage: 1, effects: [{ kind: 'rivalOutput', mult: 0.75 }] },
   { id: 'hiddenStores', name: 'Hidden Storerooms', desc: 'Goods kept in cellars and hillside caves: raiders carry off 40% less.', branch: 'war', tier: 1, cost: { gold: 220, stone: 90 }, requires: [], stage: 2, effects: [{ kind: 'raidLoot', mult: 0.6 }] },
   { id: 'phalanx', name: 'Phalanx', desc: 'Hoplites drill shoulder to shoulder behind locked shields: soldiers fight 50% stronger.', branch: 'war', tier: 2, cost: { gold: 380, bread: 60 }, requires: [], stage: 2, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
   { id: 'bronzeArmor', name: 'Bronze Armor', desc: 'Crested helmets, cuirasses and greaves: soldiers fight 50% stronger.', branch: 'war', tier: 3, cost: { gold: 900, bronze: 40 }, requires: ['phalanx'], stage: 3, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },

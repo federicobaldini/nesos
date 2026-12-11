@@ -1,6 +1,6 @@
 // The player's attacks on the rival islands: hoplites from the barracks sail over (or march across the border),
 // fight their way through the town (see Siege) to plunder, burn or take the agora, and come home with what they won.
-import { ATTACK_KINDS, EXPEDITION, RESOURCES, RIVAL_LOOT, type AttackKind, type Cost } from './defs';
+import { ATTACK_KINDS, EXPEDITION, RESOURCES, type AttackKind, type Cost } from './defs';
 import type { Game } from './game';
 import { CENTER, type Point } from './island';
 import { pathLength, seaCourse } from './seaRoutes';
@@ -179,7 +179,7 @@ export class Expeditions {
     } else if (outcome === 'taken') {
       this.won(e, r);
       this.game.annex(r);
-      this.notify({ type: 'toast', text: `${r.name} is conquered! Its land, roads and buildings are now part of your island.`, kind: 'good' });
+      this.notify({ type: 'toast', text: `${r.name} is conquered! Its land, roads, buildings and stores are now part of your island.`, kind: 'good' });
       this.next(e, 'homebound');
     } else if (outcome === 'goal') {
       const what = e.kind === 'destroy' ? `set ${done} buildings of ${r.name} ablaze` : `stripped ${done} buildings of ${r.name}`;
@@ -197,9 +197,8 @@ export class Expeditions {
     e.won = true;
     const s = e.siege!;
     if (e.kind === 'raid') {
-      const k = (s.done.length / Math.max(1, EXPEDITION.lootSites)) * this.game.bonuses.expeditionLootMult;
-      for (const [res, v] of costEntries(RIVAL_LOOT[r.stage])) e.loot[res] = Math.round(v * k);
-      r.addGrowth(-EXPEDITION.raidSetback);
+      const share = (s.done.length / Math.max(1, EXPEDITION.lootSites)) * EXPEDITION.plunder * this.game.bonuses.expeditionLootMult;
+      e.loot = r.plunder(Math.min(1, share));
     }
     if (this.game.tribute?.rival === r.index) this.game.endTribute(`You beat ${r.name}: you no longer pay it tribute.`);
   }

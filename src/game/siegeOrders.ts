@@ -1,7 +1,6 @@
 // Where the squads of a siege go: the nearest enemy, and the building each squad of hoplites takes on next.
 import { BUILDINGS, type AttackKind } from './defs';
-import type { RivalBuilding } from './rivals';
-import { tileIndex } from './types';
+import { tileIndex, type Building } from './types';
 
 /** Raiders go for stores first: a store counts as this many tiles nearer than it is. */
 const STORE_PULL = 4;
@@ -21,8 +20,8 @@ export function nearest<T extends { x: number; y: number }>(list: readonly T[], 
  * The next building for a squad at (x, y) to plunder or burn: the nearest one no other squad has taken on
  * (never the agora), stores first when plundering, so the squads spread out through the town.
  */
-export function chooseGoal(town: readonly RivalBuilding[], taken: ReadonlySet<number | null>, x: number, y: number, kind: AttackKind): RivalBuilding | null {
-  let best: RivalBuilding | null = null;
+export function chooseGoal(town: readonly Building[], taken: ReadonlySet<number | null>, x: number, y: number, kind: AttackKind): Building | null {
+  let best: Building | null = null;
   let bestScore = Infinity;
   for (const b of town) {
     if (b.type === 'hall' || taken.has(tileIndex(b.x, b.y))) continue;

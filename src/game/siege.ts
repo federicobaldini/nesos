@@ -3,10 +3,9 @@
 import { EXPEDITION, RAID, RIVAL, type AttackKind } from './defs';
 import type { Game } from './game';
 import type { Point } from './island';
-import { rivalStrength } from './raidPlanner';
-import type { Rival, RivalBuilding } from './rivals';
+import type { Rival } from './rivals';
 import { chooseGoal, nearest } from './siegeOrders';
-import { tileIndex } from './types';
+import { tileIndex, type Building } from './types';
 import { walkTo, type Walker } from './walkers';
 
 export interface Squad extends Walker {
@@ -69,7 +68,7 @@ function newSquad(s: SiegeState, x: number, y: number, men: number): Squad {
 
 /** Where the rival's defenders muster: its agora and any barracks. */
 function posts(r: Rival): Point[] {
-  return [[r.x, r.y], ...r.standing().filter((b) => b.type === 'barracks').map((b): Point => [b.x, b.y])];
+  return [[r.x, r.y], ...r.buildings().filter((b) => b.type === 'barracks').map((b): Point => [b.x, b.y])];
 }
 
 /** The armies as the hoplites come ashore: their squads around the landing, the garrison at its posts. */
@@ -81,7 +80,7 @@ export function newSiege(r: Rival, kind: AttackKind, men: number, landing: Point
   });
   const at = posts(r);
   split(Math.floor(r.garrison)).forEach((n, i) => s.defenders.push(newSquad(s, at[i % at.length][0], at[i % at.length][1], n)));
-  const town = r.standing().filter((b) => b.type !== 'hall').length;
+  const town = r.buildings().filter((b) => b.type !== 'hall').length;
   const [fewest, most] = EXPEDITION.burnGoal;
   s.goalCount = kind === 'raid' ? Math.min(EXPEDITION.lootSites, town) : kind === 'destroy' ? Math.min(town, Math.max(fewest, Math.min(most, Math.round(town * EXPEDITION.burnShare)))) : 0;
   return s;
@@ -131,10 +130,9 @@ export class Siege {
     s.drill += dt;
     if (s.drill < RIVAL.drillTime[this.r.stage]) return;
     s.drill = 0;
-    const cap = this.r.fullGarrison * (this.kind === 'conquest' ? EXPEDITION.levy : 1);
+    const cap = this.r.garrison * (this.kind === 'conquest' ? EXPEDITION.levy : 1);
     const reserve = s.reserve ?? 0;
     if (s.defenders.reduce((n, d) => n + d.men, reserve) >= cap) return;
-    this.r.wounded = Math.max(0, this.r.wounded - 1);
     s.reserve = reserve + 1;
     if (s.reserve < EXPEDITION.sally) return;
     const at = posts(this.r);
@@ -207,8 +205,8 @@ export class Siege {
   }
 
   /** The building a squad is going for, choosing a new one when it has none. */
-  private goalOf(a: Squad): RivalBuilding | null {
-    const town = this.r.standing();
+  private goalOf(a: Squad): Building | null {
+    const town = this.r.buildings();
     const current = a.goal === null ? undefined : town.find((b) => tileIndex(b.x, b.y) === a.goal);
     if (current && !this.s.done.includes(a.goal!)) return current;
     const taken = new Set([...this.s.done, ...this.s.attackers.map((o) => o.goal)]);
@@ -219,7 +217,7 @@ export class Siege {
   }
 
   /** Plundering or setting alight the building it reached. */
-  private work(a: Squad, b: RivalBuilding, dt: number) {
+  private work(a: Squad, b: Building, dt: number) {
     a.work += dt;
     const destroy = this.kind === 'destroy';
     if (a.work < (destroy ? EXPEDITION.burnTime : EXPEDITION.lootTime)) return;
@@ -228,15 +226,14 @@ export class Siege {
     a.goal = null;
     a.work = 0;
     if (!destroy) return;
-    this.r.ruins.set(tile, EXPEDITION.rebuildTime);
-    this.r.addGrowth(-EXPEDITION.burnSetback);
+    this.r.burn(b);
   }
 
   /** The front ranks of each squad in battle strike its foe; defenders fight harder near their agora. */
   private fight(dt: number) {
     const s = this.s;
     const hit = EXPEDITION.killRate * dt;
-    const defender = rivalStrength(RIVAL.defenderStrength, this.r.stage);
+    const defender = this.r.strength;
     const blows = new Map<number, number>();
     const strike = (q: Squad, foes: Squad[], strength: number) => {
       if (q.foe === null || !foes.some((o) => o.id === q.foe)) return;
@@ -247,7 +244,7 @@ export class Siege {
     for (const d of s.defenders) {
       const lost = Math.min(d.men, blows.get(d.id) ?? 0);
       d.men -= lost;
-      this.r.wounded += lost;
+      this.r.lose(lost);
     }
     for (const a of s.attackers) {
       const lost = Math.min(a.men, blows.get(a.id) ?? 0);

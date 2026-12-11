@@ -1,6 +1,6 @@
 // Attacks from the rival islands, by sea or across a land border: raiders sighted, landing in bands, the hoplites marching out against each band,
 // pillage, fire or the taking of the agora, and the report when they leave.
-import { BUILDINGS, ENEMY_ATTACK, RAID, RAID_SIZE, RAID_START_STAGE, RESOURCE_IDS, RESOURCES, TRIBUTE, type AttackKind } from './defs';
+import { BUILDINGS, ENEMY_ATTACK, RAID, RAID_SIZE, RAID_START_STAGE, RESOURCE_IDS, RESOURCES, TRIBUTE, type AttackKind, type Cost } from './defs';
 import { difficulty } from './difficulty';
 import type { Game } from './game';
 import type { Point } from './island';
@@ -74,6 +74,8 @@ export interface RaidState {
   wounds: number;
   /** Goods and drachmae carried off and buildings burned, for the report when they leave. */
   stolen: number;
+  /** What they carried off, good by good: it goes to their island's stores. */
+  haul?: Cost;
   gold: number;
   burned: number;
 }
@@ -118,7 +120,7 @@ export class Raids {
     return this.state.strength;
   }
   get foeStrength() {
-    return this.state.foeStrength ?? RAID.raiderStrength;
+    return this.state.foeStrength ?? 1;
   }
   /** Bands locked in battle with the hoplites. */
   get battles() {
@@ -182,7 +184,8 @@ export class Raids {
     const burns = goal.burns(RAID_SIZE[rival.stage].burns);
     s.fronts = sites.map(([x, y, dx, dy]) => newFront(x, y, dx, dy, plan.band, burns, goal.plunder));
     if (!byLand) for (const f of s.fronts) f.course = seaCourse(this.game, rival.mooring, [f.landX + f.dx, f.landY + f.dy]);
-    Object.assign(s, { rival: rival.index, kind, byLand, conquered: false, time: -RAID.warning, foeStrength: plan.strength, avenger: undefined, training: 0 });
+    Object.assign(s, { rival: rival.index, kind, byLand, conquered: false, time: -RAID.warning, foeStrength: plan.strength, avenger: undefined, training: 0, haul: {} });
+    rival.away = plan.band * sites.length;
     const hint = this.game.count('barracks') ? '' : ' Build a Barracks to defend the island!';
     const text = `${sightedText(rival.name, kind, byLand, sites.length)} About ${plan.band * sites.length} raiders.${hint}`;
     this.notify({ type: 'toast', text, kind: 'error', quiet: true });
@@ -340,6 +343,8 @@ export class Raids {
       if (RESOURCES[r].intangible) continue;
       const take = this.game.res[r] * k;
       this.game.res[r] -= take;
+      s.haul ??= {};
+      s.haul[r] = (s.haul[r] ?? 0) + take;
       if (r === 'gold') s.gold += take;
       else s.stolen += take;
     }
@@ -371,8 +376,7 @@ export class Raids {
     const fronts = this.state.fronts;
     const landed = fronts.reduce((n, f) => n + f.landed, 0);
     const losses = landed ? fronts.reduce((n, f) => n + f.landed - f.raiders, 0) / landed : 0;
-    const plunder = fronts.reduce((n, f) => n + f.plunder, 0) / fronts.length / RAID.plunderGoal + (this.state.conquered ? 1 : 0);
-    this.game.rivals.afterRaid(this.rival, plunder, losses);
+    this.rival.raidReturned(this.state.haul ?? {}, fronts.reduce((n, f) => n + f.landed - f.raiders, 0));
     this.notify({ type: 'toast', ...raidReport(this.state, this.rival.name, this.game.stage, losses) });
     this.notify({ type: 'raid', what: 'over' });
     this.state = idleRaid(this.interval());

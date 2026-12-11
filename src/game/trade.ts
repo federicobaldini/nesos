@@ -40,6 +40,8 @@ export class Trade {
   readonly open = new Set<PartnerId>(PARTNER_IDS.filter((p) => !costEntries(PARTNERS[p].cost).length));
   /** Goods a second all harbors can ship, as of the last step. */
   capacity = 0;
+  /** Goods a second the harbors actually shipped in the last step. */
+  shipped = 0;
 
   constructor(
     private game: Town,
@@ -123,6 +125,7 @@ export class Trade {
   /** Harbors ship up to `budget` goods this step, the most valuable deals first. */
   step(budget: number, dt: number, flow: Flow) {
     this.capacity = budget / dt;
+    const start = budget;
     for (const t of this.deals()) {
       if (budget <= 0) break;
       const moved = t.mode === 'sell' ? this.sell(t.r, t.price, budget) : this.buy(t.r, t.price, budget);
@@ -132,6 +135,7 @@ export class Trade {
       flow[t.r] += (sign * moved) / dt;
       flow.gold -= (sign * moved * t.price) / dt;
     }
+    this.shipped = (start - budget) / dt;
   }
   private deals() {
     const list: { r: ResourceId; mode: OrderMode; price: number }[] = [];

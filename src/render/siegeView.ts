@@ -1,8 +1,7 @@
 // A siege on a rival island: the player's squads and the defenders moving through the town and fighting, the buildings
 // being burned, the bar of the agora being held, and the fallen.
-import { EXPEDITION, RIVAL } from '../game/defs';
+import { EXPEDITION } from '../game/defs';
 import type { Expedition } from '../game/expeditions';
-import { rivalStrength } from '../game/raidPlanner';
 import type { Rival } from '../game/rivals';
 import type { Squad as FieldSquad, SiegeState } from '../game/siege';
 import { tileCoords } from '../game/types';
@@ -37,7 +36,7 @@ interface Field {
 export function siegeItems(s: Scene, people: PeopleSprites, casualties: Casualties, e: Expedition, r: Rival, t: number): PlacedItem[] {
   const siege = e.siege;
   if (!siege) return [];
-  const field: Field = { s, people, siege, r, ours: e.strength, theirs: rivalStrength(RIVAL.defenderStrength, r.stage), t };
+  const field: Field = { s, people, siege, r, ours: e.strength, theirs: r.strength, t };
   const items: PlacedItem[] = [];
   for (const a of siege.attackers) {
     casualties.note(`${KEY}a${a.id}`, Math.ceil(a.men), 'hoplite', a.x, a.y, s.now);

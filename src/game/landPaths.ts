@@ -35,17 +35,14 @@ let search = 0;
 let costly: { revision: string; tiles: Map<number, number> } | null = null;
 
 function costlyTiles(game: Game) {
-  const rivals = game.rivals.free.map((r) => `${r.stage}|${r.standing().length}|${r.nodes().length}`).join('|');
+  const rivals = game.rivals.free.map((r) => r.revision).join('|');
   const revision = `${game.mapRevision}|${game.buildings.length}|${game.buildings[game.buildings.length - 1]?.id}|${rivals}`;
   if (costly?.revision === revision) return costly.tiles;
   const tiles = new Map<number, number>();
   for (const r of game.rivals.free) {
-    for (const k of r.roads()) {
-      const [x, y] = k.split(',').map(Number);
-      tiles.set(tileIndex(x, y), ROAD_COST);
-    }
+    for (const i of r.roads()) tiles.set(i, ROAD_COST);
     for (const t of r.nodes()) tiles.set(tileIndex(t.x, t.y), NODE_COST);
-    for (const b of r.standing()) tiles.set(tileIndex(b.x, b.y), BUILDING_COST);
+    for (const b of r.buildings()) tiles.set(tileIndex(b.x, b.y), BUILDING_COST);
   }
   for (const b of game.buildings) tiles.set(tileIndex(b.x, b.y), BUILDING_COST);
   costly = { revision, tiles };

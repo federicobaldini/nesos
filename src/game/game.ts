@@ -1,6 +1,6 @@
 // The game state and the player's actions: building, roads, demolishing, research, island stages and saving.
 // The island's shape lives in IslandMap, the roads in RoadNetwork and each step's economy in simulation.ts.
-import { BUILDINGS, CLEAR_NODE_YIELD, DEMOLISH_COST, NODES, TECHS, TRIBUTE, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
+import { BUILDINGS, CLEAR_NODE_YIELD, DEMOLISH_COST, NODES, RIVAL, START_POP, START_RES, TECHS, TRIBUTE, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { annex } from './annex';
 import { Boons } from './boons';
 import { loadGame, saveGame } from './gameSave';
@@ -18,10 +18,6 @@ import { Trade } from './trade';
 import * as rules from './town';
 import type { Town } from './town';
 import { costEntries, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
-
-/** Resources a new island starts with. */
-const START_RES: Cost = { wood: 5, stone: 6, fish: 15 };
-const START_POP = 2;
 
 export class Game implements Town {
   readonly seed: number;
@@ -64,10 +60,12 @@ export class Game implements Town {
     this.tiles = generateIsland(this.seed);
     this.map = new IslandMap(this.tiles, () => this.stage, (s) => landRadius(this, s));
     this.network = new RoadNetwork(this);
-    this.rivals = new Rivals(this, (e) => this.emit(e), () => this.landChanged());
+    this.rivals = new Rivals(this, (e) => this.emit(e), () => this.landChanged(), RIVAL.colors.length);
     if (save) loadGame(this, save);
     else {
       Object.assign(this.res, START_RES);
+      this.rivals.load(undefined);
+      this.map.setForeign(this.rivals.foreignTiles());
       this.map.refresh();
       this.addBuilding('hall', CENTER, CENTER);
     }
@@ -93,6 +91,7 @@ export class Game implements Town {
     const rival = this.rivals.list[t.rival];
     const pay = Math.min(this.res.gold, TRIBUTE.paid[this.stage] * dt);
     this.res.gold -= pay;
+    rival.town.res.gold += pay;
     t.left -= dt;
     if (t.left <= 0) this.endTribute(`Your tribute to ${rival.name} is paid off.`);
   }
@@ -103,14 +102,9 @@ export class Game implements Town {
     this.tribute = null;
     this.toast(text, 'good');
   }
-  /** Time away from the game: the economy runs on and the rivals grow, but no raiders come while nobody can watch the coast. */
+  /** Time away from the game: the economy runs on, but no raiders come while nobody can watch the coast. */
   catchUp(seconds: number) {
-    this.rivals.quiet = true;
-    for (let s = 0; s < seconds; s++) {
-      simulate(this, 1);
-      this.rivals.tick(1);
-    }
-    this.rivals.quiet = false;
+    for (let s = 0; s < seconds; s++) simulate(this, 1);
   }
 
   // ---------- events ----------

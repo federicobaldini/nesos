@@ -2,7 +2,7 @@
 import { STAGES } from './defs';
 import type { Game } from './game';
 import type { Rival } from './rivals';
-import { tileIndex } from './types';
+import { costEntries, tileIndex } from './types';
 
 /**
  * The rival's land becomes the player's: what has risen already at once, the rest as the player's island
@@ -15,19 +15,20 @@ export function annexLand(game: Game, r: Rival) {
   }
 }
 
-/** Takes over a conquered rival: its land, its streets as roads and its buildings, its agora among them. */
+/** Takes over a conquered rival: its land, its roads and buildings, its agora among them, and what it had in store. */
 export function annex(game: Game, r: Rival) {
-  const buildings = r.buildings();
-  const roads = [...r.roads()].map((k) => k.split(',').map(Number) as [number, number]);
+  const buildings = [...r.buildings()];
+  const roads = [...r.roads()];
   r.annex();
   annexLand(game, r);
-  for (const [x, y] of roads) {
-    game.tiles[tileIndex(x, y)].node = null;
-    game.network.add(tileIndex(x, y));
+  for (const i of roads) {
+    game.tiles[i].node = null;
+    game.network.add(i);
   }
   for (const b of buildings) {
     game.tiles[tileIndex(b.x, b.y)].node = null;
     game.addBuilding(b.type, b.x, b.y, { annexed: true });
   }
+  for (const [res, v] of costEntries(r.town.res)) game.res[res] += v;
   game.landChanged();
 }

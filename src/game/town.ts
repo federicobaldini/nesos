@@ -96,6 +96,11 @@ export function haulLoss(town: Town, b: Building) {
 
 /** Why a building cannot go on a tile, or null if it can. */
 export function placementError(town: Town, type: BuildingId, x: number, y: number): string | null {
+  return siteError(town, type, x, y) ?? (canAfford(town, costOf(town, type)) ? null : 'Not enough resources');
+}
+
+/** Why a building cannot go on a tile, whatever the town can afford; null if it can. */
+export function siteError(town: Town, type: BuildingId, x: number, y: number): string | null {
   const def = BUILDINGS[type];
   if (town.stage < def.stage) return 'Locked';
   if (!town.isActive(x, y)) return 'Not on the island';
@@ -105,7 +110,6 @@ export function placementError(town: Town, type: BuildingId, x: number, y: numbe
   if (def.openSea && !town.touchesSea(x, y)) return 'Must face the open sea, not a lake';
   if (def.needsAdjacent && town.adjacentNodes(x, y, def.needsAdjacent) === 0) return `Needs ${NODES[def.needsAdjacent].plural} nearby`;
   if (def.maxCount && countOf(town, type) >= def.maxCount) return 'You can only build one';
-  if (!canAfford(town, costOf(town, type))) return 'Not enough resources';
   return null;
 }
 

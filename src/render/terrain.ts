@@ -48,7 +48,7 @@ export class Terrain {
       return;
     }
     const { game, ghost } = this.s;
-    const rivals = game.rivals.free.map((r) => `${r.index}:${r.stage}:${r.buildings().length}`).join();
+    const rivals = game.rivals.free.map((r) => `${r.index}:${r.revision}`).join();
     this.cache.draw(`${game.mapRevision}|${ghost}|${rivals}`, (c) => {
       this.ctx = c;
       this.drawLand(t);

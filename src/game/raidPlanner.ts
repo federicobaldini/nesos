@@ -17,19 +17,15 @@ export interface RaidPlan {
   strength: number;
 }
 
-/** A rival's fighters are stronger the more it has grown. */
-export function rivalStrength(base: number, stage: number) {
-  return base * (1 + RIVAL.strengthPerStage * stage);
-}
-
 /** The next attack, if a rival is able: the one with a score to settle (`avenger`) goes first. */
 export function planRaid(game: Game, avenger?: number): RaidPlan | null {
   if (!difficulty.spec.raids) return null;
   const pay = avenger === undefined ? null : game.rivals.list[avenger];
   const rival = pay && !pay.annexed && pay.stage >= RAID_START_STAGE ? pay : game.rivals.raider(RAID_START_STAGE);
   if (!rival || !RAID_SIZE[rival.stage].raiders) return null;
-  const strength = rivalStrength(RAID.raiderStrength, rival.stage);
+  const strength = rival.strength;
   const raiders = raidSize(game, rival, strength);
+  if (raiders < 1) return null;
   const byLand = rival.bordering;
   const fronts = Math.max(RAID_SIZE[rival.stage].fronts, Math.ceil(raiders / RAID.bandSize));
   const sites = byLand ? crossings(rival, fronts) : landingSites(game, fronts, rival);
@@ -39,7 +35,8 @@ export function planRaid(game: Game, avenger?: number): RaidPlan | null {
 
 /**
  * Raiders enough to match the difficulty's share of the player's whole army (those away on an expedition too:
- * a raid that finds them gone meets little resistance), never fewer than the rival's usual raid nor more than it can muster.
+ * a raid that finds them gone meets little resistance), never fewer than the rival's usual raid nor more than it can muster:
+ * its raiders are the hoplites of its barracks.
  */
 function raidSize(game: Game, rival: Rival, strength: number) {
   const spec = difficulty.spec;
@@ -47,7 +44,7 @@ function raidSize(game: Game, rival: Rival, strength: number) {
   const power = (army.count + game.expeditions.away) * army.strength;
   const usual = RAID_SIZE[rival.stage].raiders * spec.raidSize;
   const most = RIVAL.maxRaiders[rival.stage] * spec.raidSize;
-  return Math.round(Math.min(most, Math.max(usual, (spec.threat * power) / strength)));
+  return Math.floor(Math.min(rival.garrison, most, Math.max(usual, (spec.threat * power) / strength)));
 }
 
 /** What the rival comes for, as the difficulty weighs it; only a strong rival tries to conquer. */

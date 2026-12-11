@@ -9,20 +9,26 @@ import { DIRS4, tileIndex, type GameEvent } from './types';
 const LAST_STAGE = STAGES.length - 1;
 
 export class Rivals {
-  readonly list: Rival[];
-  /** No news of the rivals while time away from the game is caught up. */
-  quiet = false;
+  list: Rival[] = [];
 
   constructor(
     private game: Game,
     private notify: (e: GameEvent) => void,
     /** Called when a rival's land changes, so the player's map can take it into account. */
     private onLand: () => void,
+    count: number,
   ) {
-    const seed = game.seed;
+    this.setCount(count);
+  }
+
+  /** Sets how many rival islands there are, each a new town. */
+  setCount(count: number) {
+    const seed = this.game.seed;
     const names = [...RIVAL.names].sort((a, b) => hash2(a.length, a.charCodeAt(0), seed) - hash2(b.length, b.charCodeAt(0), seed));
     const centres = islandCentres(seed).slice(1);
-    this.list = RIVAL.colors.map((color, i) => new Rival(i, names[i], color, centres[i][0], centres[i][1], seed));
+    const world = { isGround: (x: number, y: number) => this.game.isGround(x, y), touchesSea: (x: number, y: number) => this.game.touchesSea(x, y) };
+    const output = () => difficulty.spec.output * this.game.bonuses.rivalOutputMult;
+    this.list = RIVAL.colors.slice(0, count).map((color, i) => new Rival(i, names[i], color, centres[i][0], centres[i][1], seed, world, output));
   }
 
   /** The rival whose land covers a tile, if any. */
@@ -44,7 +50,7 @@ export class Rivals {
       r.border = [];
       for (const t of r.landTiles())
         for (const [dx, dy] of DIRS4) if (this.game.isActive(t.x + dx, t.y + dy)) r.border.push({ x: t.x + dx, y: t.y + dy, dx: -dx, dy: -dy });
-      if (announce && !was && r.bordering && !this.quiet)
+      if (announce && !was && r.bordering)
         this.notify({ type: 'toast', text: `The land of ${r.name} now meets your island: a wall marks the border, and armies can cross it.`, kind: 'info' });
     }
   }
@@ -55,12 +61,11 @@ export class Rivals {
   }
 
   tick(dt: number) {
-    const rate = difficulty.spec.growth * this.game.bonuses.rivalGrowthMult;
     for (const r of this.free) {
-      r.heal(dt);
-      if (!r.grow(dt * rate, this.cap(r))) continue;
+      if (!r.tick(dt, this.cap(r))) continue;
       this.onLand();
-      if (!this.quiet) this.notify({ type: 'toast', text: `${r.name}, a rival island, has grown into a ${STAGES[r.stage].name}.`, kind: 'info' });
+      r.refundStranded();
+      this.notify({ type: 'toast', text: `${r.name}, a rival island, has grown into a ${STAGES[r.stage].name}.`, kind: 'info' });
     }
   }
 
@@ -70,32 +75,22 @@ export class Rivals {
   }
 
   /**
-   * Saves from before the rivals existed: each one starts a stage below where it may grow.
+   * Restores each rival; one without a town in the save (older saves, a new game) founds one afresh.
    * Returns the rivals an older save had made tributaries, which are to be annexed now.
    */
   load(saved: RivalSave[] | undefined): Rival[] {
-    this.list.forEach((r, i) => r.load(saved?.[i] ?? { stage: this.cap(r) - 1, progress: 0 }));
+    this.list.forEach((r, i) => r.load(saved?.[i]));
     return this.list.filter((r, i) => saved?.[i]?.tributary && !r.annexed);
   }
   toSave(): RivalSave[] {
-    return this.list.map((r) => ({
-      stage: r.stage,
-      progress: r.progress,
-      ...(r.annexed ? { annexed: true } : {}),
-      ...(r.ruins.size ? { ruins: [...r.ruins] } : {}),
-    }));
+    return this.list.map((r) => r.toSave());
   }
 
   /** A free rival strong enough to raid, picked at random with the stronger ones likelier; null if none is. */
   raider(minStage: number): Rival | null {
-    const able = this.free.filter((r) => r.stage >= minStage);
+    const able = this.free.filter((r) => r.stage >= minStage && r.garrison >= 1);
     let roll = Math.random() * able.reduce((n, r) => n + r.stage, 0);
     for (const r of able) if ((roll -= r.stage) < 0) return r;
     return able[0] ?? null;
-  }
-
-  /** Raiders coming home with loot speed their island's growth; raiders lost slow it. */
-  afterRaid(r: Rival, plunder: number, losses: number) {
-    r.addGrowth(plunder * RIVAL.lootGain - losses * RIVAL.defeatLoss);
   }
 }
