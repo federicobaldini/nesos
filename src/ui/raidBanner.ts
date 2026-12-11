@@ -1,4 +1,5 @@
 // Raid banner: a strip under the top bar while raiders sail in or are ashore, with the numbers on each side.
+import { ATTACK_KINDS } from '../game/defs';
 import type { Game } from '../game/game';
 import { el, setHtml } from './dom';
 import { icon } from './icons';
@@ -12,11 +13,18 @@ export class RaidBanner {
 
   update() {
     const raids = this.game.raids;
+    const name = raids.rival.name;
+    const what = ATTACK_KINDS[raids.kind].name;
+    const tribute = this.game.tribute;
     const html = raids.landingIn
-      ? `${icon('warning')}<span>Raiders from ${raids.rival.name} sighted! They land in <b>${Math.ceil(raids.landingIn)}s</b></span>`
+      ? raids.byLand
+        ? `${icon('warning')}<span>${what}: an army from ${name} marches on the border! It crosses in <b>${Math.ceil(raids.landingIn)}s</b></span>`
+        : `${icon('warning')}<span>${what}: raiders from ${name} sighted! They land in <b>${Math.ceil(raids.landingIn)}s</b></span>`
       : raids.ashore
-        ? `${icon('shield')}<span>Raid! <b>${raids.raiders}</b> raiders · <b>${raids.hoplites}</b> hoplites · they leave in <b>${Math.ceil(raids.timeLeft)}s</b></span>`
-        : '';
+        ? `${icon('shield')}<span>${what}! <b>${raids.raiders}</b> enemies · <b>${raids.hoplites}</b> hoplites · they leave in <b>${Math.ceil(raids.timeLeft)}s</b></span>`
+        : tribute
+          ? `${icon('gold')}<span>Paying tribute to <b>${this.game.rivals.list[tribute.rival].name}</b> · ${Math.ceil(tribute.left / 60)} min left</span>`
+          : '';
     this.root.classList.toggle('hidden', !html);
     document.body.classList.toggle('raid-on', !!html);
     if (html) setHtml(this.root, html);

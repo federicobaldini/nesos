@@ -29,10 +29,11 @@ type PlacedItem = DrawItem & { px: number; py: number };
 /** Draw items for every raid band, its ship, the hoplites facing it and the fire it set. */
 export function raidItems(s: Scene, people: PeopleSprites, t: number): PlacedItem[] {
   const items: PlacedItem[] = [];
+  const overland = s.game.raids.byLand;
   for (const f of s.game.raids.fronts) {
-    const boat = shipItem(s, f, t);
+    const boat = overland ? marchItem(s, people, f, t) : shipItem(s, f, t);
     if (boat) items.push(boat);
-    if (f.phase === 'ashore' || f.phase === 'retreating') items.push(bandItem(s, people, f, t));
+    if (f.phase === 'ashore' || f.phase === 'retreating') items.push(bandItem(s, people, f, t, f.x, f.y));
     const flames = fireItem(s, f, t);
     if (flames) items.push(flames);
   }
@@ -76,9 +77,29 @@ function shipItem(s: Scene, f: RaidFront, t: number): PlacedItem | null {
   };
 }
 
-/** The raiders, and the hoplites lined up against them on their left while they fight. */
-function bandItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number): PlacedItem {
-  const p = iso(f.x, f.y);
+/** An army coming overland: marching from the rival's agora to the border, or home again. */
+function marchItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number): PlacedItem | null {
+  const k = shipDistance(s, f);
+  if (f.phase !== 'approaching' && f.phase !== 'sailing') return null;
+  const alpha = clamp((1 - k) / FADE_SHARE, 0, 1);
+  if (alpha <= 0) return null;
+  const home = s.game.raids.rival;
+  const x = f.landX + (home.x - f.landX) * k;
+  const y = f.landY + (home.y - f.landY) * k;
+  const band = bandItem(s, people, f, t, x, y);
+  return {
+    ...band,
+    fn: () => {
+      s.ctx.globalAlpha = alpha;
+      band.fn();
+      s.ctx.globalAlpha = 1;
+    },
+  };
+}
+
+/** The raiders at tile (x, y), and the hoplites lined up against them on their left while they fight. */
+function bandItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number, x: number, y: number): PlacedItem {
+  const p = iso(x, y);
   const gy = p.y - LAND_H;
   const raiders = Math.min(RANKS.length, Math.ceil(f.raiders));
   const hoplites = f.phase === 'ashore' ? Math.min(RANKS.length, f.defenders) : 0;
@@ -86,8 +107,8 @@ function bandItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number): Pla
   // back ranks first, so those in front overlap them
   const order = RANKS.map((r, i) => i).sort((a, b) => RANKS[a][1] - RANKS[b][1]);
   return {
-    d: f.x + f.y + 0.45,
-    x: f.x,
+    d: x + y + 0.45,
+    x,
     px: p.x,
     py: gy,
     fn: () => {
