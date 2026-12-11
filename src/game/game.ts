@@ -127,6 +127,9 @@ export class Game {
         this.cleared.add(i);
         this.tiles[i].node = null;
       }
+      // nodes added to the island generator after this save was made never sit under buildings or roads
+      for (const b of this.buildings) this.tiles[b.y * SIZE + b.x].node = null;
+      for (const i of this.roads) this.tiles[i].node = null;
     } else {
       this.res.wood = 5;
       this.res.stone = 6;

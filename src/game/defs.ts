@@ -14,7 +14,7 @@ export type ResourceId =
   | 'scrolls'
   | 'wisdom'
   | 'gold';
-export type NodeType = 'tree' | 'rock' | 'bush';
+export type NodeType = 'tree' | 'rock' | 'bush' | 'copper';
 export type BuildingId =
   | 'hall'
   | 'house'
@@ -85,6 +85,7 @@ export const NODES: Record<NodeType, { name: string; plural: string; gives: Reso
   tree: { name: 'Pine', plural: 'pines', gives: 'wood' },
   rock: { name: 'Marble rock', plural: 'marble rocks', gives: 'stone' },
   bush: { name: 'Fig tree', plural: 'fig trees', gives: 'food' },
+  copper: { name: 'Copper vein', plural: 'copper veins', gives: 'ore' },
 };
 
 export type Placement = 'land' | 'grass' | 'coast';
@@ -239,12 +240,12 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   mine: {
     name: 'Copper Mine',
-    desc: 'Digs copper ore out of the hills. Faster for each adjacent marble rock (max 3).',
+    desc: 'Digs copper ore out of the hills. Build it next to copper veins: faster for each one (max 3).',
     stage: 1,
     cost: { wood: 40, stone: 30 },
     workers: 2,
     produces: { ore: 0.25 },
-    needsAdjacent: 'rock',
+    needsAdjacent: 'copper',
     placement: 'land',
     buildable: true,
   },

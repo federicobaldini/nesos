@@ -250,7 +250,7 @@ function handleClick(sx: number, sy: number) {
   if (got && node) {
     renderer.addParticle(t.x, t.y, `+${got.amount}`, (node === 'bush' ? 'fig' : got.res) as IconId);
     renderer.wobbleTile(t.x, t.y);
-    const sounds: Record<string, Sfx> = { wood: 'chop', stone: 'stone', food: 'rustle' };
+    const sounds: Record<string, Sfx> = { wood: 'chop', stone: 'stone', ore: 'stone', food: 'rustle' };
     audio.play(sounds[got.res] ?? 'click');
     return;
   }

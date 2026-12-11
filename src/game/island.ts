@@ -68,6 +68,7 @@ export function generateIsland(seed: number): Tile[] {
     }
   }
   ensureStartingNodes(tiles, seed);
+  placeCopper(tiles, seed);
   return tiles;
 }
 
@@ -91,6 +92,46 @@ function ensureStartingNodes(tiles: Tile[], seed: number) {
       if (count >= min) break;
       t.node = type;
       count++;
+    }
+  }
+}
+
+/**
+ * Copper veins crop out beyond the first camp, in small clusters so a mine can touch several.
+ * Every later stage ring gets a few, so mines can be built as soon as they unlock.
+ */
+function placeCopper(tiles: Tile[], seed: number) {
+  const at = (x: number, y: number) => (x >= 0 && y >= 0 && x < SIZE && y < SIZE ? tiles[y * SIZE + x] : undefined);
+  const free = (t: Tile | undefined): t is Tile => !!t && t.land && (!t.node || t.node === 'rock');
+  // natural outcrops in the hills
+  for (const t of tiles) {
+    if (!free(t) || t.dist <= STAGES[0].radius) continue;
+    if (fbm(t.x / 2.5 + 300, t.y / 2.5, seed + 13) > 0.64 && hash2(t.x, t.y, seed + 15) < 0.5) t.node = 'copper';
+  }
+  // guarantee a couple of clusters in each later ring
+  for (let s = 1; s < STAGES.length; s++) {
+    const inner = STAGES[s - 1].radius;
+    const outer = Math.min(STAGES[s].radius, 14);
+    const ring = tiles.filter((t) => t.land && t.dist > inner && t.dist <= outer);
+    let count = ring.filter((t) => t.node === 'copper').length;
+    const spots = ring
+      .filter((t) => free(t) && t.node !== 'rock')
+      .sort((a, b) => hash2(a.x, a.y, seed + 600 + s) - hash2(b.x, b.y, seed + 600 + s));
+    for (const t of spots) {
+      if (count >= 6) break;
+      if (t.node) continue;
+      t.node = 'copper';
+      count++;
+      for (const [dx, dy] of [
+        [1, 0],
+        [0, 1],
+      ]) {
+        const n = at(t.x + dx, t.y + dy);
+        if (free(n) && !n.node && n.dist > inner) {
+          n.node = 'copper';
+          count++;
+        }
+      }
     }
   }
 }

@@ -13,7 +13,7 @@ npm run build    # production build in dist/
 ## Gameplay
 
 - Click pines, marble rocks and fig trees to gather wood, marble and food.
-- Build from the bottom bar (keys 1–9). Woodcutters and quarries get faster with adjacent trees or rocks, up to 3.
+- Build from the bottom bar (keys 1–9). Woodcutters, quarries and copper mines get faster with adjacent pines, marble rocks or copper veins, up to 3.
 - Every building must touch a road linked to the Agora, or it won't work. Drag to paint roads (R). Demolish (X) removes roads and buildings for a few drachmae, and clears trees and rocks for free.
 - Buildings need workers. Cottages raise the population cap, and people need food to grow. Hungry people work at half speed.
 - Each building holds a fixed number of workers and produces in proportion to how many are present; free citizens fill buildings automatically.
