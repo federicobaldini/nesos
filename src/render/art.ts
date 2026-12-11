@@ -388,6 +388,19 @@ export function drawNode(ctx: Ctx, type: NodeType, x: number, y: number, rnd: nu
     ctx.lineTo(x + 6, y - 4);
     ctx.stroke();
     if (rnd > 0.5) poly(ctx, [x + 9, y + 4, x + 11, y - 1, x + 16, y - 1, x + 17, y + 4], '#ccc5b8');
+  } else if (type === 'copper') {
+    // weathered outcrop streaked with green malachite and coppery rust
+    const j = wob * 0.5;
+    poly(ctx, [x - 11 + j, y + 1, x - 8 + j, y - 7, x - 1, y - 11, x + 7, y - 8, x + 11, y - 1, x + 5, y + 3, x - 5, y + 3], '#8f7b6a');
+    poly(ctx, [x - 8 + j, y - 7, x - 1, y - 11, x + 7, y - 8, x + 2, y - 4, x - 5, y - 4], '#a8927e');
+    for (const [dx, dy, c] of [
+      [-5, -3, '#4fa08a'],
+      [3, -7, '#5fb39a'],
+      [6, -1, '#c9773e'],
+      [-1, 0, '#c9773e'],
+    ] as [number, number, string][])
+      poly(ctx, [x + dx + j, y + dy, x + dx + 3 + j, y + dy - 1.2, x + dx + 2 + j, y + dy + 1, x + dx - 1 + j, y + dy + 1.5], c);
+    if (rnd > 0.5) poly(ctx, [x + 9, y + 4, x + 11, y, x + 15, y, x + 16, y + 4], '#7d6a5a');
   } else {
     // fig tree
     const j = wob * 0.6;
