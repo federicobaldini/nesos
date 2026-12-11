@@ -97,9 +97,9 @@ export class Rivals {
     return this.list.map((r) => r.toSave());
   }
 
-  /** A free rival strong enough to raid, picked at random with the stronger ones likelier; null if none is. */
-  raider(minStage: number): Rival | null {
-    const able = this.free.filter((r) => r.stage >= minStage && r.garrison >= 1);
+  /** A free rival strong enough to raid and not `busy`, picked at random with the stronger ones likelier; null if none is. */
+  raider(minStage: number, busy: (r: Rival) => boolean): Rival | null {
+    const able = this.free.filter((r) => r.stage >= minStage && r.garrison >= 1 && !busy(r));
     let roll = Math.random() * able.reduce((n, r) => n + r.stage, 0);
     for (const r of able) if ((roll -= r.stage) < 0) return r;
     return able[0] ?? null;

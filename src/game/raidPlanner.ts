@@ -17,11 +17,12 @@ export interface RaidPlan {
   strength: number;
 }
 
-/** The next attack, if a rival is able: the one with a score to settle (`avenger`) goes first. */
+/** The next attack, if a rival is able (none under the player's siege): the one with a score to settle (`avenger`) goes first. */
 export function planRaid(game: Game, avenger?: number): RaidPlan | null {
   if (!difficulty.spec.raids) return null;
+  const besieged = (r: Rival) => game.expeditions.besieging(r);
   const pay = avenger === undefined ? null : game.rivals.list[avenger];
-  const rival = pay && !pay.annexed && pay.stage >= RAID_START_STAGE ? pay : game.rivals.raider(RAID_START_STAGE);
+  const rival = pay && !pay.annexed && !besieged(pay) && pay.stage >= RAID_START_STAGE ? pay : game.rivals.raider(RAID_START_STAGE, besieged);
   if (!rival || !RAID_SIZE[rival.stage].raiders) return null;
   const strength = rival.strength;
   const raiders = raidSize(game, rival, strength);

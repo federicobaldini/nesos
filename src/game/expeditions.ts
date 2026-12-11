@@ -63,6 +63,11 @@ export class Expeditions {
   get away() {
     return this.abroad + this.resting;
   }
+  /** Whether the player's hoplites are marching on or fighting in this rival's town: like the player under a raid, it cannot strike back until they leave. */
+  besieging(r: Rival) {
+    const e = this.current;
+    return !!e && e.rival === r.index && e.phase !== 'homebound';
+  }
   /** Hoplites of this barracks still at home: those away are counted out of the barracks in building order. */
   homeAt(barracks: Building) {
     let away = this.away;
