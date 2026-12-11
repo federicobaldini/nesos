@@ -21,6 +21,10 @@ npm run build    # production build in dist/
 - Pay the stage cost to grow Camp → Village → Town → City. Each stage raises new land from the sea and unlocks buildings: Oil Press, Sawmill, Kiln, Lighthouse.
 - Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.
 
+## Art styles
+
+Settings → Art style switches between four candidate looks (Diorama, Storybook, Pixel art, Flat). It changes the world rendering and the UI theme together, so they can be compared before one is chosen.
+
 ## Controls
 
 Left click: gather, select or build. Drag to paint roads. Right or middle drag, or WASD/arrow keys: pan. Scroll: zoom. Esc or right click: cancel.
