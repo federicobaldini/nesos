@@ -12,6 +12,32 @@ export function logs(ctx: Ctx, x: number, y: number) {
   }
 }
 
+/** Tall stack of logs with their cut ends facing front-left, `rows` rows tapering upward. */
+export function woodpile(ctx: Ctx, x: number, y: number, rows: number) {
+  for (let r = 0; r < rows; r++)
+    for (let i = 0; i < rows - r; i++) {
+      const lx = x + i * 5.5 + r * 2.75;
+      const ly = y - i * 2.75 - r * 5.2;
+      circle(ctx, lx, ly, 3, '#7e5130');
+      circle(ctx, lx, ly, 1.7, '#e0b57c');
+    }
+}
+
+/** Stack of sawn boards lying along the bottom-right axis. */
+export function planks(ctx: Ctx, x: number, y: number, layers: number) {
+  const lx = 13;
+  const ly = 6.5;
+  const wx = -5;
+  const wy = 2.5;
+  for (let i = 0; i < layers; i++) {
+    const by = y - i * 2;
+    const c = i % 2 ? '#d2a46a' : '#c0915a';
+    poly(ctx, [x + wx, by + wy, x + wx + lx, by + wy + ly, x + wx + lx, by + wy + ly - 2, x + wx, by + wy - 2], shade(c, 0.86));
+    poly(ctx, [x + wx + lx, by + wy + ly, x + lx, by + ly, x + lx, by + ly - 2, x + wx + lx, by + wy + ly - 2], shade(c, 0.7));
+    poly(ctx, [x, by - 2, x + lx, by + ly - 2, x + wx + lx, by + wy + ly - 2, x + wx, by + wy - 2], c);
+  }
+}
+
 export function sack(ctx: Ctx, x: number, y: number) {
   ctx.beginPath();
   ctx.ellipse(x, y - 3, 3.4, 3.6, 0, 0, Math.PI * 2);

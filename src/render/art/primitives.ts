@@ -28,6 +28,8 @@ export const PAL = {
   barley: '#e3c25a',
   hull: '#3a2c25',
   sail: '#f3e6c8',
+  thatch: '#cdb071',
+  rubble: '#9a9184',
 };
 
 export const shadeCache = new Map<string, string>();
@@ -179,6 +181,35 @@ export function hipRoof(ctx: Ctx, x: number, y: number, k: number, rh: number, c
     circle(ctx, x - hw + u * hw, y + u * hh + 1, 0.65, '#f0d3ad');
     if (i) circle(ctx, x + u * hw, y + hh - u * hh + 1, 0.65, '#cfa983');
   }
+}
+
+/** Mono-pitch (lean-to) roof: low eaves at (x, y) along the front edges, the back edge raised by `rise`. */
+export function shedRoof(ctx: Ctx, x: number, y: number, k: number, rise: number, color: string) {
+  const hw = HW * k;
+  const hh = HH * k;
+  poly(ctx, [x - hw, y, x, y + hh, x, y + hh + 2, x - hw, y + 2], shade(color, 0.6));
+  poly(ctx, [x, y + hh, x + hw, y - rise, x + hw, y - rise + 2, x, y + hh + 2], shade(color, 0.48));
+  poly(ctx, [x - hw, y, x, y + hh, x + hw, y - rise, x, y - hh - rise], color);
+  ctx.strokeStyle = shade(color, 0.8);
+  ctx.lineWidth = 0.8;
+  for (let i = 1; i < 5; i++) {
+    const u = i / 5;
+    ctx.beginPath();
+    ctx.moveTo(x - hw + u * hw, y + u * hh);
+    ctx.lineTo(x + u * hw, y - hh - rise + u * hh);
+    ctx.stroke();
+  }
+}
+
+/** Open-sided work shelter: corner posts on footprint k at ground (x, y) carrying a lean-to roof `h` px up. */
+export function openShed(ctx: Ctx, x: number, y: number, k: number, h: number, rise: number, roof: string) {
+  const hw = HW * k;
+  const hh = HH * k;
+  ctx.fillStyle = PAL.woodDark;
+  ctx.fillRect(x - hw, y - h, 2, h);
+  ctx.fillRect(x - 1, y + hh - h, 2, h);
+  ctx.fillRect(x + hw - 2, y - h - rise, 2, h + rise);
+  shedRoof(ctx, x, y - h, k, rise, roof);
 }
 
 /** Plastered wall block on a rubble-stone socle. */
