@@ -5,11 +5,32 @@ import { PAL, shade, poly, circle, type Ctx } from './primitives';
 
 const TUNICS = [PAL.plaster, PAL.terracotta, PAL.aegean, PAL.ochre, PAL.olive, '#b9a1c9'];
 const SKIN = ['#e9c39b', '#d6a57a', '#b98458'];
+/** Distinct looks: every tunic with every skin tone (6 is a multiple of both list lengths). */
+const PERSON_LOOKS = 6;
+/** Stride or swing speed of each activity, in radians per second. */
+const PACE = { walk: 10, work: 5, idle: 0 };
+type PersonMode = keyof typeof PACE;
+/** Poses per cycle for cached citizens: smooth enough at 30 frames a second. */
+const POSES = 12;
+const TAU = Math.PI * 2;
+
+/**
+ * A citizen reduced to one of a few looks and poses: equal keys draw identical pixels,
+ * so each pose is painted once. Draw it with the returned `t` and `variant`.
+ */
+export function personPose(t: number, variant: number, mode: PersonMode) {
+  const look = variant % PERSON_LOOKS;
+  const pace = PACE[mode];
+  if (!pace) return { key: `${mode}|${look}`, t: 0, variant: look };
+  const phase = (((t * pace + variant) % TAU) + TAU) % TAU;
+  const pose = Math.floor((phase / TAU) * POSES);
+  return { key: `${mode}|${look}|${pose}`, t: ((pose * TAU) / POSES - look) / pace, variant: look };
+}
 
 /** A tiny citizen in a chiton. (x, y) is where the feet touch the ground. */
-export function drawPerson(ctx: Ctx, x: number, y: number, t: number, variant: number, mode: 'walk' | 'work' | 'idle') {
-  const step = mode === 'walk' ? Math.sin(t * 10 + variant) * 1.6 : 0;
-  const bob = mode === 'work' ? Math.abs(Math.sin(t * 5 + variant)) * 1.5 : 0;
+export function drawPerson(ctx: Ctx, x: number, y: number, t: number, variant: number, mode: PersonMode) {
+  const step = mode === 'walk' ? Math.sin(t * PACE.walk + variant) * 1.6 : 0;
+  const bob = mode === 'work' ? Math.abs(Math.sin(t * PACE.work + variant)) * 1.5 : 0;
   ctx.fillStyle = 'rgba(60,50,20,0.22)';
   ctx.beginPath();
   ctx.ellipse(x, y, 3, 1.3, 0, 0, Math.PI * 2);
@@ -26,7 +47,7 @@ export function drawPerson(ctx: Ctx, x: number, y: number, t: number, variant: n
   poly(ctx, [x - 2.6, top, x + 2.6, top, x + 1.7, top - 5.5, x - 1.7, top - 5.5], TUNICS[variant % TUNICS.length]);
   if (mode === 'work') {
     // raised arm with a tool
-    const a = Math.sin(t * 5 + variant) * 0.8;
+    const a = Math.sin(t * PACE.work + variant) * 0.8;
     ctx.strokeStyle = PAL.woodDark;
     ctx.beginPath();
     ctx.moveTo(x + 1.5, top - 4.5);

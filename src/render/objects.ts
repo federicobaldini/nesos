@@ -2,10 +2,10 @@
 import { BUILDINGS, type BuildingId } from '../game/defs';
 import type { Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
-import { drawBuilding } from './art/buildings';
+import { artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
 import { drawNode } from './art/nodes';
 import { boatItem } from './boats';
-import { drawPerson } from './art/people';
+import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache } from './sprites';
 import { Traffic } from './traffic';
 import { LAND_H, clamp, easeOutBack, inView, iso, type DrawItem, type Scene } from './view';
 
@@ -28,9 +28,12 @@ export class ObjectLayer {
   /** Buildings just placed: the time they were placed. */
   private placed = new Map<number, number>();
   private traffic: Traffic;
+  private sprites = new SpriteCache(BUILDING_BOX);
+  private moving = new MovingSprites();
+  private people = new PeopleSprites();
 
   constructor(private s: Scene) {
-    this.traffic = new Traffic(s);
+    this.traffic = new Traffic(s, this.people);
   }
 
   wobbleTile(tx: number, ty: number) {
@@ -103,6 +106,9 @@ export class ObjectLayer {
     const { ctx, game, highlight } = this.s;
     const p = iso(b.x, b.y);
     const scale = this.popScale(b, t);
+    const opts: BuildingArtOpts = { stage: game.stage, variant: b.id, working: b.status === 'ok' };
+    const motion = artMotion(b.type, opts.working);
+    const zoom = this.s.cam.zoom * this.s.dpr;
     return {
       d: b.x + b.y,
       x: b.x,
@@ -111,7 +117,9 @@ export class ObjectLayer {
         ctx.translate(p.x, gy);
         ctx.scale(1, scale);
         if (highlight.size && !highlight.has(b.type)) ctx.globalAlpha = FADED_BUILDING;
-        drawBuilding(ctx, b.type, 0, 0, t, { stage: game.stage, variant: b.id, working: b.status === 'ok' });
+        if (motion === 'still') this.sprites.draw(ctx, artKey(b.type, opts), 0, 0, zoom, (c) => drawBuilding(c, b.type, 0, 0, 0, opts));
+        else if (motion === 'shared') this.moving.draw(ctx, artKey(b.type, opts), 0, 0, t, zoom, (c, ft) => drawBuilding(c, b.type, 0, 0, ft, opts));
+        else drawBuilding(ctx, b.type, 0, 0, t, opts);
         ctx.restore();
       },
     };
@@ -134,7 +142,7 @@ export class ObjectLayer {
     return Array.from({ length: n }, (_, i) => ({
       d: b.x + b.y + 0.4,
       x: b.x,
-      fn: () => drawPerson(this.s.ctx, p.x - 12 + i * 9, gy + 9 - i * 2, t, b.id * 3 + i, 'work'),
+      fn: () => this.people.draw(this.s.ctx, p.x - 12 + i * 9, gy + 9 - i * 2, t, b.id * 3 + i, 'work', this.s.cam.zoom * this.s.dpr),
     }));
   }
 

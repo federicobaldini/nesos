@@ -4,8 +4,9 @@ import type { Game } from '../game/game';
 import type { Building } from '../game/types';
 import { SIZE } from '../game/island';
 import { iconImage } from '../ui/icons';
-import { drawCarrier, drawPerson } from './art/people';
+import { drawCarrier } from './art/people';
 import { tileCoords } from '../game/types';
+import type { PeopleSprites } from './sprites';
 import { LAND_H, clamp, iso, type DrawItem, type Scene } from './view';
 
 /** A citizen strolling along the road network. */
@@ -69,7 +70,10 @@ export class Traffic {
   /** When each producing building sends out its next carrier. */
   private nextTrip = new Map<number, number>();
 
-  constructor(private s: Scene) {}
+  constructor(
+    private s: Scene,
+    private people: PeopleSprites,
+  ) {}
 
   /** Advance everyone on the roads and return them as depth-sorted draw items. */
   items(t: number): (DrawItem & { px: number; py: number })[] {
@@ -87,7 +91,7 @@ export class Traffic {
     const p = iso(wx, wy);
     // keep to one side of the road so people don't overlap head-on
     const side = (w.variant % 2 ? 1 : -1) * 4;
-    return { d: wx + wy + 0.2, x: wx, px: p.x, py: p.y - LAND_H, fn: () => drawPerson(this.s.ctx, p.x + side, p.y - LAND_H + 2, t, w.variant, 'walk') };
+    return { d: wx + wy + 0.2, x: wx, px: p.x, py: p.y - LAND_H, fn: () => this.people.draw(this.s.ctx, p.x + side, p.y - LAND_H + 2, t, w.variant, 'walk', this.s.cam.zoom * this.s.dpr) };
   }
 
   private carrierItem(c: Carrier, t: number) {

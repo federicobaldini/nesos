@@ -17,6 +17,40 @@ export type BuildingArt = (ctx: Ctx, x: number, y: number, t: number, o: Buildin
 
 const ART: Partial<Record<BuildingId, BuildingArt>> = { ...CIVIC_ART, ...WORK_ART };
 
+/** Art that moves every frame and differs between buildings of a kind (ships face their own water), or is unique. */
+const ALWAYS_MOVING = new Set<BuildingId>(['hall', 'fishery', 'harbor']);
+/** Art that moves only while the building works: tools, smoke, swaying crops, pupils. */
+const MOVING_WHILE_WORKING = new Set<BuildingId>([
+  'quarry',
+  'garden',
+  'olivegrove',
+  'oilpress',
+  'sawmill',
+  'kiln',
+  'mine',
+  'papermaker',
+  'foundry',
+  'school',
+  'academy',
+  'lighthouse',
+]);
+/** How many looks a type has: the house art varies with variant % 2 and % 3, the rest never. */
+const LOOKS: Partial<Record<BuildingId, number>> = { house: 6 };
+
+/**
+ * How a building's art can be cached: 'still' never changes, 'shared' moves in step with every
+ * building of its kind (the animation depends only on the clock), 'own' is drawn each time.
+ */
+export function artMotion(type: BuildingId, working: boolean): 'still' | 'shared' | 'own' {
+  if (ALWAYS_MOVING.has(type)) return 'own';
+  return working && MOVING_WHILE_WORKING.has(type) ? 'shared' : 'still';
+}
+
+/** Identifies a building's look: equal keys draw identical pixels at the same time. */
+export function artKey(type: BuildingId, o: BuildingArtOpts) {
+  return `${type}|${o.stage}|${o.working}|${o.variant % (LOOKS[type] ?? 1)}`;
+}
+
 export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t: number, o: BuildingArtOpts) {
   ART[type]?.(ctx, x, y, t, o);
 }
