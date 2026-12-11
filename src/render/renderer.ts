@@ -1,9 +1,9 @@
 // Draws the world: sea, island tiles, nodes, buildings, ghosts and particles.
-import { BUILDINGS, type BuildingId, type Tool } from '../game/defs';
+import { BUILDINGS, RESOURCES, RESOURCE_IDS, type BuildingId, type ResourceId, type Tool } from '../game/defs';
 import type { Building, Game } from '../game/game';
 import { CENTER, SIZE } from '../game/island';
 import { iconImage, type IconId } from '../ui/icons';
-import { HH, HW, diamond, diamondPath, drawBuilding, drawNode, drawPerson, poly, shade } from './art';
+import { HH, HW, diamond, diamondPath, drawBuilding, drawCarrier, drawNode, drawPerson, poly, shade } from './art';
 
 export const LAND_H = 10;
 
@@ -32,6 +32,27 @@ interface Walker {
   variant: number;
 }
 
+/** Someone hauling goods between a building and a depot along the roads. */
+interface Carrier {
+  /** Tile indices: the first and last are buildings, the rest road. */
+  path: number[];
+  start: number;
+  /** Seconds per tile. */
+  pace: number;
+  res: ResourceId;
+  tier: number;
+  variant: number;
+}
+
+/** Idle citizens only stroll this many road tiles away from a depot. */
+const STROLL_RANGE = 5;
+const MAX_CARRIERS = 40;
+const MAX_STROLLERS = 20;
+/** Seconds between trips of a building working at full speed. */
+const TRIP_EVERY = 10;
+/** Seconds per tile for each transport tier. */
+const TIER_PACE = [0.95, 0.85, 1.0, 0.6];
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const easeOutBack = (k: number) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 
@@ -45,6 +66,8 @@ export class Renderer {
 
   private particles: Particle[] = [];
   private walkers: Walker[] = [];
+  private carriers: Carrier[] = [];
+  private nextTrip = new Map<number, number>();
   private wobble = new Map<number, number>();
   private rising = new Map<number, number>();
   private placed = new Map<number, number>();
@@ -439,8 +462,8 @@ export class Renderer {
 
     // workers at their buildings
     for (const b of game.buildings) {
-      const n = BUILDINGS[b.type].workers;
-      if (!n || b.status !== 'ok') continue;
+      const n = Math.min(4, b.assigned);
+      if (!n || b.status !== 'ok' || BUILDINGS[b.type].depot) continue;
       const p = iso(b.x, b.y);
       const gy = p.y - this.lift[b.y * SIZE + b.x];
       for (let i = 0; i < n; i++) {
@@ -465,19 +488,87 @@ export class Renderer {
       items.push({ d: wx + wy + 0.2, x: wx, fn: () => drawPerson(ctx, p.x + side, p.y - LAND_H + 2, t, w.variant, 'walk') });
     }
 
+    // carriers hauling goods
+    this.updateCarriers(t);
+    for (const c of this.carriers) {
+      const k = (t - c.start) / c.pace;
+      const seg = Math.min(c.path.length - 2, Math.floor(k));
+      const f = clamp(k - seg, 0, 1);
+      const a = c.path[seg];
+      const b = c.path[seg + 1];
+      const ax = a % SIZE;
+      const ay = (a - ax) / SIZE;
+      const bx = b % SIZE;
+      const by = (b - bx) / SIZE;
+      // the first and last half tiles are inside the buildings: start and stop at their door
+      const lo = seg === 0 ? 0.45 : 0;
+      const hi = seg === c.path.length - 2 ? 0.55 : 1;
+      const kk = lo + (hi - lo) * f;
+      const wx = ax + (bx - ax) * kk;
+      const wy = ay + (by - ay) * kk;
+      const p = iso(wx, wy);
+      const dirX = bx - ax - (by - ay);
+      const side = (c.variant % 2 ? 1 : -1) * 3;
+      const img = iconImage(c.res);
+      items.push({
+        d: wx + wy + 0.25,
+        x: wx,
+        fn: () => drawCarrier(ctx, p.x + side, p.y - LAND_H + 2, t, c.tier, c.variant, dirX < 0, img.complete ? img : null),
+      });
+    }
+
     items.sort((a, b) => a.d - b.d || a.x - b.x);
     for (const it of items) it.fn();
   }
 
-  /** Keep about half of the population walking around the connected roads. */
+  /** Send carriers from working buildings to their depot (and back with inputs), paced by output. */
+  private updateCarriers(t: number) {
+    const game = this.game;
+    this.carriers = this.carriers.filter((c) => t < c.start + c.pace * (c.path.length - 1));
+    const tier = game.transportTier;
+    for (const b of game.buildings) {
+      const def = BUILDINGS[b.type];
+      if (def.depot || b.status !== 'ok' || b.eff <= 0 || !(def.produces || def.consumes || def.sells)) {
+        this.nextTrip.delete(b.id);
+        continue;
+      }
+      const due = this.nextTrip.get(b.id);
+      if (due === undefined) {
+        this.nextTrip.set(b.id, t + Math.random() * 2);
+        continue;
+      }
+      if (t < due) continue;
+      this.nextTrip.set(b.id, t + (TRIP_EVERY / Math.max(0.4, Math.min(2, b.eff))) * (0.8 + Math.random() * 0.4));
+      if (this.carriers.length >= MAX_CARRIERS) continue;
+      const road = game.haulPath(b);
+      if (!road.length) continue;
+      const here = b.y * SIZE + b.x;
+      let res: ResourceId | undefined;
+      let inbound = false;
+      if (def.sells) {
+        res = RESOURCE_IDS.filter((r) => game.sell[r] && game.res[r] >= 1).sort((a, c) => RESOURCES[c].price - RESOURCES[a].price)[0];
+        inbound = true;
+      } else if (def.consumes && Math.random() < 0.5) {
+        res = Object.keys(def.consumes)[0] as ResourceId;
+        inbound = true;
+      } else if (def.produces) res = Object.keys(def.produces)[0] as ResourceId;
+      if (!res) continue;
+      const path = [here, ...road];
+      if (inbound) path.reverse();
+      this.carriers.push({ path, start: t, pace: TIER_PACE[tier] * (0.9 + Math.random() * 0.2), res, tier, variant: Math.floor(Math.random() * 1000) });
+    }
+  }
+
+  /** Idle citizens stroll on the roads around the Agora and the storehouses. */
   private updateWalkers(t: number) {
     const game = this.game;
-    const roads = [...game.roads].filter((i) => game.isConnectedRoad(i % SIZE, Math.floor(i / SIZE)));
+    const near = (i: number) => (game.depotDistAt(i) ?? Infinity) <= STROLL_RANGE;
+    const roads = [...game.roads].filter(near);
     if (!roads.length) {
       this.walkers = [];
       return;
     }
-    const want = Math.min(30, Math.ceil(game.pop / 2), roads.length * 2);
+    const want = Math.min(MAX_STROLLERS, game.workersFree, roads.length * 2);
     while (this.walkers.length > want) this.walkers.pop();
     while (this.walkers.length < want) {
       const i = roads[Math.floor(Math.random() * roads.length)];
@@ -485,7 +576,7 @@ export class Renderer {
     }
     for (const w of this.walkers) {
       if (t < w.start + w.dur) continue;
-      if (!game.roads.has(w.to)) {
+      if (!near(w.to)) {
         // road removed under their feet: reappear somewhere else
         w.to = roads[Math.floor(Math.random() * roads.length)];
       }
@@ -498,7 +589,7 @@ export class Renderer {
         [0, 1],
         [0, -1],
       ])
-        if (game.isConnectedRoad(x + dx, y + dy)) next.push((y + dy) * SIZE + x + dx);
+        if (game.isConnectedRoad(x + dx, y + dy) && near((y + dy) * SIZE + x + dx)) next.push((y + dy) * SIZE + x + dx);
       const forward = next.filter((n) => n !== w.from);
       const choice = forward.length ? forward : next;
       w.from = w.to;

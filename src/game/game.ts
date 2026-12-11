@@ -300,6 +300,10 @@ export class Game {
     }
     return path;
   }
+  /** Road tiles from this road tile to the nearest depot (undefined = not reachable). */
+  depotDistAt(i: number) {
+    return this.haulDist.get(i);
+  }
   get transportTier() {
     return this.techEffects().reduce((t, e) => (e.kind === 'transport' ? Math.max(t, e.tier) : t), 0);
   }
