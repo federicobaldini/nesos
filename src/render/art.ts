@@ -675,6 +675,157 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
       box(ctx, x + 9, y + 10, 0.12, 5, PAL.wood);
       return;
     }
+    case 'mine': {
+      // hillside with a timbered adit, a heap of ore and a hand cart
+      groundShadow(ctx, x, y, 0.8);
+      pyramid(ctx, x - 2, y - 1, 0.78, 20, '#bfb29e');
+      poly(ctx, [x - 16, y + 1, x - 6, y + 6, x - 6, y - 6, x - 16, y - 10], '#a99c87');
+      poly(ctx, [x - 14, y + 1.5, x - 8, y + 4.5, x - 8, y - 4, x - 14, y - 7], '#2b2420');
+      ctx.strokeStyle = PAL.woodDark;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 15, y + 1.5);
+      ctx.lineTo(x - 15, y - 8);
+      ctx.lineTo(x - 7, y - 4.5);
+      ctx.lineTo(x - 7, y + 5);
+      ctx.stroke();
+      for (const [dx, dy, c] of [
+        [4, 6, '#7a5a46'],
+        [8, 4, '#8a6a55'],
+        [6, 2, '#6d4f3e'],
+        [10, 7, '#8a6a55'],
+      ] as [number, number, string][])
+        circle(ctx, x + dx, y + dy, 3, c);
+      circle(ctx, x + 6, y + 4, 0.9, '#4fa08a');
+      circle(ctx, x + 9.5, y + 6, 0.8, '#4fa08a');
+      box(ctx, x + 18, y + 2, 0.14, 4, PAL.wood);
+      circle(ctx, x + 16, y + 4, 2, PAL.woodDark);
+      if (o.working) circle(ctx, x - 11, y - 2, 1.1 + Math.sin(t * 6) * 0.3, '#ffb347');
+      return;
+    }
+    case 'papermaker': {
+      // reed beds by the water, sheets of papyrus drying on a rack, a small workshop
+      groundShadow(ctx, x, y, 0.7);
+      diamond(ctx, x + 8, y + 4, 0.42, '#7fa36a');
+      for (let i = 0; i < 9; i++) {
+        const rx = x + 2 + (i % 3) * 5 + Math.floor(i / 3) * 1.5;
+        const ry = y + 2 + Math.floor(i / 3) * 3;
+        const sway = o.working ? Math.sin(t * 1.6 + i) * 0.8 : 0;
+        ctx.strokeStyle = i % 2 ? '#5f8f4a' : '#6f9e55';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx + sway, ry - 11);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(rx + sway, ry - 12, 2.2, 1.2, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#8bb46a';
+        ctx.fill();
+      }
+      wall(ctx, x - 10, y - 4, 0.3, 10, PAL.plasterWarm);
+      door(ctx, x - 10, y - 4, 0.3, 0.6, 6);
+      hipRoof(ctx, x - 10, y - 14, 0.3, 4);
+      // drying rack
+      ctx.strokeStyle = PAL.woodDark;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 20, y + 8);
+      ctx.lineTo(x - 20, y - 4);
+      ctx.moveTo(x - 6, y + 13);
+      ctx.lineTo(x - 6, y + 1);
+      ctx.moveTo(x - 20, y - 3);
+      ctx.lineTo(x - 6, y + 2);
+      ctx.stroke();
+      for (let i = 0; i < 3; i++) {
+        const sx = x - 18.5 + i * 4.5;
+        const sy = y - 2 + i * 1.6;
+        poly(ctx, [sx, sy, sx + 3.6, sy + 1.3, sx + 3.6, sy + 6.3, sx, sy + 5], '#f1e2b8');
+      }
+      return;
+    }
+    case 'foundry': {
+      // smelting furnace with a tall chimney, bellows and bronze ingots
+      groundShadow(ctx, x, y, 0.7);
+      wall(ctx, x - 4, y - 3, 0.45, 11, '#cfc3ad');
+      hipRoof(ctx, x - 4, y - 14, 0.45, 5);
+      box(ctx, x + 9, y - 1, 0.2, 19, '#b4835a');
+      box(ctx, x + 9, y - 20, 0.24, 2.5, '#8a5f40');
+      if (o.working) smoke(ctx, x + 9, y - 27, t);
+      // furnace mouth
+      ctx.beginPath();
+      ctx.ellipse(x - 9, y + 1, 3.5, 4.5, 0, Math.PI, 0);
+      ctx.fillStyle = o.working ? (Math.sin(t * 9) > 0 ? '#ffae42' : '#ff8c2a') : '#4a302a';
+      ctx.fill();
+      // oxhide ingots
+      for (let i = 0; i < 3; i++) {
+        const ix = x + 12 + (i % 2) * 2;
+        const iy = y + 9 - i * 2.2;
+        poly(ctx, [ix - 5, iy, ix, iy - 2, ix + 5, iy, ix, iy + 2], i % 2 ? '#b77a32' : '#c98b3c');
+      }
+      // anvil
+      box(ctx, x - 17, y + 8, 0.08, 4, '#5a5a60');
+      poly(ctx, [x - 21, y + 3, x - 13, y + 3, x - 14, y + 5, x - 20, y + 5], '#6d6d74');
+      return;
+    }
+    case 'scriptorium': {
+      // a quiet house of scribes: portico, tiled roof, scroll racks inside
+      groundShadow(ctx, x, y, 0.7);
+      wall(ctx, x + 2, y - 4, 0.5, 15, PAL.plaster);
+      rightRect(ctx, x + 2, y - 4, 0.5, 0.25, 0.4, 8, 12, '#3b3430');
+      rightRect(ctx, x + 2, y - 4, 0.5, 0.6, 0.75, 8, 12, '#3b3430');
+      leftRect(ctx, x + 2, y - 4, 0.5, 0.15, 0.85, 1, 11, '#6e4a2f');
+      for (let i = 0; i < 4; i++)
+        for (let j = 0; j < 3; j++) {
+          const u = 0.22 + i * 0.18;
+          const px = x + 2 - 16 + u * 16;
+          const py = y - 4 + u * 8 - 3 - j * 3;
+          circle(ctx, px, py, 1.2, '#f1e2b8');
+        }
+      colonnade(ctx, x + 2, y - 1, 0.62, 15, 3, 'left');
+      hipRoof(ctx, x + 2, y - 19, 0.64, 6);
+      amphora(ctx, x + 18, y + 6, 0.65);
+      return;
+    }
+    case 'school': {
+      // small stoa where a teacher reads to pupils seated on benches
+      groundShadow(ctx, x, y, 0.8);
+      diamond(ctx, x, y + 1, 0.8, '#e2d6bf');
+      wall(ctx, x + 4, y - 6, 0.5, 13, PAL.plasterWarm);
+      door(ctx, x + 4, y - 6, 0.5, 0.5, 9);
+      colonnade(ctx, x + 4, y - 2, 0.62, 13, 3, 'left');
+      hipRoof(ctx, x + 4, y - 19, 0.62, 6);
+      // benches with pupils
+      for (let i = 0; i < 2; i++) {
+        const bx = x - 14 + i * 9;
+        const by = y + 6 + i * 4.5;
+        poly(ctx, [bx - 5, by, bx + 3, by + 4, bx + 3, by + 5.5, bx - 5, by + 1.5], PAL.wood);
+        drawPerson(ctx, bx - 1, by + 1, o.working ? t : 0, i + 2, 'idle');
+      }
+      // wax tablet on an easel
+      ctx.strokeStyle = PAL.woodDark;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x + 14, y + 10);
+      ctx.lineTo(x + 16, y + 1);
+      ctx.moveTo(x + 19, y + 10);
+      ctx.lineTo(x + 17, y + 1);
+      ctx.stroke();
+      poly(ctx, [x + 13, y - 3, x + 20, y - 1, x + 20, y + 4, x + 13, y + 2], '#9c7451');
+      poly(ctx, [x + 14, y - 2, x + 19, y - 0.5, x + 19, y + 3, x + 14, y + 1.5], '#e0c48c');
+      return;
+    }
+    case 'academy': {
+      // marble hall with a colonnade, an olive grove and a philosopher's statue
+      groundShadow(ctx, x, y, 0.95);
+      box(ctx, x, y + 1, 0.9, 3, PAL.marbleShade);
+      wall(ctx, x + 3, y - 5, 0.55, 18, PAL.marble);
+      colonnade(ctx, x + 3, y - 2, 0.72, 17, 4, 'both');
+      hipRoof(ctx, x + 3, y - 22, 0.74, 8);
+      oliveTree(ctx, x - 20, y + 4, o.working ? t : 0, 0.7);
+      oliveTree(ctx, x - 10, y + 10, o.working ? t : 0, 0.6);
+      statue(ctx, x + 16, y + 9);
+      return;
+    }
     case 'lighthouse': {
       // beacon tower with a fire brazier
       groundShadow(ctx, x, y, 0.55);

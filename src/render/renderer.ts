@@ -592,6 +592,7 @@ export class Renderer {
         if (res && road.length) path = [here, ...road].reverse();
       } else {
         const r = Object.keys(def.produces!)[0] as ResourceId;
+        if (RESOURCES[r].intangible) continue;
         res = r;
         // deliver straight to whoever uses it (homes eat, workshops process, harbors sell), else to a depot
         const users = working.filter((o) => {
