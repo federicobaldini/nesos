@@ -1,5 +1,5 @@
 import './style.css';
-import { BUILD_ORDER, NODES, RESOURCES, STAGES, type BuildingId } from './game/defs';
+import { BUILD_ORDER, NODES, RESOURCES, STAGES, type Tool } from './game/defs';
 import { Game, type Building, type SaveData } from './game/game';
 import { Renderer } from './render/renderer';
 import { Hud, fmt, type Controller } from './ui/hud';
@@ -26,7 +26,7 @@ const renderer = new Renderer(canvas, game);
 const ctrl: Controller = {
   buildType: null,
   selected: null,
-  setBuild(id: BuildingId | null) {
+  setBuild(id: Tool | null) {
     this.buildType = id;
     renderer.ghost = id;
     if (id) this.select(null);
@@ -70,8 +70,8 @@ if (save) {
     );
   }
 } else {
-  hud.toast('Click trees 🌳, rocks 🪨 and bushes 🫐 to gather resources.');
-  setTimeout(() => hud.toast('Then build from the menu below to automate your island.'), 2500);
+  hud.toast('Click pines 🌲, rocks 🪨 and lemon trees 🍋 to gather resources.');
+  setTimeout(() => hud.toast('Build from the menu below, then link buildings to the Town Hall with roads (R).'), 2500);
 }
 
 // ---------- saving ----------
@@ -84,15 +84,34 @@ window.addEventListener('beforeunload', persist);
 document.addEventListener('visibilitychange', () => document.hidden && persist());
 
 // ---------- input ----------
-let drag: { x: number; y: number; camX: number; camY: number; moved: boolean } | null = null;
+// Left button: click / paint roads / bulldoze. Right or middle drag: pan. Right click: cancel tool.
+let drag: { x: number; y: number; camX: number; camY: number; moved: boolean; pan: boolean } | null = null;
+let lastPainted = -1;
+const painting = () => ctrl.buildType === 'road' || ctrl.buildType === 'bulldoze';
+
+function paintAt(sx: number, sy: number, first: boolean) {
+  const t = renderer.pickTile(sx, sy);
+  const key = t.y * 1000 + t.x;
+  if (key === lastPainted) return;
+  lastPainted = key;
+  if (ctrl.buildType === 'road') {
+    if (game.placeRoad(t.x, t.y, !first)) renderer.addParticle(t.x, t.y, '🪨');
+  } else if (ctrl.buildType === 'bulldoze') {
+    const b = game.buildingAt(t.x, t.y);
+    const what = game.clearTile(t.x, t.y);
+    if (what) renderer.addParticle(t.x, t.y, what === 'node' ? '🪓' : '💥');
+    if (b && b === ctrl.selected) ctrl.select(null);
+  }
+}
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (e.button === 2) {
-    ctrl.setBuild(null);
-    return;
-  }
-  drag = { x: e.clientX, y: e.clientY, camX: renderer.cam.x, camY: renderer.cam.y, moved: false };
+  const pan = e.button === 1 || e.button === 2 || !painting();
+  drag = { x: e.clientX, y: e.clientY, camX: renderer.cam.x, camY: renderer.cam.y, moved: false, pan };
   canvas.setPointerCapture(e.pointerId);
+  if (e.button === 0 && painting()) {
+    lastPainted = -1;
+    paintAt(e.clientX, e.clientY, true);
+  }
 });
 
 canvas.addEventListener('pointermove', (e) => {
@@ -102,9 +121,11 @@ canvas.addEventListener('pointermove', (e) => {
   const dy = e.clientY - drag.y;
   if (!drag.moved && Math.hypot(dx, dy) > 6) {
     drag.moved = true;
-    canvas.classList.add('dragging');
+    if (drag.pan) canvas.classList.add('dragging');
   }
-  if (drag.moved) {
+  if (!drag.pan) {
+    paintAt(e.clientX, e.clientY, false);
+  } else if (drag.moved) {
     renderer.cam.x = drag.camX - dx / renderer.cam.zoom;
     renderer.cam.y = drag.camY - dy / renderer.cam.zoom;
     renderer.clampCamera();
@@ -112,7 +133,10 @@ canvas.addEventListener('pointermove', (e) => {
 });
 
 canvas.addEventListener('pointerup', (e) => {
-  if (drag && !drag.moved) handleClick(e.clientX, e.clientY);
+  if (drag && !drag.moved) {
+    if (e.button === 2) ctrl.setBuild(null);
+    else if (e.button === 0 && !painting()) handleClick(e.clientX, e.clientY);
+  }
   drag = null;
   canvas.classList.remove('dragging');
 });
@@ -133,22 +157,44 @@ canvas.addEventListener(
   { passive: false },
 );
 
+const keys = new Set<string>();
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') {
+  if (e.target instanceof HTMLInputElement) return;
+  const k = e.key.toLowerCase();
+  keys.add(k);
+  if (k === 'escape') {
     ctrl.setBuild(null);
     ctrl.select(null);
-  }
-  const n = parseInt(e.key, 10);
-  if (n >= 1 && n <= BUILD_ORDER.length) {
+  } else if (k === 'r') ctrl.setBuild(ctrl.buildType === 'road' ? null : 'road');
+  else if (k === 'x') ctrl.setBuild(ctrl.buildType === 'bulldoze' ? null : 'bulldoze');
+  const n = parseInt(k, 10);
+  if (n >= 1 && n <= 9) {
     const id = BUILD_ORDER[n - 1];
     ctrl.setBuild(ctrl.buildType === id ? null : id);
   }
 });
+window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+window.addEventListener('blur', () => keys.clear());
+
+function panWithKeys(dt: number) {
+  const speed = 600 / renderer.cam.zoom;
+  let dx = 0;
+  let dy = 0;
+  if (keys.has('a') || keys.has('arrowleft')) dx -= 1;
+  if (keys.has('d') || keys.has('arrowright')) dx += 1;
+  if (keys.has('w') || keys.has('arrowup')) dy -= 1;
+  if (keys.has('s') || keys.has('arrowdown')) dy += 1;
+  if (!dx && !dy) return;
+  renderer.cam.x += dx * speed * dt;
+  renderer.cam.y += dy * speed * dt;
+  renderer.clampCamera();
+}
 
 function handleClick(sx: number, sy: number) {
-  if (ctrl.buildType) {
+  const tool = ctrl.buildType;
+  if (tool && tool !== 'road' && tool !== 'bulldoze') {
     const t = renderer.pickTile(sx, sy);
-    if (game.place(ctrl.buildType, t.x, t.y)) {
+    if (game.place(tool, t.x, t.y)) {
       renderer.popBuilding(game.buildingAt(t.x, t.y)!);
       renderer.addParticle(t.x, t.y, '🔨');
     }
@@ -177,6 +223,7 @@ function frame(now: number) {
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
   game.tick(dt);
+  panWithKeys(dt);
   renderer.draw(now / 1000);
   if (now - lastHud > 100) {
     lastHud = now;

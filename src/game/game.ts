@@ -12,7 +12,7 @@ import {
 } from './defs';
 import { CENTER, SIZE, generateIsland, type Tile } from './island';
 
-export type Status = 'ok' | 'noWorkers' | 'noInput';
+export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput';
 
 export interface Building {
   id: number;
@@ -33,6 +33,9 @@ export interface SaveData {
   pop: number;
   toolLevel: number;
   buildings: { type: BuildingId; x: number; y: number }[];
+  roads?: number[];
+  /** Tiles whose tree/rock was cleared with the bulldozer. */
+  cleared?: number[];
   savedAt: number;
 }
 
@@ -51,6 +54,7 @@ const POP_GROWTH = 0.2;
 const COST_GROWTH = 1.15;
 const HALL_POP = [3, 5, 8, 12];
 export const MAX_TOOL_LEVEL = 5;
+export const ROAD_COST: Cost = { stone: 1 };
 
 const DIRS4 = [
   [1, 0],
@@ -73,6 +77,12 @@ export class Game {
   workersFree = 0;
   fed = 1;
 
+  /** Tile indices covered by road. */
+  roads = new Set<number>();
+  private cleared = new Set<number>();
+  /** Road tiles linked to the Town Hall (recomputed lazily). */
+  private connected = new Set<number>();
+  private networkDirty = true;
   private active: boolean[] = [];
   private coast: boolean[] = [];
   private nextId = 1;
@@ -89,6 +99,11 @@ export class Game {
       this.toolLevel = save.toolLevel;
       this.refreshMaps();
       for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y);
+      for (const i of save.roads ?? []) this.roads.add(i);
+      for (const i of save.cleared ?? []) {
+        this.cleared.add(i);
+        this.tiles[i].node = null;
+      }
     } else {
       this.res.wood = 5;
       this.res.stone = 6;
@@ -147,6 +162,90 @@ export class Game {
       }
     return n;
   }
+  isRoad(x: number, y: number) {
+    return this.inBounds(x, y) && this.roads.has(y * SIZE + x);
+  }
+  private hall() {
+    return this.buildings.find((b) => b.type === 'hall')!;
+  }
+  /** Flood-fill the road network outward from the Town Hall. */
+  private refreshNetwork() {
+    this.networkDirty = false;
+    this.connected.clear();
+    const h = this.hall();
+    const queue: number[] = [];
+    for (const [dx, dy] of DIRS4) {
+      const i = (h.y + dy) * SIZE + h.x + dx;
+      if (this.isRoad(h.x + dx, h.y + dy)) {
+        this.connected.add(i);
+        queue.push(i);
+      }
+    }
+    while (queue.length) {
+      const i = queue.pop()!;
+      const x = i % SIZE;
+      const y = (i - x) / SIZE;
+      for (const [dx, dy] of DIRS4) {
+        const j = (y + dy) * SIZE + x + dx;
+        if (this.isRoad(x + dx, y + dy) && !this.connected.has(j)) {
+          this.connected.add(j);
+          queue.push(j);
+        }
+      }
+    }
+  }
+  isConnectedRoad(x: number, y: number) {
+    if (this.networkDirty) this.refreshNetwork();
+    return this.connected.has(y * SIZE + x);
+  }
+  /** A building works only if it touches the Town Hall or a road linked to it. */
+  isLinked(b: { x: number; y: number; type?: BuildingId }) {
+    if (b.type === 'hall') return true;
+    const h = this.hall();
+    return DIRS4.some(
+      ([dx, dy]) => (b.x + dx === h.x && b.y + dy === h.y) || this.isConnectedRoad(b.x + dx, b.y + dy),
+    );
+  }
+  roadError(x: number, y: number): string | null {
+    if (!this.isActive(x, y)) return 'Not on the island';
+    if (this.isRoad(x, y)) return 'Already a road';
+    if (this.tileAt(x, y)!.node || this.buildingAt(x, y)) return 'Tile is occupied';
+    if (!this.canAfford(ROAD_COST)) return 'Not enough stone';
+    return null;
+  }
+  placeRoad(x: number, y: number, quiet = false): boolean {
+    const err = this.roadError(x, y);
+    if (err) {
+      if (!quiet) this.toast(err, 'error');
+      return false;
+    }
+    this.pay(ROAD_COST);
+    this.roads.add(y * SIZE + x);
+    this.networkDirty = true;
+    return true;
+  }
+  /** Bulldozer: removes a road, a building (not the Town Hall) or a tree/rock (giving a few resources). */
+  clearTile(x: number, y: number): 'road' | 'building' | 'node' | null {
+    const t = this.tileAt(x, y);
+    if (t?.node && this.isActive(x, y)) {
+      this.res[NODES[t.node].gives] += 5;
+      t.node = null;
+      this.cleared.add(y * SIZE + x);
+      return 'node';
+    }
+    if (this.isRoad(x, y)) {
+      this.roads.delete(y * SIZE + x);
+      this.networkDirty = true;
+      return 'road';
+    }
+    const b = this.buildingAt(x, y);
+    if (b && b.type !== 'hall') {
+      this.demolish(b);
+      return 'building';
+    }
+    return null;
+  }
+
   buildingAt(x: number, y: number) {
     return this.buildings.find((b) => b.x === x && b.y === y);
   }
@@ -173,7 +272,7 @@ export class Game {
     const def = BUILDINGS[type];
     if (this.stage < def.stage) return 'Locked';
     if (!this.isActive(x, y)) return 'Not on the island';
-    if (this.tileAt(x, y)!.node || this.buildingAt(x, y)) return 'Tile is occupied';
+    if (this.tileAt(x, y)!.node || this.buildingAt(x, y) || this.isRoad(x, y)) return 'Tile is occupied';
     if (def.placement === 'grass' && this.isCoast(x, y)) return 'Needs grass, not sand';
     if (def.placement === 'coast' && !this.isCoast(x, y)) return 'Must be built on the coast';
     if (def.needsAdjacent && this.adjacentNodes(x, y, def.needsAdjacent) === 0)
@@ -191,6 +290,7 @@ export class Game {
     }
     this.pay(this.costOf(type));
     this.addBuilding(type, x, y);
+    if (!this.isLinked({ x, y })) this.toast('Connect it to the Town Hall with a road (R) so it can work.');
     if (type === 'harbor' && this.count('harbor') === 1)
       this.toast('Tip: toggle 💰 on the resources at the top to choose what your harbors sell.');
     return true;
@@ -235,7 +335,7 @@ export class Game {
 
   popCap() {
     let cap = HALL_POP[this.stage];
-    for (const b of this.buildings) cap += BUILDINGS[b.type].popCap ?? 0;
+    for (const b of this.buildings) if (b.status !== 'noRoad') cap += BUILDINGS[b.type].popCap ?? 0;
     return cap;
   }
 
@@ -281,6 +381,11 @@ export class Game {
 
     for (const b of this.buildings) {
       const def = BUILDINGS[b.type];
+      if (!this.isLinked(b)) {
+        b.status = 'noRoad';
+        b.eff = 0;
+        continue;
+      }
       if (def.workers > 0) {
         if (free < def.workers) {
           b.status = 'noWorkers';
@@ -351,6 +456,8 @@ export class Game {
       pop: this.pop,
       toolLevel: this.toolLevel,
       buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y })),
+      roads: [...this.roads],
+      cleared: [...this.cleared],
       savedAt: Date.now(),
     };
   }

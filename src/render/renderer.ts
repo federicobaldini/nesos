@@ -1,5 +1,5 @@
 // Draws the world: sea, island tiles, nodes, buildings, ghosts and particles.
-import { BUILDINGS, type BuildingId } from '../game/defs';
+import { BUILDINGS, type BuildingId, type Tool } from '../game/defs';
 import type { Building, Game } from '../game/game';
 import { CENTER, SIZE } from '../game/island';
 import { HH, HW, diamond, diamondPath, drawBuilding, drawNode, poly, shade } from './art';
@@ -28,7 +28,7 @@ export class Renderer {
   readonly ctx: CanvasRenderingContext2D;
   cam = { x: 0, y: 0, zoom: 1.5 };
   hover: { x: number; y: number } | null = null;
-  ghost: BuildingId | null = null;
+  ghost: Tool | null = null;
   selected: Building | null = null;
   now = 0;
 
@@ -237,6 +237,7 @@ export class Renderer {
           ctx.fillRect(p.x - 6, p.y - lift - 2, 2, 2);
           ctx.fillRect(p.x + 5, p.y - lift + 3, 2, 2);
         }
+        if (game.roads.has(i)) this.drawRoad(x, y, p.x, p.y - lift, tile.rnd);
         if (this.ghost) {
           ctx.strokeStyle = 'rgba(40,60,20,0.12)';
           ctx.lineWidth = 1;
@@ -244,6 +245,42 @@ export class Renderer {
           ctx.stroke();
         }
       }
+  }
+
+  /** Cobblestone path with arms toward linked neighbors (roads, buildings). */
+  private drawRoad(x: number, y: number, cx: number, cy: number, rnd: number) {
+    const { ctx, game } = this;
+    const r = 0.2;
+    const P = (u: number, v: number) => [cx + (u - v) * HW, cy + (u + v) * HH];
+    const quad = (u0: number, u1: number, v0: number, v1: number, c: string) =>
+      poly(ctx, [...P(u0, v0), ...P(u1, v0), ...P(u1, v1), ...P(u0, v1)], c);
+    const links: [number, number, number, number][] = [];
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      if (!game.isRoad(x + dx, y + dy) && !game.buildingAt(x + dx, y + dy)) continue;
+      if (dx === 1) links.push([r, 0.5, -r, r]);
+      if (dx === -1) links.push([-0.5, -r, -r, r]);
+      if (dy === 1) links.push([-r, r, r, 0.5]);
+      if (dy === -1) links.push([-r, r, -0.5, -r]);
+    }
+    const warn = (this.ghost === 'road' || this.ghost === 'bulldoze') && !game.isConnectedRoad(x, y);
+    const edge = warn ? '#c98b72' : '#c9b48c';
+    const fill = warn ? '#efc9b3' : '#e8dabb';
+    const e = 0.05;
+    quad(-r - e, r + e, -r - e, r + e, edge);
+    for (const [u0, u1, v0, v1] of links) quad(u0 - (u0 === -0.5 ? 0 : e), u1 + (u1 === 0.5 ? 0 : e), v0 - (v0 === -0.5 ? 0 : e), v1 + (v1 === 0.5 ? 0 : e), edge);
+    quad(-r, r, -r, r, fill);
+    for (const l of links) quad(...l, fill);
+    // a few cobbles
+    ctx.fillStyle = 'rgba(150,125,90,0.35)';
+    for (let k = 0; k < 3; k++) {
+      const [px, py] = P((((rnd * 7 + k * 0.37) % 1) - 0.5) * r * 1.6, (((rnd * 13 + k * 0.61) % 1) - 0.5) * r * 1.6);
+      ctx.fillRect(px - 1.5, py - 0.75, 3, 1.5);
+    }
   }
 
   private drawCursor() {
@@ -258,7 +295,18 @@ export class Renderer {
     const h = this.hover;
     if (!h || !game.isActive(h.x, h.y)) return;
     const p = iso(h.x, h.y);
-    if (this.ghost) {
+    if (this.ghost === 'bulldoze') {
+      const target =
+        game.isRoad(h.x, h.y) || !!game.tileAt(h.x, h.y)!.node || (game.buildingAt(h.x, h.y) && game.buildingAt(h.x, h.y)!.type !== 'hall');
+      ctx.fillStyle = target ? 'rgba(255,80,60,0.45)' : 'rgba(255,255,255,0.15)';
+      diamondPath(ctx, p.x, p.y - LAND_H, 1);
+      ctx.fill();
+    } else if (this.ghost === 'road') {
+      const ok = !game.roadError(h.x, h.y);
+      ctx.fillStyle = ok ? 'rgba(255,240,200,0.6)' : 'rgba(255,90,80,0.35)';
+      diamondPath(ctx, p.x, p.y - LAND_H, ok ? 0.5 : 1);
+      ctx.fill();
+    } else if (this.ghost) {
       const ok = !game.placementError(this.ghost, h.x, h.y);
       ctx.fillStyle = ok ? 'rgba(120,255,140,0.35)' : 'rgba(255,90,80,0.35)';
       diamondPath(ctx, p.x, p.y - LAND_H, 1);
@@ -339,8 +387,9 @@ export class Renderer {
     }
 
     const h = this.hover;
-    if (this.ghost && h && game.isActive(h.x, h.y) && !game.tileAt(h.x, h.y)!.node && !game.buildingAt(h.x, h.y)) {
-      const type = this.ghost;
+    const g = this.ghost;
+    if (g && g !== 'road' && g !== 'bulldoze' && h && game.isActive(h.x, h.y) && !game.tileAt(h.x, h.y)!.node && !game.buildingAt(h.x, h.y) && !game.isRoad(h.x, h.y)) {
+      const type: BuildingId = g;
       const p = iso(h.x, h.y);
       const wd = BUILDINGS[type].placement === 'coast' ? game.waterDir(h.x, h.y) : null;
       items.push({
@@ -371,7 +420,8 @@ export class Renderer {
       if (b.status === 'ok') continue;
       const p = iso(b.x, b.y);
       const bob = Math.sin(t * 3 + b.id) * 2;
-      ctx.fillText(b.status === 'noWorkers' ? '💤' : '❗', p.x, p.y - LAND_H - 44 + bob);
+      const icon = b.status === 'noRoad' ? '🚧' : b.status === 'noWorkers' ? '💤' : '❗';
+      ctx.fillText(icon, p.x, p.y - LAND_H - 44 + bob);
     }
   }
 

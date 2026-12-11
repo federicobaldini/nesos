@@ -13,12 +13,17 @@ npm run build    # production build in dist/
 ## Gameplay
 
 - Click pines, limestone rocks and lemon trees to gather wood, stone and food.
-- Build from the bottom bar (keys 1–8). Woodcutters and quarries get faster with adjacent trees or rocks, up to 3.
+- Build from the bottom bar (keys 1–9). Woodcutters and quarries get faster with adjacent trees or rocks, up to 3.
+- Every building must touch a road linked to the Town Hall, or it won't work. Drag to paint roads (R). The bulldozer (X) removes roads and buildings, and clears trees and rocks to free up space.
 - Buildings need workers. Cottages raise the population cap, and people need food to grow. Hungry people work at half speed.
 - Olive groves grow olives; oil presses turn them into valuable olive oil.
 - Harbors, built on the coast, sell every resource you mark with 💰 for gold.
 - Pay the stage cost to grow Camp → Village → Town → City. Each stage raises new land from the sea and unlocks buildings: Oil Press, Sawmill, Kiln, Lighthouse.
 - Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.
+
+## Controls
+
+Left click: gather, select or build. Drag to paint roads. Right or middle drag, or WASD/arrow keys: pan. Scroll: zoom. Esc or right click: cancel.
 
 ## Code map
 

@@ -7,15 +7,16 @@ import {
   RESOURCES,
   STAGES,
   type BuildingId,
+  type Tool,
   type Cost,
   type ResourceId,
 } from '../game/defs';
-import { costEntries, type Building, type Game, type ToastKind } from '../game/game';
+import { ROAD_COST, costEntries, type Building, type Game, type ToastKind } from '../game/game';
 
 export interface Controller {
-  buildType: BuildingId | null;
+  buildType: Tool | null;
   selected: Building | null;
-  setBuild(id: BuildingId | null): void;
+  setBuild(id: Tool | null): void;
   select(b: Building | null): void;
   reset(): void;
 }
@@ -60,6 +61,7 @@ export class Hud {
     BuildingId,
     { root: HTMLButtonElement; costEl: HTMLElement; costKey: string; spans: CostSpan[]; lock: HTMLElement }
   >();
+  private toolCards = new Map<Tool, HTMLButtonElement>();
   private stageEl = document.getElementById('stage-panel')!;
   private infoEl = document.getElementById('info-panel')!;
   private toastsEl = document.getElementById('toasts')!;
@@ -113,6 +115,21 @@ export class Hud {
 
   private buildBuildBar() {
     const bar = document.getElementById('buildbar')!;
+    const tools: [Tool, string, string, string, string][] = [
+      ['road', 'R', '🛤️', 'Road', 'Buildings must touch a road linked to the Town Hall to work. Drag to paint.'],
+      ['bulldoze', 'X', '🚜', 'Bulldoze', 'Remove roads, buildings (50% refund), trees and rocks (+5 resources). Drag to clear.'],
+    ];
+    for (const [id, key, icon, name, desc] of tools) {
+      const root = el('button', 'card tool');
+      root.title = desc;
+      root.innerHTML = `<span class="key">${key}</span><span class="big">${icon}</span><span class="name">${name}</span>`;
+      const costEl = el('span', 'costs');
+      if (id === 'road') costRow(costEl, ROAD_COST);
+      root.appendChild(costEl);
+      root.addEventListener('click', () => this.ctrl.setBuild(this.ctrl.buildType === id ? null : id));
+      bar.appendChild(root);
+      this.toolCards.set(id, root);
+    }
     BUILD_ORDER.forEach((id, i) => {
       const def = BUILDINGS[id];
       const root = el('button', 'card');
@@ -238,6 +255,7 @@ export class Hud {
       c.root.disabled = locked || maxed;
     }
 
+    for (const [id, root] of this.toolCards) root.classList.toggle('active', this.ctrl.buildType === id);
     if (this.renderedStage !== g.stage) this.renderStage();
     for (const row of this.stageRows) {
       row.val.textContent = `${fmt(Math.min(g.res[row.r], row.need))}/${fmt(row.need)}`;
@@ -261,7 +279,8 @@ export class Hud {
     if (b && this.infoStatus) {
       const def = BUILDINGS[b.type];
       let s = '';
-      if (b.status === 'noWorkers') s = `💤 Not enough workers — build cottages and keep people fed`;
+      if (b.status === 'noRoad') s = `🚧 Not connected — build a road (R) from here to the Town Hall`;
+      else if (b.status === 'noWorkers') s = `💤 Not enough workers — build cottages and keep people fed`;
       else if (b.status === 'noInput') s = `❗ Missing input materials`;
       else if (def.workers || def.sells) s = `✅ Working at ${Math.round(b.eff * 100)}%`;
       if (def.needsAdjacent) s += `<br>${NODES[def.needsAdjacent].name}s nearby: ${g.adjacentNodes(b.x, b.y, def.needsAdjacent)} (max 3)`;

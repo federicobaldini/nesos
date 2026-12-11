@@ -16,6 +16,8 @@ export type BuildingId =
   | 'harbor'
   | 'lighthouse';
 export type Cost = Partial<Record<ResourceId, number>>;
+/** What the player can place: a building, a road, or the bulldozer. */
+export type Tool = BuildingId | 'road' | 'bulldoze';
 
 export const RESOURCE_IDS: ResourceId[] = ['wood', 'stone', 'food', 'olives', 'oil', 'planks', 'terracotta', 'gold'];
 
@@ -228,7 +230,7 @@ export interface StageDef {
 }
 
 export const STAGES: StageDef[] = [
-  { name: 'Camp', radius: 4.6, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '' },
+  { name: 'Camp', radius: 5.3, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '' },
   { name: 'Village', radius: 7.2, cost: { planks: 60, oil: 20, gold: 250 }, unlocks: 'Oil Press, Sawmill, more land' },
   { name: 'Town', radius: 9.8, cost: { terracotta: 80, oil: 60, gold: 1000 }, unlocks: 'Kiln, more land' },
   { name: 'City', radius: 99, cost: null, unlocks: 'Lighthouse, the whole island' },
