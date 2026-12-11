@@ -9,6 +9,8 @@ type Spot = { x: number; y: number };
 export class IslandMap {
   /** Tiles kept as sea so coastal buildings stay on the water after the island grows. */
   readonly inlets = new Set<number>();
+  /** Tiles covered by a rival island's land: neither the player's land nor water. */
+  private foreign = new Set<number>();
   private active: boolean[] = [];
   private coast: boolean[] = [];
   /** Water linked to the open sea (lakes left inside the island are not). */
@@ -33,7 +35,13 @@ export class IslandMap {
   isActive(x: number, y: number) {
     return this.inBounds(x, y) && this.active[tileIndex(x, y)];
   }
-  /** Active land touching non-active tiles: shown as sand. */
+  setForeign(tiles: number[]) {
+    this.foreign = new Set(tiles);
+  }
+  isForeign(x: number, y: number) {
+    return this.inBounds(x, y) && this.foreign.has(tileIndex(x, y));
+  }
+  /** Active land touching water: shown as sand. */
   isCoast(x: number, y: number) {
     return this.inBounds(x, y) && this.coast[tileIndex(x, y)];
   }
@@ -45,7 +53,7 @@ export class IslandMap {
   waterDir(x: number, y: number): [number, number] | null {
     let lake: [number, number] | null = null;
     for (const [dx, dy] of DIRS4) {
-      if (this.isActive(x + dx, y + dy)) continue;
+      if (this.isActive(x + dx, y + dy) || this.isForeign(x + dx, y + dy)) continue;
       if (this.inBounds(x + dx, y + dy) && !this.sea[tileIndex(x + dx, y + dy)]) lake ??= [dx, dy];
       else return [dx, dy];
     }
@@ -62,7 +70,7 @@ export class IslandMap {
   refresh() {
     const stage = this.stage();
     this.active = this.tiles.map((t) => this.activeFor(stage, t.x, t.y));
-    this.coast = this.tiles.map((t) => this.isActive(t.x, t.y) && DIRS4.some(([dx, dy]) => !this.isActive(t.x + dx, t.y + dy)));
+    this.coast = this.tiles.map((t) => this.isActive(t.x, t.y) && DIRS4.some(([dx, dy]) => !this.isActive(t.x + dx, t.y + dy) && !this.isForeign(t.x + dx, t.y + dy)));
     this.floodSea();
   }
 
@@ -73,7 +81,7 @@ export class IslandMap {
     const edge = (t: Tile) => t.x === 0 || t.y === 0 || t.x === SIZE - 1 || t.y === SIZE - 1;
     for (const t of this.tiles) {
       const i = tileIndex(t.x, t.y);
-      if (edge(t) && !this.active[i]) {
+      if (edge(t) && !this.active[i] && !this.foreign.has(i)) {
         this.sea[i] = true;
         queue.push(i);
       }
@@ -82,7 +90,7 @@ export class IslandMap {
       const [x, y] = tileCoords(queue.pop()!);
       for (const [dx, dy] of DIRS4) {
         const j = tileIndex(x + dx, y + dy);
-        if (!this.inBounds(x + dx, y + dy) || this.sea[j] || this.active[j]) continue;
+        if (!this.inBounds(x + dx, y + dy) || this.sea[j] || this.active[j] || this.foreign.has(j)) continue;
         this.sea[j] = true;
         queue.push(j);
       }
@@ -96,7 +104,7 @@ export class IslandMap {
       let best: [number, number] | null = null;
       let bestDot = -Infinity;
       for (const [dx, dy] of DIRS4) {
-        if (this.isActive(b.x + dx, b.y + dy)) continue;
+        if (this.isActive(b.x + dx, b.y + dy) || this.isForeign(b.x + dx, b.y + dy)) continue;
         const dot = dx * (b.x - CENTER) + dy * (b.y - CENTER);
         if (dot > bestDot) [best, bestDot] = [[dx, dy], dot];
       }
@@ -153,7 +161,7 @@ export class IslandMap {
       const [x, y] = tileCoords(i);
       for (const [dx, dy] of DIRS4) {
         const [nx, ny] = [x + dx, y + dy];
-        if (!this.inBounds(nx, ny) || blocked(nx, ny)) continue;
+        if (!this.inBounds(nx, ny) || blocked(nx, ny) || this.isForeign(nx, ny)) continue;
         const j = tileIndex(nx, ny);
         const step = this.active[j] ? 1 : 0;
         const c = cost.get(i)! + step;

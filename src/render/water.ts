@@ -1,6 +1,6 @@
 // Water layer: the sea's shallows, wave glints and starlight, and the foam ring along the coasts of the island and its rivals.
 import { SIZE, hash2 } from '../game/island';
-import type { Rival } from '../game/rivals';
+import type { Game } from '../game/game';
 import { DIRS4 } from '../game/types';
 import { HH, HW, shade } from './art/primitives';
 import { inView, iso, type Scene } from './view';
@@ -72,7 +72,7 @@ export class Water {
         for (let dy = -2; dy <= 2; dy++)
           for (let dx = -2; dx <= 2; dx++) {
             const [x, y] = [t.x + dx, t.y + dy];
-            if (r.isLand(x, y)) continue;
+            if (this.s.game.isGround(x, y)) continue;
             const k = `${x},${y}`;
             const d = Math.max(Math.abs(dx), Math.abs(dy)) <= 1 ? 2 : 1;
             if (d > (this.rivalShallow.get(k) ?? 0)) this.rivalShallow.set(k, d);
@@ -147,7 +147,7 @@ export class Water {
     }
     for (const r of game.rivals.list)
       for (const tile of r.landTiles()) {
-        if (!isRivalCoast(r, tile.x, tile.y)) continue;
+        if (!isRivalCoast(game, tile.x, tile.y)) continue;
         const p = iso(tile.x, tile.y);
         if (inView(this.s, p.x, p.y, HH * 2, HH * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
       }
@@ -157,8 +157,8 @@ export class Water {
 }
 
 /** Rival land with water on at least one side. */
-export function isRivalCoast(r: Rival, x: number, y: number) {
-  return DIRS4.some(([dx, dy]) => !r.isLand(x + dx, y + dy));
+export function isRivalCoast(game: Game, x: number, y: number) {
+  return DIRS4.some(([dx, dy]) => !game.isGround(x + dx, y + dy));
 }
 
 function addDiamond(path: Path2D, x: number, y: number, k: number) {

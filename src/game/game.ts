@@ -66,13 +66,14 @@ export class Game {
     this.tiles = generateIsland(this.seed);
     this.map = new IslandMap(this.tiles, () => this.stage);
     this.network = new RoadNetwork(this);
-    this.rivals = new Rivals(this, (e) => this.emit(e));
+    this.rivals = new Rivals(this, (e) => this.emit(e), () => this.rivalLandChanged());
     if (save) this.load(save);
     else {
       Object.assign(this.res, START_RES);
       this.map.refresh();
       this.addBuilding('hall', CENTER, CENTER);
     }
+    this.rivals.refreshBorders(false);
   }
 
   private load(save: SaveData) {
@@ -84,6 +85,7 @@ export class Game {
     for (const i of save.inlets ?? []) this.map.inlets.add(i);
     this.raids.load(save.raid);
     this.rivals.load(save.rivals);
+    this.map.setForeign(this.rivals.foreignTiles());
     this.map.refresh();
     for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b.paused);
     for (const i of save.roads ?? []) this.network.add(i);
@@ -383,9 +385,26 @@ export class Game {
     this.map.digStraightChannels(seaward);
     // harbors whose channel ran into a new lake get it dug on through to the open sea
     this.openSeaChannels();
+    this.rivals.refreshBorders();
     this.mapRevision++;
     this.emit({ type: 'stage', from, to: this.stage });
     this.refundStranded();
+  }
+
+  /** A rival's land bridge rose: the sea and the coast change around it, and it may now share a border. */
+  private rivalLandChanged() {
+    this.map.setForeign(this.rivals.foreignTiles());
+    this.map.refresh();
+    this.openSeaChannels();
+    this.network.invalidate();
+    this.rivals.refreshBorders();
+    this.mapRevision++;
+    this.refundStranded();
+  }
+
+  /** Land of the player's island or of a rival. */
+  isGround(x: number, y: number) {
+    return this.isActive(x, y) || !!this.rivals.landAt(x, y);
   }
 
   private openSeaChannels() {

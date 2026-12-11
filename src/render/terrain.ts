@@ -87,8 +87,8 @@ export class Terrain {
     const coast = game.isCoast(x, y);
     const top = coast ? SAND[(x + y) & 1] : GRASS[tile.rnd > 0.5 ? 1 : 0];
     const side = coast ? '#dcbf8a' : '#c9a172';
-    if (!game.isActive(x, y + 1)) poly(ctx, [p.x - HW, p.y - lift, p.x, p.y + HH - lift, p.x, p.y + HH, p.x - HW, p.y], shade(side, 0.95));
-    if (!game.isActive(x + 1, y)) poly(ctx, [p.x, p.y + HH - lift, p.x + HW, p.y - lift, p.x + HW, p.y, p.x, p.y + HH], shade(side, 0.75));
+    if (!game.isGround(x, y + 1)) poly(ctx, [p.x - HW, p.y - lift, p.x, p.y + HH - lift, p.x, p.y + HH, p.x - HW, p.y], shade(side, 0.95));
+    if (!game.isGround(x + 1, y)) poly(ctx, [p.x, p.y + HH - lift, p.x + HW, p.y - lift, p.x + HW, p.y, p.x, p.y + HH], shade(side, 0.75));
     diamond(ctx, p.x, p.y - lift, 1.005, top);
     if (!coast && tile.rnd > 0.85 && !tile.node) {
       // little flowers for texture
@@ -113,10 +113,10 @@ export class Terrain {
       const { x, y } = tile;
       const p = iso(x, y);
       if (!inView(this.s, p.x, p.y, TILE_REACH, TILE_REACH, HW)) continue;
-      const coast = isRivalCoast(r, x, y);
+      const coast = isRivalCoast(this.s.game, x, y);
       const side = coast ? '#dcbf8a' : '#c9a172';
-      if (!r.isLand(x, y + 1)) poly(this.ctx, [p.x - HW, p.y - LAND_H, p.x, p.y + HH - LAND_H, p.x, p.y + HH, p.x - HW, p.y], shade(side, 0.95));
-      if (!r.isLand(x + 1, y)) poly(this.ctx, [p.x, p.y + HH - LAND_H, p.x + HW, p.y - LAND_H, p.x + HW, p.y, p.x, p.y + HH], shade(side, 0.75));
+      if (!this.s.game.isGround(x, y + 1)) poly(this.ctx, [p.x - HW, p.y - LAND_H, p.x, p.y + HH - LAND_H, p.x, p.y + HH, p.x - HW, p.y], shade(side, 0.95));
+      if (!this.s.game.isGround(x + 1, y)) poly(this.ctx, [p.x, p.y + HH - LAND_H, p.x + HW, p.y - LAND_H, p.x + HW, p.y, p.x, p.y + HH], shade(side, 0.75));
       diamond(this.ctx, p.x, p.y - LAND_H, 1.005, coast ? SAND[(x + y) & 1] : GRASS[tile.rnd > 0.5 ? 1 : 0]);
     }
   }
