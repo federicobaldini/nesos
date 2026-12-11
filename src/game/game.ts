@@ -18,7 +18,7 @@ import {
 } from './defs';
 import { CENTER, SIZE, generateIsland, type Tile } from './island';
 
-export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'paused';
+export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'noNodes' | 'paused';
 
 export interface Building {
   id: number;
@@ -660,7 +660,7 @@ export class Game {
         }
       }
       b.eff = mult * ratio;
-      b.status = def.consumes && ratio < 0.05 ? 'noInput' : 'ok';
+      b.status = def.needsAdjacent && mult === 0 ? 'noNodes' : def.consumes && ratio < 0.05 ? 'noInput' : 'ok';
     }
     this.workersFree = free;
 

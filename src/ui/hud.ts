@@ -447,6 +447,9 @@ export class Hud {
       } else if (b.status === 'noWorkers') {
         s = `${icon('sleep')} Not enough workers. Build cottages and keep people fed.`;
         cls = 'bad';
+      } else if (b.status === 'noNodes' && def.needsAdjacent) {
+        s = `${icon('warning')} No ${NODES[def.needsAdjacent].plural} left next to it: it cannot work. Move it or demolish it.`;
+        cls = 'bad';
       } else if (b.status === 'noInput') {
         s = `${icon('warning')} Missing input materials.`;
         cls = 'bad';
