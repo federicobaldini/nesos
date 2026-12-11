@@ -57,7 +57,7 @@ export class Rival {
     for (let dy = -REACH; dy <= REACH; dy++)
       for (let dx = -REACH; dx <= REACH; dx++) {
         const [tx, ty] = [x + dx, y + dy];
-        const dist = Math.hypot(dx, dy) * (0.75 + 0.5 * fbm(tx / 2.5, ty / 2.5, seed + 900 + index * 31));
+        const dist = Math.hypot(dx, dy) * (0.85 + 0.3 * fbm(tx / 2.5, ty / 2.5, seed + 900 + index * 31));
         this.tiles.push({ x: tx, y: ty, dist, rnd: hash2(tx, ty, seed + 950 + index) });
       }
     this.tiles.sort((a, b) => a.dist - b.dist);

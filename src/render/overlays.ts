@@ -1,4 +1,5 @@
-// Overlays drawn above everything in the world: building status badges and floating gain particles.
+// Overlays drawn above everything in the world: building status badges, the rival islands' names and floating gain particles.
+import { STAGES } from '../game/defs';
 import type { Building } from '../game/types';
 import { iconImage, type IconId } from '../ui/icons';
 import { LAND_H, inView, iso, type Scene } from './view';
@@ -17,6 +18,8 @@ const PARTICLE_LIFE = 1;
 const PARTICLE_RISE = 28;
 /** Radius of a status badge. */
 const BADGE_R = 8;
+/** A rival's name floats this high above its centre, in pixels. */
+const RIVAL_LABEL_RISE = 100;
 
 const STATUS_ICON: Record<Exclude<Building['status'], 'ok'>, IconId> = {
   noRoad: 'noroad',
@@ -52,6 +55,30 @@ export class Overlays {
       ctx.stroke();
       const img = iconImage(STATUS_ICON[b.status]);
       if (img.complete) ctx.drawImage(img, p.x - 6, y - 6, 12, 12);
+    }
+  }
+
+  /** Each rival island's name and stage, over its Agora, the same size on screen at any zoom. */
+  drawRivalLabels() {
+    const { ctx, game } = this.s;
+    const px = 1 / this.s.cam.zoom;
+    ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
+    for (const r of game.rivals.list) {
+      const p = iso(r.x, r.y);
+      const y = p.y - LAND_H - RIVAL_LABEL_RISE;
+      if (!inView(this.s, p.x, y, 30, 30, 120)) continue;
+      ctx.lineWidth = 3 * px;
+      ctx.strokeStyle = 'rgba(40,30,20,0.6)';
+      ctx.font = `bold ${15 * px}px ui-rounded, system-ui, sans-serif`;
+      ctx.strokeText(r.name, p.x, y);
+      ctx.fillStyle = '#fffbe8';
+      ctx.fillText(r.name, p.x, y);
+      const sub = `Rival ${STAGES[r.stage].name}`;
+      ctx.font = `bold ${12 * px}px ui-rounded, system-ui, sans-serif`;
+      ctx.strokeText(sub, p.x, y + 15 * px);
+      ctx.fillStyle = '#f1dfc4';
+      ctx.fillText(sub, p.x, y + 15 * px);
     }
   }
 

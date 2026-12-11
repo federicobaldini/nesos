@@ -115,11 +115,18 @@ export class Renderer implements Scene {
     return best ?? base;
   }
 
+  /** The camera stays over the map and the rival islands around it. */
   clampCamera() {
-    const min = iso(0, SIZE);
-    const max = iso(SIZE, 0);
-    this.cam.x = clamp(this.cam.x, min.x, max.x);
-    this.cam.y = clamp(this.cam.y, 0, iso(SIZE, SIZE).y);
+    const b = this.bounds();
+    this.cam.x = clamp(this.cam.x, b.x0, b.x1);
+    this.cam.y = clamp(this.cam.y, b.y0, b.y1);
+  }
+
+  private bounds() {
+    const pts = [iso(0, SIZE), iso(SIZE, 0), iso(0, 0), iso(SIZE, SIZE), ...this.game.rivals.list.map((r) => iso(r.x, r.y))];
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
   }
 
   // ---------- drawing ----------
@@ -135,6 +142,7 @@ export class Renderer implements Scene {
     this.objects.draw(t);
     drawTimeOfDay(this, light, t);
     this.overlays.drawStatusIcons(t);
+    this.overlays.drawRivalLabels();
     this.overlays.drawParticles(t);
     drawSunAndVignette(this, light);
   }

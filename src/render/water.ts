@@ -1,12 +1,14 @@
-// Water layer: the sea's shallows, wave glints and starlight, and the foam ring along the coast.
+// Water layer: the sea's shallows, wave glints and starlight, and the foam ring along the coasts of the island and its rivals.
 import { SIZE, hash2 } from '../game/island';
+import type { Rival } from '../game/rivals';
+import { DIRS4 } from '../game/types';
 import { HH, HW, shade } from './art/primitives';
 import { inView, iso, type Scene } from './view';
 
 /** Water shades by depth: 1-2 = shallows, 3 = submerged future land. */
 const SHALLOW = ['', '#2f9fcf', '#4cc0da', '#3aaad3'];
-/** Sea tiles drawn beyond the map edge so the water reaches the screen border. */
-const SEA_MARGIN = 10;
+/** Sea tiles drawn beyond the map edge so the water reaches the screen border and the rival islands. */
+const SEA_MARGIN = 20;
 /**
  * Waves, glints and stars are bucketed into a few brightness steps so each step is one fill:
  * a handful of draw calls per frame instead of one per tile, with no visible banding.
@@ -26,6 +28,9 @@ interface Star {
 
 export class Water {
   private shallow = new Uint8Array(SIZE * SIZE);
+  /** Shallows around the rival islands, by "x,y", and the rival stages they were worked out for. */
+  private rivalShallow = new Map<string, number>();
+  private rivalStages = '';
   private stars: Star[] = [];
 
   constructor(private s: Scene) {
@@ -36,6 +41,7 @@ export class Water {
   computeShallow() {
     const g = this.s.game;
     this.stars = [];
+    this.computeRivalShallow();
     for (const t of g.tiles) {
       const i = t.y * SIZE + t.x;
       if (g.isActive(t.x, t.y)) this.shallow[i] = 0;
@@ -56,8 +62,26 @@ export class Water {
     };
   }
 
+  /** 2 right next to a rival's land, 1 two tiles out. */
+  private computeRivalShallow() {
+    const rivals = this.s.game.rivals.list;
+    this.rivalStages = rivals.map((r) => r.stage).join();
+    this.rivalShallow.clear();
+    for (const r of rivals)
+      for (const t of r.landTiles())
+        for (let dy = -2; dy <= 2; dy++)
+          for (let dx = -2; dx <= 2; dx++) {
+            const [x, y] = [t.x + dx, t.y + dy];
+            if (r.isLand(x, y)) continue;
+            const k = `${x},${y}`;
+            const d = Math.max(Math.abs(dx), Math.abs(dy)) <= 1 ? 2 : 1;
+            if (d > (this.rivalShallow.get(k) ?? 0)) this.rivalShallow.set(k, d);
+          }
+  }
+
   private depth(x: number, y: number) {
-    return this.s.game.inBounds(x, y) ? this.shallow[y * SIZE + x] : 0;
+    const own = this.s.game.inBounds(x, y) ? this.shallow[y * SIZE + x] : 0;
+    return own || (this.rivalShallow.get(`${x},${y}`) ?? 0);
   }
 
   /** 2 right next to the island, 1 two tiles out, 0 in open water. */
@@ -70,6 +94,7 @@ export class Water {
   }
 
   draw(t: number, night: number) {
+    if (this.s.game.rivals.list.map((r) => r.stage).join() !== this.rivalStages) this.computeShallow();
     const shades = Array.from({ length: SHALLOW.length * SHADE_STEPS }, () => new Path2D());
     const glints = Array.from({ length: GLINT_STEPS }, () => new Path2D());
     for (let y = -SEA_MARGIN; y < SIZE + SEA_MARGIN; y++)
@@ -120,9 +145,20 @@ export class Water {
       const p = iso(tile.x, tile.y);
       if (inView(this.s, p.x, p.y, HH * 2, HH * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
     }
+    for (const r of game.rivals.list)
+      for (const tile of r.landTiles()) {
+        if (!isRivalCoast(r, tile.x, tile.y)) continue;
+        const p = iso(tile.x, tile.y);
+        if (inView(this.s, p.x, p.y, HH * 2, HH * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
+      }
     ctx.fillStyle = `rgba(255,255,255,${0.25 + Math.sin(t * 2) * 0.08})`;
     ctx.fill(path);
   }
+}
+
+/** Rival land with water on at least one side. */
+export function isRivalCoast(r: Rival, x: number, y: number) {
+  return DIRS4.some(([dx, dy]) => !r.isLand(x + dx, y + dy));
 }
 
 function addDiamond(path: Path2D, x: number, y: number, k: number) {

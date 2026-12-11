@@ -650,9 +650,9 @@ export const RIVAL = {
   /** Seconds a rival takes to grow one stage at Normal difficulty, while it is below its cap. */
   stageTime: 300,
   /** Radius of a rival's land at each stage, in tiles. */
-  radius: [2.3, 2.8, 3.3, 3.8, 4.3, 4.8, 5.3],
+  radius: [2, 2.5, 3, 3.5, 4, 4.5, 5],
   /** Buildings standing at the start of each stage; more go up as the rival grows toward the next. */
-  buildings: [2, 4, 7, 10, 13, 16, 19],
+  buildings: [2, 4, 7, 10, 14, 18, 22],
   /** Seconds of growth a rival gains when its raiders carry off all they came for, and loses when every raider falls. */
   lootGain: 120,
   defeatLoss: 240,

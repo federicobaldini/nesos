@@ -1,7 +1,9 @@
-// Land layer: the island's tiles and the roads on them, cached as one image a little larger than the screen while nothing changes.
+// Land layer: the island's tiles and the roads on them, and the rival islands' land, cached as one image a little larger than the screen while nothing changes.
 import { CENTER, SIZE } from '../game/island';
+import type { Rival } from '../game/rivals';
 import { HH, HW, diamond, diamondPath, poly, shade, type Ctx } from './art/primitives';
 import { ScreenCache } from './screenCache';
+import { isRivalCoast } from './water';
 import { LAND_H, clamp, easeOutBack, inView, iso, type Scene } from './view';
 
 const GRASS = ['#a5c46a', '#9bbb62'];
@@ -46,7 +48,8 @@ export class Terrain {
       return;
     }
     const { game, ghost } = this.s;
-    this.cache.draw(`${game.mapRevision}|${ghost}`, (c) => {
+    const rivals = game.rivals.list.map((r) => r.stage).join();
+    this.cache.draw(`${game.mapRevision}|${ghost}|${rivals}`, (c) => {
       this.ctx = c;
       this.drawLand(t);
     });
@@ -55,6 +58,7 @@ export class Terrain {
   /** Land tiles back to front (by diagonal), updating each tile's lift as it rises. */
   private drawLand(t: number) {
     const { game } = this.s;
+    for (const r of game.rivals.list) this.drawRival(r);
     for (let d = 0; d < SIZE * 2; d++)
       for (let x = 0; x < SIZE; x++) {
         const y = d - x;
@@ -99,6 +103,21 @@ export class Terrain {
       ctx.lineWidth = 1;
       diamondPath(ctx, p.x, p.y - lift, 1);
       ctx.stroke();
+    }
+  }
+
+  /** A rival island's land, back to front. */
+  private drawRival(r: Rival) {
+    const tiles = r.landTiles().sort((a, b) => a.x + a.y - (b.x + b.y));
+    for (const tile of tiles) {
+      const { x, y } = tile;
+      const p = iso(x, y);
+      if (!inView(this.s, p.x, p.y, TILE_REACH, TILE_REACH, HW)) continue;
+      const coast = isRivalCoast(r, x, y);
+      const side = coast ? '#dcbf8a' : '#c9a172';
+      if (!r.isLand(x, y + 1)) poly(this.ctx, [p.x - HW, p.y - LAND_H, p.x, p.y + HH - LAND_H, p.x, p.y + HH, p.x - HW, p.y], shade(side, 0.95));
+      if (!r.isLand(x + 1, y)) poly(this.ctx, [p.x, p.y + HH - LAND_H, p.x + HW, p.y - LAND_H, p.x + HW, p.y, p.x, p.y + HH], shade(side, 0.75));
+      diamond(this.ctx, p.x, p.y - LAND_H, 1.005, coast ? SAND[(x + y) & 1] : GRASS[tile.rnd > 0.5 ? 1 : 0]);
     }
   }
 

@@ -1,14 +1,12 @@
-// Sea raids on the map: raider ships sailing in and away, the bands ashore, the hoplites fighting them and buildings on fire.
+// Sea raids on the map: raider ships sailing over from a rival island and back, the bands ashore, the hoplites fighting them and buildings on fire.
 import { RAID } from '../game/defs';
 import type { RaidFront } from '../game/raids';
 import { fire, ship } from './art/props';
 import type { PeopleSprites } from './sprites';
 import { LAND_H, clamp, iso, type DrawItem, type Scene } from './view';
 
-/** How far out at sea, in tiles, raider ships appear and vanish. */
-const HORIZON = 6;
-/** Tiles over which a ship fades in from the horizon. */
-const FADE_TILES = 2;
+/** Share of the crossing over which a ship fades in as it puts out from its harbor, and out as it reaches home. */
+const FADE_SHARE = 0.08;
 /** Ships run aground just off the beach. */
 const MOORING = 0.95;
 /** Ships ride a little lower than the land's edge. */
@@ -41,24 +39,26 @@ export function raidItems(s: Scene, people: PeopleSprites, t: number): PlacedIte
   return items;
 }
 
-/** Tiles between the ship and its beach: sailing in from the horizon, or away to it. */
+/** Share of the crossing still between the ship and its beach: 1 at the rival's harbor, 0 run aground. */
 function shipDistance(s: Scene, f: RaidFront) {
-  if (f.phase === 'approaching') return HORIZON * (s.game.raids.landingIn / RAID.warning);
-  if (f.phase === 'sailing') return HORIZON * Math.min(1, f.sailed / RAID.sailTime);
+  if (f.phase === 'approaching') return s.game.raids.landingIn / RAID.warning;
+  if (f.phase === 'sailing') return Math.min(1, f.sailed / RAID.sailTime);
   return 0;
 }
 
 function shipItem(s: Scene, f: RaidFront, t: number): PlacedItem | null {
-  const out = shipDistance(s, f);
-  const alpha = clamp((HORIZON - out) / FADE_TILES, 0, 1);
+  const k = shipDistance(s, f);
+  const alpha = clamp((1 - k) / FADE_SHARE, 0, 1);
   if (alpha <= 0) return null;
-  const k = MOORING + out;
-  const bx = f.landX + f.dx * k;
-  const by = f.landY + f.dy * k;
+  const [hx, hy] = s.game.raids.rival.mooring;
+  const ax = f.landX + f.dx * MOORING;
+  const ay = f.landY + f.dy * MOORING;
+  const bx = ax + (hx - ax) * k;
+  const by = ay + (hy - ay) * k;
   const p = iso(bx, by);
-  const seaward = iso(f.dx, f.dy).x;
+  const homeward = iso(hx - ax, hy - ay).x;
   // the prow points right: turn it toward where the ship is heading
-  const flip = f.phase === 'sailing' ? seaward < 0 : seaward > 0;
+  const flip = f.phase === 'sailing' ? homeward < 0 : homeward > 0;
   return {
     d: bx + by,
     x: bx,

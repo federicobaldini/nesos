@@ -1,9 +1,11 @@
-// Object layer: everything standing on the island (nodes, buildings, boats, workers, walkers), drawn back to front.
+// Object layer: everything standing on the island (nodes, buildings, boats, workers, walkers) and on the rival islands, drawn back to front.
 import { BUILDINGS, type BuildingId } from '../game/defs';
+import type { Rival } from '../game/rivals';
 import type { Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
 import { artFps, artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
 import { drawNode } from './art/nodes';
+import { flag } from './art/primitives';
 import { boatItem } from './boats';
 import { raidItems } from './raiders';
 import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache } from './sprites';
@@ -27,6 +29,10 @@ const DRILL_RANKS: [number, number][] = [
 const FADED_NODE = 0.45;
 const FADED_BUILDING = 0.3;
 const GHOST_ALPHA = 0.6;
+/** Share of a rival island's free inland tiles that grow a pine. */
+const RIVAL_PINES = 0.25;
+/** The rival's flag flies beside its Agora: offset from the Agora's anchor and pole height, in pixels. */
+const RIVAL_FLAG = { x: 22, y: 4, h: 40 };
 /** How far sprites reach around their ground point, in world pixels, for skipping those off screen. */
 const SPRITE_REACH = { above: 150, below: 30, side: 100 };
 
@@ -70,6 +76,7 @@ export class ObjectLayer {
     if (ghost) items.push(ghost);
     for (const it of this.traffic.items(t)) if (this.visible(it.px, it.py)) items.push(it);
     for (const it of raidItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
+    for (const r of game.rivals.list) items.push(...this.rivalItems(r, t));
     items.sort((a, b) => a.d - b.d || a.x - b.x);
     for (const it of items) it.fn();
   }
@@ -116,8 +123,6 @@ export class ObjectLayer {
     const p = iso(b.x, b.y);
     const scale = this.popScale(b, t);
     const opts: BuildingArtOpts = { stage: game.stage, variant: b.id, working: b.status === 'ok' };
-    const motion = artMotion(b.type, opts.working);
-    const zoom = this.s.cam.zoom * this.s.dpr;
     return {
       d: b.x + b.y,
       x: b.x,
@@ -126,12 +131,52 @@ export class ObjectLayer {
         ctx.translate(p.x, gy);
         ctx.scale(1, scale);
         if (highlight.size && !highlight.has(b.type)) ctx.globalAlpha = FADED_BUILDING;
-        if (motion === 'still') this.sprites.draw(ctx, artKey(b.type, opts), 0, 0, zoom, (c) => drawBuilding(c, b.type, 0, 0, 0, opts));
-        else if (motion === 'shared') this.moving.draw(ctx, artKey(b.type, opts), 0, 0, t, artFps(b.type), zoom, (c, ft) => drawBuilding(c, b.type, 0, 0, ft, opts));
-        else drawBuilding(ctx, b.type, 0, 0, t, opts);
+        this.stamp(b.type, opts, t);
         ctx.restore();
       },
     };
+  }
+
+  /** Building art at the origin, from the sprite caches when it can be. */
+  private stamp(type: BuildingId, opts: BuildingArtOpts, t: number) {
+    const { ctx } = this.s;
+    const zoom = this.s.cam.zoom * this.s.dpr;
+    const motion = artMotion(type, opts.working);
+    if (motion === 'still') this.sprites.draw(ctx, artKey(type, opts), 0, 0, zoom, (c) => drawBuilding(c, type, 0, 0, 0, opts));
+    else if (motion === 'shared') this.moving.draw(ctx, artKey(type, opts), 0, 0, t, artFps(type), zoom, (c, ft) => drawBuilding(c, type, 0, 0, ft, opts));
+    else drawBuilding(ctx, type, 0, 0, t, opts);
+  }
+
+  /** A rival island's buildings, its flag and the pines on its free land. */
+  private rivalItems(r: Rival, t: number): DrawItem[] {
+    const { ctx } = this.s;
+    const items: DrawItem[] = [];
+    const taken = new Set<string>();
+    for (const b of r.buildings()) {
+      taken.add(`${b.x},${b.y}`);
+      const p = iso(b.x, b.y);
+      const gy = p.y - LAND_H;
+      if (!this.visible(p.x, gy)) continue;
+      const opts: BuildingArtOpts = { stage: r.stage, variant: b.variant, working: false, water: b.water && iso(b.water[0], b.water[1]) };
+      items.push({
+        d: b.x + b.y,
+        x: b.x,
+        fn: () => {
+          ctx.save();
+          ctx.translate(p.x, gy);
+          this.stamp(b.type, opts, t);
+          ctx.restore();
+          if (b.type === 'hall') flag(ctx, p.x + RIVAL_FLAG.x, gy + RIVAL_FLAG.y, RIVAL_FLAG.h, r.color, t);
+        },
+      });
+    }
+    for (const tile of r.landTiles()) {
+      if (tile.rnd >= RIVAL_PINES || tile.dist > r.radius - 1 || taken.has(`${tile.x},${tile.y}`)) continue;
+      const p = iso(tile.x, tile.y);
+      const gy = p.y - LAND_H;
+      if (this.visible(p.x, gy)) items.push({ d: tile.x + tile.y, x: tile.x, fn: () => drawNode(ctx, 'tree', p.x, gy, tile.rnd / RIVAL_PINES, 0, t) });
+    }
+    return items;
   }
 
   /** Vertical scale of a building popping up after being placed. */
