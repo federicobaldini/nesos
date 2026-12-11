@@ -1,0 +1,60 @@
+// Synthesized sound effects for gathering, building, coins, stage-ups and the interface.
+import { noiseHit, pluck, tone, type Rig } from './instruments';
+
+export type Sfx = 'chop' | 'stone' | 'rustle' | 'build' | 'road' | 'demolish' | 'coin' | 'stage' | 'click' | 'error';
+
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+/** A lyre note on the effects bus, without reverb. */
+const chime = (rig: Rig, t: number, midi: number, gain: number) => pluck(rig, rig.sfx, t, midi, 0.6, gain, 4000, 0);
+
+export function playSfx(rig: Rig, name: Sfx) {
+  const t = rig.ctx.currentTime + 0.005;
+  // a slight random pitch so repeated sounds don't feel mechanical
+  const p = rand(0.92, 1.08);
+  const bus = rig.sfx;
+  switch (name) {
+    case 'chop':
+      noiseHit(rig, bus, t, 0.09, 0.5, 'bandpass', 1300 * p, 1.2);
+      tone(rig, t, 'sine', 190 * p, 90, 0.12, 0.35);
+      break;
+    case 'stone':
+      tone(rig, t, 'triangle', 1900 * p, 1850 * p, 0.12, 0.12);
+      tone(rig, t + 0.01, 'triangle', 2750 * p, 2700 * p, 0.09, 0.08);
+      noiseHit(rig, bus, t, 0.03, 0.3, 'highpass', 3000);
+      break;
+    case 'rustle':
+      noiseHit(rig, bus, t, 0.16, 0.25, 'bandpass', 3200 * p, 0.8);
+      tone(rig, t + 0.04, 'sine', 880 * p, 1320 * p, 0.08, 0.08);
+      break;
+    case 'build':
+      tone(rig, t, 'sine', 120, 55, 0.22, 0.5);
+      noiseHit(rig, bus, t, 0.06, 0.4, 'bandpass', 700, 2);
+      noiseHit(rig, bus, t + 0.1, 0.06, 0.3, 'bandpass', 900, 2);
+      break;
+    case 'road':
+      noiseHit(rig, bus, t, 0.05, 0.25, 'bandpass', 1100 * p, 1.5);
+      tone(rig, t, 'sine', 300 * p, 200, 0.05, 0.12);
+      break;
+    case 'demolish':
+      noiseHit(rig, bus, t, 0.35, 0.45, 'lowpass', 1800, 0.7, 150);
+      tone(rig, t, 'sine', 90, 40, 0.3, 0.4);
+      break;
+    case 'coin':
+      tone(rig, t, 'square', 1318, 1318, 0.07, 0.05);
+      tone(rig, t + 0.07, 'triangle', 1760, 1760, 0.25, 0.12);
+      break;
+    case 'stage':
+      // a rising arpeggio and a bright closing chord
+      [57, 61, 64, 69, 73, 76].forEach((m, i) => chime(rig, t + i * 0.09, m, 0.2));
+      [81, 85, 88].forEach((m, i) => chime(rig, t + 0.6 + i * 0.03, m, 0.1));
+      break;
+    case 'click':
+      tone(rig, t, 'sine', 900, 700, 0.035, 0.08);
+      break;
+    case 'error':
+      tone(rig, t, 'square', 220, 220, 0.07, 0.04);
+      tone(rig, t + 0.08, 'square', 175, 175, 0.1, 0.04);
+      break;
+  }
+}
