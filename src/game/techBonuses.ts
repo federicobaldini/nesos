@@ -1,0 +1,63 @@
+// Technology bonuses: what the researched discoveries add up to, recomputed only when a new one is researched.
+import { HAUL_FREE_TILES, RESOURCES, TECHS, type BuildingId, type ResourceId, type TechEffect } from './defs';
+
+type Match = (e: TechEffect) => number | undefined;
+
+export class TechBonuses {
+  private effects: TechEffect[] = [];
+  /** How many technologies `effects` was gathered from: discoveries are never lost, so a new count means a new one. */
+  private counted = -1;
+
+  constructor(private techs: ReadonlySet<string>) {}
+
+  private all() {
+    if (this.counted !== this.techs.size) {
+      this.effects = TECHS.filter((t) => this.techs.has(t.id)).flatMap((t) => t.effects);
+      this.counted = this.techs.size;
+    }
+    return this.effects;
+  }
+  /** Product of the multipliers researched technologies give for one kind of effect. */
+  private mult(match: Match) {
+    let m = 1;
+    for (const e of this.all()) m *= match(e) ?? 1;
+    return m;
+  }
+  private sum(match: Match) {
+    let n = 0;
+    for (const e of this.all()) n += match(e) ?? 0;
+    return n;
+  }
+
+  prodMult(type: BuildingId) {
+    return this.mult((e) => (e.kind === 'allProduction' ? e.mult : e.kind === 'production' && e.building === type ? e.mult : undefined));
+  }
+  get sellMult() {
+    return this.mult((e) => (e.kind === 'sell' ? e.mult : undefined));
+  }
+  get clickPower() {
+    return this.mult((e) => (e.kind === 'click' ? e.mult : undefined));
+  }
+  get buildCostMult() {
+    return this.mult((e) => (e.kind === 'buildCost' ? e.mult : undefined));
+  }
+  get foodUseMult() {
+    return this.mult((e) => (e.kind === 'foodUse' ? e.mult : undefined));
+  }
+  get growthMult() {
+    return this.mult((e) => (e.kind === 'growth' ? e.mult : undefined));
+  }
+  /** Drachmae paid by harbors for one unit of a good. */
+  price(r: ResourceId) {
+    return RESOURCES[r].price * this.mult((e) => (e.kind === 'price' && e.res === r ? e.mult : undefined));
+  }
+  get haulFreeTiles() {
+    return HAUL_FREE_TILES + this.sum((e) => (e.kind === 'haulFree' ? e.add : undefined));
+  }
+  get housingBonus() {
+    return this.sum((e) => (e.kind === 'housing' ? e.add : undefined));
+  }
+  get transportTier() {
+    return this.all().reduce((t, e) => (e.kind === 'transport' ? Math.max(t, e.tier) : t), 0);
+  }
+}

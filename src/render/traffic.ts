@@ -123,7 +123,7 @@ export class Traffic {
       if (!this.tripDue(b, t) || this.carriers.length >= cap) continue;
       const trip = this.planTrip(game, b, working);
       if (!trip || trip.path.length < 2 || trip.path.length > MAX_TRIP) continue;
-      const how = carrierTier(game.transportTier, trip.path.length);
+      const how = carrierTier(game.bonuses.transportTier, trip.path.length);
       const pace = TIER_PACE[how] * (0.9 + Math.random() * 0.2);
       this.carriers.push({ ...trip, start: t, pace, tier: how, variant: randomVariant() });
     }
@@ -152,7 +152,7 @@ export class Traffic {
     const here = b.y * SIZE + b.x;
     if (def.sells) {
       // the harbor fetches its most valuable good for sale from a depot
-      const res = RESOURCE_IDS.filter((r) => game.sell[r] && game.res[r] >= 1).sort((a, c) => game.price(c) - game.price(a))[0];
+      const res = RESOURCE_IDS.filter((r) => game.sell[r] && game.res[r] >= 1).sort((a, c) => game.bonuses.price(c) - game.bonuses.price(a))[0];
       const road = game.haulPath(b);
       return res && road.length ? { res, path: [here, ...road].reverse() } : null;
     }

@@ -37,13 +37,13 @@ export function simulate(game: Game, dt: number) {
 
 /** Feed the population; it grows only while everyone has eaten. */
 function feed(game: Game, dt: number, flow: Flow) {
-  const need = game.pop * FOOD_PER_POP * game.techMult((e) => (e.kind === 'foodUse' ? e.mult : undefined)) * dt;
+  const need = game.pop * FOOD_PER_POP * game.bonuses.foodUseMult * dt;
   const eaten = Math.min(need, game.res.food);
   game.res.food -= eaten;
   flow.food -= eaten / dt;
   game.fed = need > 0 ? eaten / need : 1;
   const cap = game.popCap();
-  const growth = POP_GROWTH * game.techMult((e) => (e.kind === 'growth' ? e.mult : undefined));
+  const growth = POP_GROWTH * game.bonuses.growthMult;
   if (game.fed > 0.99) game.pop = Math.min(cap, game.pop + growth * dt);
   if (game.pop > cap) game.pop = cap;
 }
@@ -87,7 +87,7 @@ function runBuilding(game: Game, b: Building, morale: number, beacon: boolean, d
   let mult = morale * crewMult(def, b.assigned);
   if (def.workers > 0 && !def.depot) mult *= 1 - game.haulLoss(b);
   if (def.needsAdjacent) mult *= Math.min(MAX_ADJACENT_NODES, game.adjacentNodes(b.x, b.y, def.needsAdjacent));
-  if (def.produces) mult *= game.prodMult(b.type);
+  if (def.produces) mult *= game.bonuses.prodMult(b.type);
   if (def.sells && beacon) mult *= BEACON_SELL_MULT;
   const ratio = def.consumes ? consume(game, def.consumes, mult, dt, flow) : 1;
   for (const [r, rate] of costEntries(def.produces ?? {})) {
@@ -97,7 +97,7 @@ function runBuilding(game: Game, b: Building, morale: number, beacon: boolean, d
   }
   b.eff = mult * ratio;
   b.status = def.needsAdjacent && mult === 0 ? 'noNodes' : def.consumes && ratio < STARVED ? 'noInput' : 'ok';
-  return def.sells ? def.sells * mult * game.sellMult : 0;
+  return def.sells ? def.sells * mult * game.bonuses.sellMult : 0;
 }
 
 /** Take a workshop's inputs; returns the share of them that was available (0-1). */
@@ -118,14 +118,14 @@ function consume(game: Game, inputs: Partial<Flow>, mult: number, dt: number, fl
 
 /** Harbors ship the most valuable selected goods first, up to their capacity. */
 function sell(game: Game, budget: number, dt: number, flow: Flow) {
-  const order = RESOURCE_IDS.filter((r) => game.sell[r] && RESOURCES[r].price > 0).sort((a, b) => game.price(b) - game.price(a));
+  const order = RESOURCE_IDS.filter((r) => game.sell[r] && RESOURCES[r].price > 0).sort((a, b) => game.bonuses.price(b) - game.bonuses.price(a));
   for (const r of order) {
     if (budget <= 0) break;
     const amt = Math.min(budget, game.res[r]);
     if (amt <= 0) continue;
     game.res[r] -= amt;
     budget -= amt;
-    const gold = amt * game.price(r);
+    const gold = amt * game.bonuses.price(r);
     game.res.gold += gold;
     flow[r] -= amt / dt;
     flow.gold += gold / dt;

@@ -6,11 +6,9 @@ import {
   COST_GROWTH,
   DEMOLISH_COST,
   HALL_POP,
-  HAUL_FREE_TILES,
   HAUL_MAX_LOSS,
   NODES,
   RESOURCE_IDS,
-  RESOURCES,
   ROAD_COST,
   STAGES,
   TECHS,
@@ -19,12 +17,12 @@ import {
   type Cost,
   type NodeType,
   type ResourceId,
-  type TechEffect,
 } from './defs';
 import { CENTER, generateIsland, type Tile } from './island';
 import { IslandMap } from './islandMap';
 import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
+import { TechBonuses } from './techBonuses';
 import { costEntries, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
 
 /** Resources a new island starts with. */
@@ -40,6 +38,7 @@ export class Game {
   pop = START_POP;
   /** Researched technology ids. */
   techs = new Set<string>();
+  readonly bonuses = new TechBonuses(this.techs);
   buildings: Building[] = [];
   /** Smoothed net change per second, for the HUD. */
   rates = zeroRes();
@@ -181,14 +180,14 @@ export class Game {
   /** Share of output lost on the way to the depot. */
   haulLoss(b: Building) {
     if (b.haul < 0) return 0;
-    const extra = Math.max(0, b.haul - this.haulFreeTiles);
-    return Math.min(HAUL_MAX_LOSS, extra * TRANSPORT_TIERS[this.transportTier].lossPerTile);
+    const extra = Math.max(0, b.haul - this.bonuses.haulFreeTiles);
+    return Math.min(HAUL_MAX_LOSS, extra * TRANSPORT_TIERS[this.bonuses.transportTier].lossPerTile);
   }
 
   // ---------- costs ----------
   costOf(type: BuildingId, countOffset = 0): Cost {
     const n = Math.max(0, this.count(type) + countOffset);
-    const k = COST_GROWTH ** n * this.techMult((e) => (e.kind === 'buildCost' ? e.mult : undefined));
+    const k = COST_GROWTH ** n * this.bonuses.buildCostMult;
     const out: Cost = {};
     for (const [r, v] of costEntries(BUILDINGS[type].cost)) out[r] = Math.ceil(v * k);
     return out;
@@ -290,12 +289,12 @@ export class Game {
       this.res[NODES[t.node].gives] += CLEAR_NODE_YIELD;
       t.node = null;
       this.cleared.add(tileIndex(x, y));
-      return 'node';
+        return 'node';
     }
     if (this.isRoad(x, y)) {
       if (!this.payDemolish(DEMOLISH_COST.road)) return null;
       this.network.remove(tileIndex(x, y));
-      return 'road';
+        return 'road';
     }
     const b = this.buildingAt(x, y);
     if (b && b.type !== 'hall') return this.demolish(b) ? 'building' : null;
@@ -307,7 +306,7 @@ export class Game {
     const t = this.tileAt(x, y);
     if (!t?.node || !this.isActive(x, y)) return null;
     const res = NODES[t.node].gives;
-    const amount = this.clickPower;
+    const amount = this.bonuses.clickPower;
     this.res[res] += amount;
     return { res, amount };
   }
@@ -329,42 +328,9 @@ export class Game {
     return true;
   }
 
-  private techEffects(): TechEffect[] {
-    return TECHS.filter((t) => this.techs.has(t.id)).flatMap((t) => t.effects);
-  }
-  /** Product of the multipliers researched technologies give for one kind of effect. */
-  techMult(match: (e: TechEffect) => number | undefined) {
-    return this.techEffects().reduce((m, e) => m * (match(e) ?? 1), 1);
-  }
-  private techSum(match: (e: TechEffect) => number | undefined) {
-    return this.techEffects().reduce((n, e) => n + (match(e) ?? 0), 0);
-  }
-  prodMult(type: BuildingId) {
-    return this.techMult((e) => (e.kind === 'allProduction' ? e.mult : e.kind === 'production' && e.building === type ? e.mult : undefined));
-  }
-  get sellMult() {
-    return this.techMult((e) => (e.kind === 'sell' ? e.mult : undefined));
-  }
-  get clickPower() {
-    return this.techMult((e) => (e.kind === 'click' ? e.mult : undefined));
-  }
-  /** Drachmae paid by harbors for one unit of a good. */
-  price(r: ResourceId) {
-    return RESOURCES[r].price * this.techMult((e) => (e.kind === 'price' && e.res === r ? e.mult : undefined));
-  }
-  get haulFreeTiles() {
-    return HAUL_FREE_TILES + this.techSum((e) => (e.kind === 'haulFree' ? e.add : undefined));
-  }
-  get housingBonus() {
-    return this.techSum((e) => (e.kind === 'housing' ? e.add : undefined));
-  }
-  get transportTier() {
-    return this.techEffects().reduce((t, e) => (e.kind === 'transport' ? Math.max(t, e.tier) : t), 0);
-  }
-
   popCap() {
     let cap = HALL_POP[this.stage];
-    for (const b of this.buildings) if (b.status !== 'noRoad' && BUILDINGS[b.type].popCap) cap += BUILDINGS[b.type].popCap! + this.housingBonus;
+    for (const b of this.buildings) if (b.status !== 'noRoad' && BUILDINGS[b.type].popCap) cap += BUILDINGS[b.type].popCap! + this.bonuses.housingBonus;
     return cap;
   }
 
@@ -397,7 +363,7 @@ export class Game {
       return def.placement === 'coast' && (!this.isCoast(b.x, b.y) || (def.openSea && !this.touchesSea(b.x, b.y)));
     });
     for (const b of stranded) {
-      this.buildings = this.buildings.filter((o) => o !== b);
+        this.buildings = this.buildings.filter((o) => o !== b);
       this.refund(this.costOf(b.type));
     }
     if (stranded.length) this.toast(`${stranded.length} coastal building(s) ended up inland and were refunded. Rebuild them on the new coast!`);

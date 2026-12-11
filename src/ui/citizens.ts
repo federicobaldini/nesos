@@ -103,7 +103,7 @@ export class CitizensPanel {
     const staff = r.cap
       ? `${icon('worker')} ${r.staff}/${r.cap}`
       : r.def.popCap
-        ? `${icon('people')} ${(r.def.popCap + this.game.housingBonus) * r.n}`
+        ? `${icon('people')} ${(r.def.popCap + this.game.bonuses.housingBonus) * r.n}`
         : '';
     return `<div class="cit-row ${on}">
         <span class="g-ic">${icon(r.id)}</span>

@@ -88,7 +88,7 @@ export class InfoPanel {
     this.root.querySelector('[data-action="highlight"]')?.classList.toggle('on', !!this.rendered && this.sel.highlight.has(this.rendered.type));
     this.root.querySelectorAll<HTMLElement>('.sale').forEach((b) => b.classList.toggle('on', g.sell[b.dataset.r as ResourceId]));
     this.root.querySelectorAll<HTMLElement>('.sale .price').forEach((p) => {
-      const v = String(+g.price(p.dataset.r as ResourceId).toFixed(1));
+      const v = String(+g.bonuses.price(p.dataset.r as ResourceId).toFixed(1));
       if (p.dataset.v === v) return;
       p.dataset.v = v;
       p.innerHTML = `${v} ${icon('gold')}`;
@@ -146,7 +146,7 @@ export class InfoPanel {
       s += `<br><small>${NODES[def.needsAdjacent].name}s nearby: ${g.adjacentNodes(b.x, b.y, def.needsAdjacent)} / ${MAX_ADJACENT_NODES}</small>`;
     if (def.workers && !def.depot && b.haul >= 0 && !b.paused) {
       const loss = Math.round(g.haulLoss(b) * 100);
-      const way = TRANSPORT_TIERS[g.transportTier].name.toLowerCase();
+      const way = TRANSPORT_TIERS[g.bonuses.transportTier].name.toLowerCase();
       s += `<br><small>${icon('cart')} ${b.haul} road tiles to a depot by ${way}${loss ? `: <b class="neg">-${loss}%</b>. A storehouse nearby helps.` : ''}</small>`;
     }
     return s;
