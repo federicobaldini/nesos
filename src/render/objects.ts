@@ -11,7 +11,8 @@ import { hash2 } from '../game/island';
 import { boatItem } from './boats';
 import { BoonEffects } from './boonEffects';
 import { expeditionItems } from './expedition';
-import { raidItems } from './raiders';
+import { Casualties } from './battlefield';
+import { RaidLayer } from './raiders';
 import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache } from './sprites';
 import { Traffic } from './traffic';
 import { LAND_H, clamp, easeOutBack, inView, iso, type DrawItem, type Scene } from './view';
@@ -59,9 +60,12 @@ export class ObjectLayer {
   private sprites = new SpriteCache(BUILDING_BOX);
   private moving = new MovingSprites();
   private people = new PeopleSprites();
+  private casualties = new Casualties();
+  private raids: RaidLayer;
 
   constructor(private s: Scene) {
     this.traffic = new Traffic(s, this.people);
+    this.raids = new RaidLayer(s, this.people, this.casualties);
     this.boonEffects = new BoonEffects(s);
   }
 
@@ -90,8 +94,9 @@ export class ObjectLayer {
     const ghost = this.ghostItem(t);
     if (ghost) items.push(ghost);
     for (const it of this.traffic.items(t)) if (this.visible(it.px, it.py)) items.push(it);
-    for (const it of raidItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
-    for (const it of expeditionItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
+    for (const it of this.raids.items(t)) if (this.visible(it.px, it.py)) items.push(it);
+    for (const it of expeditionItems(this.s, this.people, this.casualties, t)) if (this.visible(it.px, it.py)) items.push(it);
+    for (const it of this.casualties.items(this.s, this.people)) if (this.visible(it.px, it.py)) items.push(it);
     items.push(...this.boonEffects.items(t));
     for (const r of game.rivals.free) items.push(...this.rivalItems(r, t), ...this.wallItems(r));
     items.sort((a, b) => a.d - b.d || a.x - b.x);
@@ -254,7 +259,7 @@ export class ObjectLayer {
     return DRILL_RANKS.slice(0, expeditions.homeAt(b)).map(([dx, dy]) => ({
       d: b.x + b.y + 0.4,
       x: b.x,
-      fn: () => this.people.drawHoplite(this.s.ctx, x + dx, gy + dy, t, this.s.cam.zoom * this.s.dpr),
+      fn: () => this.people.drawSoldier(this.s.ctx, 'hoplite', 'fight', x + dx, gy + dy, t, this.s.cam.zoom * this.s.dpr),
     }));
   }
 

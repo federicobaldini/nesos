@@ -1,5 +1,5 @@
 // Sprite caches: art is painted once into small canvases and stamped wherever it appears, instead of redrawn shape by shape.
-import { drawHoplite, drawPerson, drawRaider, hoplitePose, personPose, raiderPose } from './art/people';
+import { drawFallen, drawHoplite, drawPerson, drawRaider, personPose, soldierPose, type SoldierAction } from './art/people';
 import type { Ctx } from './art/primitives';
 
 /** Sprites are painted at zoom steps of a quarter octave, so zooming with the wheel keeps reusing them. */
@@ -21,6 +21,12 @@ const PERSON_BOX: PaintBox = { left: 8, right: 8, up: 18, down: 4 };
 const HOPLITE_BOX: PaintBox = { left: 8, right: 12, up: 20, down: 4 };
 /** The raider swings his sword out on the left. */
 const RAIDER_BOX: PaintBox = { left: 10, right: 8, up: 18, down: 4 };
+const FALLEN_BOX: PaintBox = { left: 8, right: 8, up: 6, down: 5 };
+
+export type SoldierKind = 'hoplite' | 'raider';
+/** The way each kind of soldier faces as painted: 1 right, -1 left. */
+const PAINTED_FACING: Record<SoldierKind, 1 | -1> = { hoplite: 1, raider: -1 };
+const SOLDIER_ART = { hoplite: drawHoplite, raider: drawRaider };
 
 interface Sprite {
   canvas: HTMLCanvasElement | null;
@@ -84,14 +90,26 @@ export class PeopleSprites {
   private hoplites = new SpriteCache(HOPLITE_BOX);
   private raiders = new SpriteCache(RAIDER_BOX);
 
-  drawRaider(ctx: Ctx, x: number, y: number, t: number, scale: number) {
-    const pose = raiderPose(t);
-    this.raiders.draw(ctx, pose.key, x, y, scale, (c) => drawRaider(c, 0, 0, pose.t));
+  private fallen = new SpriteCache(FALLEN_BOX);
+
+  /** A soldier at (x, y) facing right (1) or left (-1): mirrored when he was painted the other way. */
+  drawSoldier(ctx: Ctx, kind: SoldierKind, action: SoldierAction, x: number, y: number, t: number, scale: number, facing: 1 | -1 = PAINTED_FACING[kind]) {
+    const pose = soldierPose(kind, action, t);
+    const cache = kind === 'hoplite' ? this.hoplites : this.raiders;
+    const paint = (c: Ctx) => SOLDIER_ART[kind](c, 0, 0, pose.t, action);
+    if (facing === PAINTED_FACING[kind]) {
+      cache.draw(ctx, pose.key, x, y, scale, paint);
+      return;
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(-1, 1);
+    cache.draw(ctx, pose.key, 0, 0, scale, paint);
+    ctx.restore();
   }
 
-  drawHoplite(ctx: Ctx, x: number, y: number, t: number, scale: number) {
-    const pose = hoplitePose(t);
-    this.hoplites.draw(ctx, pose.key, x, y, scale, (c) => drawHoplite(c, 0, 0, pose.t));
+  drawFallen(ctx: Ctx, kind: SoldierKind, x: number, y: number, scale: number) {
+    this.fallen.draw(ctx, kind, x, y, scale, (c) => drawFallen(c, 0, 0, kind));
   }
 
   draw(ctx: Ctx, x: number, y: number, t: number, variant: number, mode: Parameters<typeof personPose>[2], scale: number) {

@@ -1,12 +1,15 @@
-// Raids on the map: raider ships sailing over from a rival island and back, the bands ashore, the hoplites marching out to fight them and buildings on fire.
+// Raids on the map: raider ships sailing over from a rival island and back, the bands ashore in ranks,
+// the hoplites marching out to fight or chase them, the fallen and buildings on fire.
 import { RAID } from '../game/defs';
 import type { Point } from '../game/island';
 import type { RaidFront } from '../game/raids';
 import type { Walker } from '../game/walkers';
 import { alongPath } from '../game/seaRoutes';
 import { fire, ship } from './art/props';
+import { clashItem, type Casualties } from './battlefield';
+import { CLASH_GAP, MARCH_FRONT, clashSquads, screenFacing, squadsItem, type PlacedItem, type Squad } from './formations';
 import type { PeopleSprites } from './sprites';
-import { LAND_H, clamp, iso, type DrawItem, type Scene } from './view';
+import { LAND_H, clamp, iso, type Scene } from './view';
 
 /** Share of the crossing over which a ship fades in as it puts out from its harbor, and out as it reaches home. */
 const FADE_SHARE = 0.08;
@@ -14,34 +17,125 @@ const FADE_SHARE = 0.08;
 const MOORING = 0.95;
 /** Ships ride a little lower than the land's edge. */
 const SHIP_DROP = 10;
-/** Where the figures of a band stand around its spot, in pixels: front first. */
-const RANKS: [number, number][] = [
-  [5, 0],
-  [10, 3.5],
-  [9, -3.5],
-  [15, 0.5],
-  [14, 6],
-];
-/** Gap between the two lines when they fight, in pixels. */
-const FRONT_GAP = 2;
 /** Flames rise from partway up the building, not from its foot. */
 const FIRE_RISE = 8;
+/** Hoplites this far from their band, in tiles, show which side they came from: closer, the side is kept. */
+const SIDE_FROM = 0.15;
+/** A band on the run is drawn ahead of the hoplites cutting it down: its rearmost file just past the clash. */
+const FLEEING_FRONT = CLASH_GAP + 2 * MARCH_FRONT;
+const KEY = 'raid';
 
-type PlacedItem = DrawItem & { px: number; py: number };
+/** Which way each band and the hoplites against it last faced, so they keep facing it while standing still. */
+interface Facing {
+  band: 1 | -1;
+  squad: 1 | -1;
+}
 
-/** Draw items for every raid band, its ship, the hoplites facing it and the fire it set. */
-export function raidItems(s: Scene, people: PeopleSprites, t: number): PlacedItem[] {
-  const items: PlacedItem[] = [];
-  const overland = s.game.raids.byLand;
-  for (const f of s.game.raids.fronts) {
-    const boat = overland ? marchItem(s, people, f, t) : shipItem(s, f, t);
+export class RaidLayer {
+  private facing: Facing[] = [];
+
+  constructor(
+    private s: Scene,
+    private people: PeopleSprites,
+    private casualties: Casualties,
+  ) {}
+
+  items(t: number): PlacedItem[] {
+    const raids = this.s.game.raids;
+    if (!raids.fronts.length) {
+      this.facing = [];
+      this.casualties.forget(KEY);
+      return [];
+    }
+    const items: PlacedItem[] = [];
+    raids.fronts.forEach((f, i) => this.frontItems(f, i, t, items));
+    this.noteFallenHoplites();
+    return items;
+  }
+
+  private frontItems(f: RaidFront, i: number, t: number, items: PlacedItem[]) {
+    const s = this.s;
+    const boat = s.game.raids.byLand ? this.marchItem(f, t) : shipItem(s, f, t);
     if (boat) items.push(boat);
-    if (f.phase === 'ashore' || f.phase === 'retreating') items.push(bandItem(s, people, f, t, ...ahead(s, f)));
-    if (f.phase === 'ashore' && f.defenders > 0) items.push(squadItem(s, people, f, t));
+    if (f.phase !== 'approaching') this.casualties.note(`${KEY}${i}`, Math.ceil(f.raiders), 'raider', f.x, f.y, s.now);
+    if (f.phase === 'ashore' || f.phase === 'retreating') items.push(...this.bandItems(f, i, t));
     const flames = fireItem(s, f, t);
     if (flames) items.push(flames);
   }
-  return items;
+
+  /** Hoplites who fell this frame lie where their squad is fighting. */
+  private noteFallenHoplites() {
+    const raids = this.s.game.raids;
+    const at = raids.fronts.find((f) => f.engaged)?.squad;
+    this.casualties.note(`${KEY}-hoplites`, raids.hoplites, 'hoplite', at?.x ?? 0, at?.y ?? 0, this.s.now);
+  }
+
+  /** The band, and the hoplites sent against it: apart on the march, or locked together in a fight or a chase. */
+  private bandItems(f: RaidFront, i: number, t: number): PlacedItem[] {
+    const face = this.updateFacing(f, i);
+    const [x, y] = ahead(this.s, f);
+    const raiders = Math.ceil(f.raiders);
+    const bandAction = f.vx || f.vy ? 'march' : 'fight';
+    if (!f.engaged) {
+      const band: Squad = { kind: 'raider', count: raiders, action: bandAction, facing: face.band, front: MARCH_FRONT };
+      const items = [squadsItem(this.s, this.people, x, y, [band], t)];
+      if (f.defenders > 0 && f.phase === 'ashore') items.push(this.squadItem(f, face.squad, t));
+      return items;
+    }
+    const squads = clashSquads(f.defenders, raiders, face.squad);
+    if (f.phase === 'retreating') Object.assign(squads[1], { action: 'march', facing: face.squad, front: FLEEING_FRONT });
+    return [this.clashItem(f, x, y, squads, face.squad, t)];
+  }
+
+  private updateFacing(f: RaidFront, i: number): Facing {
+    const face = (this.facing[i] ??= { band: -1, squad: 1 });
+    if (f.engaged) {
+      const apart = Math.hypot(f.x - f.squad.x, f.y - f.squad.y) > SIDE_FROM;
+      if (apart) face.squad = screenFacing(f.x - f.squad.x, f.y - f.squad.y) ?? face.squad;
+      face.band = f.phase === 'retreating' ? face.squad : face.squad === 1 ? -1 : 1;
+      return face;
+    }
+    face.band = screenFacing(f.vx, f.vy) ?? face.band;
+    face.squad = screenFacing(f.squad.vx, f.squad.vy) ?? face.squad;
+    return face;
+  }
+
+  /** Hoplites marching out from the barracks against a band. */
+  private squadItem(f: RaidFront, facing: 1 | -1, t: number) {
+    const [x, y] = ahead(this.s, f.squad);
+    const squad: Squad = { kind: 'hoplite', count: f.defenders, action: 'march', facing, front: MARCH_FRONT };
+    return squadsItem(this.s, this.people, x, y, [squad], t);
+  }
+
+  /** Both sides at the band's spot, weighed by their strength. */
+  private clashItem(f: RaidFront, x: number, y: number, squads: Squad[], side: 1 | -1, t: number): PlacedItem {
+    const ours = f.defenders * this.s.game.raids.strength;
+    const share = ours / (ours + f.raiders * RAID.raiderStrength || 1);
+    return clashItem(this.s, squadsItem(this.s, this.people, x, y, squads, t), share, side, t);
+  }
+
+  /** An army coming overland: marching from the rival's agora to the border, or home again. */
+  private marchItem(f: RaidFront, t: number): PlacedItem | null {
+    const s = this.s;
+    const k = shipDistance(s, f);
+    if (f.phase !== 'approaching' && f.phase !== 'sailing') return null;
+    const alpha = clamp((1 - k) / FADE_SHARE, 0, 1);
+    if (alpha <= 0 || !Math.ceil(f.raiders)) return null;
+    const home = s.game.raids.rival;
+    const x = f.landX + (home.x - f.landX) * k;
+    const y = f.landY + (home.y - f.landY) * k;
+    const inbound = f.phase === 'approaching';
+    const facing = screenFacing(inbound ? f.landX - home.x : home.x - f.landX, inbound ? f.landY - home.y : home.y - f.landY) ?? -1;
+    const band = squadsItem(s, this.people, x, y, [{ kind: 'raider', count: Math.ceil(f.raiders), action: 'march', facing, front: MARCH_FRONT }], t);
+    return {
+      ...band,
+      fn: () => {
+        s.ctx.globalAlpha = alpha;
+        band.fn();
+        s.ctx.globalAlpha = 1;
+      },
+    };
+  }
 }
 
 /** Where a walker will be once the simulation catches up with the frame. */
@@ -83,62 +177,6 @@ function shipItem(s: Scene, f: RaidFront, t: number): PlacedItem | null {
       ctx.restore();
     },
   };
-}
-
-/** An army coming overland: marching from the rival's agora to the border, or home again. */
-function marchItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number): PlacedItem | null {
-  const k = shipDistance(s, f);
-  if (f.phase !== 'approaching' && f.phase !== 'sailing') return null;
-  const alpha = clamp((1 - k) / FADE_SHARE, 0, 1);
-  if (alpha <= 0) return null;
-  const home = s.game.raids.rival;
-  const x = f.landX + (home.x - f.landX) * k;
-  const y = f.landY + (home.y - f.landY) * k;
-  const band = bandItem(s, people, f, t, x, y);
-  return {
-    ...band,
-    fn: () => {
-      s.ctx.globalAlpha = alpha;
-      band.fn();
-      s.ctx.globalAlpha = 1;
-    },
-  };
-}
-
-/** Figures from the front ranks back, the back ones first so those in front overlap them. */
-const DRAW_ORDER = RANKS.map((r, i) => i).sort((a, b) => RANKS[a][1] - RANKS[b][1]);
-
-/** How far apart the two sides stand from a band's spot: a narrow gap while they fight, centred on it otherwise. */
-const sideGap = (f: RaidFront) => (f.engaged ? FRONT_GAP : -RANKS[0][0]);
-
-type DrawFigure = (x: number, y: number, zoom: number) => void;
-
-/** Up to five figures in ranks at tile (x, y), on the right of the spot (side 1) or mirrored on its left (side -1). */
-function ranksItem(s: Scene, x: number, y: number, count: number, side: 1 | -1, gap: number, draw: DrawFigure): PlacedItem {
-  const p = iso(x, y);
-  const gy = p.y - LAND_H;
-  const shown = Math.min(RANKS.length, count);
-  return {
-    d: x + y + 0.45,
-    x,
-    px: p.x,
-    py: gy,
-    fn: () => {
-      const zoom = s.cam.zoom * s.dpr;
-      for (const i of DRAW_ORDER) if (i < shown) draw(p.x + side * (RANKS[i][0] + gap), gy + RANKS[i][1], zoom);
-    },
-  };
-}
-
-/** The raiders at tile (x, y), facing the hoplites on their left once they fight. */
-function bandItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number, x: number, y: number) {
-  return ranksItem(s, x, y, Math.ceil(f.raiders), 1, sideGap(f), (px, py, z) => people.drawRaider(s.ctx, px, py, t, z));
-}
-
-/** The hoplites sent against a band: marching out from the barracks, then lined up on its left. */
-function squadItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number) {
-  const [x, y] = ahead(s, f.squad);
-  return ranksItem(s, x, y, f.defenders, -1, sideGap(f), (px, py, z) => people.drawHoplite(s.ctx, px, py, t, z));
 }
 
 /** Flames on the building a band is setting alight, growing until it burns down. */

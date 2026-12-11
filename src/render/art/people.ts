@@ -68,35 +68,55 @@ export function drawPerson(ctx: Ctx, x: number, y: number, t: number, variant: n
 
 const HOPLITE_TUNIC = '#9e2f2a';
 const BRONZE = '#c98b3c';
-/** Spear thrusts per second while drilling, in radians. */
+/** Spear thrusts per second while drilling or fighting, in radians. */
 const DRILL_PACE = 3;
+/** Strides per second of soldiers on the march, in radians: a quick, even step. */
+const MARCH_PACE = 11;
 
-/** Hoplites all thrust in step, so one pose per moment serves every one of them. */
-export function hoplitePose(t: number) {
-  const pose = snapPose(t, DRILL_PACE, 0);
-  return { key: `hoplite|${pose.index}`, t: pose.t };
+/** What a soldier is doing: striking at the enemy (or drilling), or on the march. */
+export type SoldierAction = 'fight' | 'march';
+const SOLDIER_PACE: Record<SoldierAction, number> = { fight: DRILL_PACE, march: MARCH_PACE };
+
+/** Soldiers share their poses: one per moment of each action serves every one of them. */
+export function soldierPose(kind: 'hoplite' | 'raider', action: SoldierAction, t: number) {
+  const pace = kind === 'raider' && action === 'fight' ? SWING_PACE : SOLDIER_PACE[action];
+  const pose = snapPose(t, pace, 0);
+  return { key: `${kind}|${action}|${pose.index}`, t: pose.t };
 }
 
-/** A drilling hoplite with crested helmet, round bronze shield and spear. (x, y) is where the feet touch the ground. */
-export function drawHoplite(ctx: Ctx, x: number, y: number, t: number) {
-  const thrust = Math.max(0, Math.sin(t * DRILL_PACE)) * 3;
+/** Legs apart in stride (or planted while fighting) and the body bobbing with each step; returns how high the hips stand. */
+function legs(ctx: Ctx, x: number, y: number, t: number, action: SoldierAction, color: string) {
+  const step = action === 'march' ? Math.sin(t * MARCH_PACE) * 1.7 : 0;
+  const bob = action === 'march' ? Math.abs(Math.cos(t * MARCH_PACE)) * 0.8 : 0;
   ctx.fillStyle = 'rgba(60,50,20,0.22)';
   ctx.beginPath();
   ctx.ellipse(x, y, 3.2, 1.3, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#6b4f3a';
+  ctx.strokeStyle = color;
   ctx.lineWidth = 1.1;
   ctx.beginPath();
-  ctx.moveTo(x - 0.8, y - 3);
-  ctx.lineTo(x - 1.2, y);
-  ctx.moveTo(x + 0.8, y - 3);
-  ctx.lineTo(x + 1.2, y);
+  ctx.moveTo(x - 0.8, y - 3 - bob);
+  ctx.lineTo(x - 1.2 + step, y);
+  ctx.moveTo(x + 0.8, y - 3 - bob);
+  ctx.lineTo(x + 1.2 - step, y);
   ctx.stroke();
+  return y - bob;
+}
+
+/** A hoplite facing right, with crested helmet, round bronze shield and spear: thrusting it, or shouldered on the march. (x, y) is where the feet touch the ground. */
+export function drawHoplite(ctx: Ctx, x: number, y0: number, t: number, action: SoldierAction) {
+  const y = legs(ctx, x, y0, t, action, '#6b4f3a');
+  const thrust = action === 'fight' ? Math.max(0, Math.sin(t * DRILL_PACE)) * 3 : 0;
   poly(ctx, [x - 2.6, y - 3, x + 2.6, y - 3, x + 1.7, y - 8.5, x - 1.7, y - 8.5], HOPLITE_TUNIC);
   ctx.strokeStyle = PAL.woodDark;
   ctx.beginPath();
-  ctx.moveTo(x + 2.5 + thrust * 0.5, y - 1 - thrust * 0.3);
-  ctx.lineTo(x + 6.5 + thrust, y - 17 - thrust * 0.3);
+  if (action === 'march') {
+    ctx.moveTo(x + 2.2, y + 1);
+    ctx.lineTo(x + 3.4, y - 18);
+  } else {
+    ctx.moveTo(x + 2.5 + thrust * 0.5, y - 1 - thrust * 0.3);
+    ctx.lineTo(x + 6.5 + thrust, y - 17 - thrust * 0.3);
+  }
   ctx.stroke();
   circle(ctx, x, y - 10.3, 1.9, BRONZE);
   poly(ctx, [x - 2, y - 12, x - 0.5, y - 13.8, x + 2.2, y - 12.6, x + 1, y - 11.6], HOPLITE_TUNIC);
@@ -110,27 +130,10 @@ const WICKER = '#9a7a46';
 /** Sword swings per second, in radians. */
 const SWING_PACE = 7;
 
-/** Raiders all swing in step, like the hoplites. */
-export function raiderPose(t: number) {
-  const pose = snapPose(t, SWING_PACE, 0);
-  return { key: `raider|${pose.index}`, t: pose.t };
-}
-
-/** A sea raider facing left: feathered crown, wicker shield, sword swinging. (x, y) is where the feet touch the ground. */
-export function drawRaider(ctx: Ctx, x: number, y: number, t: number) {
-  const swing = Math.sin(t * SWING_PACE);
-  ctx.fillStyle = 'rgba(60,50,20,0.22)';
-  ctx.beginPath();
-  ctx.ellipse(x, y, 3.2, 1.3, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = shade(RAIDER_SKIN, 0.8);
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.moveTo(x - 0.8, y - 3);
-  ctx.lineTo(x - 1.4, y);
-  ctx.moveTo(x + 0.8, y - 3);
-  ctx.lineTo(x + 1.2, y);
-  ctx.stroke();
+/** A sea raider facing left: feathered crown, wicker shield, sword swinging, or held high on the run. (x, y) is where the feet touch the ground. */
+export function drawRaider(ctx: Ctx, x: number, y0: number, t: number, action: SoldierAction) {
+  const y = legs(ctx, x, y0, t, action, shade(RAIDER_SKIN, 0.8));
+  const swing = action === 'fight' ? Math.sin(t * SWING_PACE) : -0.6;
   poly(ctx, [x - 2.6, y - 2.6, x + 2.6, y - 2.6, x + 1.8, y - 8.5, x - 1.8, y - 8.5], RAIDER_TUNIC);
   const hx = x - 2.4;
   const hy = y - 7;
@@ -150,6 +153,30 @@ export function drawRaider(ctx: Ctx, x: number, y: number, t: number) {
   ctx.stroke();
   circle(ctx, x + 1.8, y - 5.5, 2.6, WICKER);
   circle(ctx, x + 1.8, y - 5.5, 0.9, shade(WICKER, 0.7));
+}
+
+/** A fallen soldier lying on his side, head to the left, his shield dropped beside him. (x, y) is the middle of the body on the ground. */
+export function drawFallen(ctx: Ctx, x: number, y: number, kind: 'hoplite' | 'raider') {
+  const tunic = kind === 'hoplite' ? HOPLITE_TUNIC : RAIDER_TUNIC;
+  ctx.fillStyle = 'rgba(60,50,20,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 6, 1.6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = kind === 'hoplite' ? '#6b4f3a' : shade(RAIDER_SKIN, 0.8);
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(x + 2, y - 1);
+  ctx.lineTo(x + 5.5, y - 0.2);
+  ctx.moveTo(x + 2, y - 1.6);
+  ctx.lineTo(x + 5.2, y - 2);
+  ctx.stroke();
+  poly(ctx, [x - 3, y - 0.4, x + 2.4, y - 0.4, x + 2.4, y - 2.8, x - 3, y - 2.8], tunic);
+  circle(ctx, x - 4.6, y - 1.6, 1.8, kind === 'hoplite' ? BRONZE : RAIDER_SKIN);
+  const shield = kind === 'hoplite' ? shade(BRONZE, 0.85) : WICKER;
+  ctx.fillStyle = shield;
+  ctx.beginPath();
+  ctx.ellipse(x + 1, y + 2, 2.8, 1.3, 0, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 // ---------------- carriers ----------------
