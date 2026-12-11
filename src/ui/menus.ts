@@ -1,5 +1,7 @@
 // Title screen and settings modal.
 import { audio } from '../audio/audio';
+import { DIFFICULTIES } from '../game/defs';
+import { difficulty } from '../game/difficulty';
 import { DAY_MODES, daylight, type DayMode } from '../render/daylight';
 import { QUALITY_LEVELS, quality } from '../render/quality';
 import { $ } from './dom';
@@ -55,11 +57,13 @@ export function setupSettings(h: SettingsHandlers) {
   day.innerHTML = DAY_MODES.map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
   day.addEventListener('change', () => daylight.setMode(day.value as DayMode));
   const showQuality = setupQuality(h.onQuality);
+  const showDifficulty = setupDifficulty();
   const open = () => {
     music.value = String(audio.musicVolume);
     sfx.value = String(audio.sfxVolume);
     day.value = daylight.mode;
     showQuality();
+    showDifficulty();
     modal.classList.remove('hidden');
   };
   const close = () => modal.classList.add('hidden');
@@ -82,6 +86,24 @@ export function setupSettings(h: SettingsHandlers) {
     if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
   });
   return { open, close, isOpen: () => !modal.classList.contains('hidden') };
+}
+
+/** Peaceful / Easy / Normal / Hard segmented control; returns a function that shows the current level. */
+function setupDifficulty() {
+  const group = $('difficulty');
+  const hint = $('difficulty-hint');
+  group.innerHTML = DIFFICULTIES.map((d) => `<button type="button" role="radio" data-level="${d.id}">${d.name}</button>`).join('');
+  const show = () => {
+    group.querySelectorAll<HTMLElement>('[data-level]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.level === difficulty.level)));
+    hint.textContent = difficulty.spec.hint;
+  };
+  group.addEventListener('click', (e) => {
+    const spec = DIFFICULTIES.find((d) => d.id === (e.target as HTMLElement).closest<HTMLElement>('[data-level]')?.dataset.level);
+    if (!spec) return;
+    difficulty.setLevel(spec.id);
+    show();
+  });
+  return show;
 }
 
 /** Low / Medium / High segmented control; returns a function that shows the current level. */

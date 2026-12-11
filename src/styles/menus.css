@@ -88,6 +88,10 @@
   border-radius: 999px;
   cursor: pointer;
 }
+/* four levels need tighter buttons to fit beside the label */
+#difficulty button {
+  padding: 4px 9px;
+}
 .segmented button:hover {
   color: var(--ink);
 }
