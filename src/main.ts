@@ -272,12 +272,22 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- main loop ----------
+/** A calm builder looks the same at 30 frames a second, for half the CPU and GPU of 60 or more. */
+const MAX_FPS = 30;
+/** Screens refresh a little unevenly: accept a frame this many milliseconds early. */
+const FRAME_SLACK_MS = 4;
+/** The economy advances in fixed steps of this many seconds, not once per frame. */
+const SIM_STEP = 0.1;
+const MAX_FRAME_SECONDS = 0.25;
 let last = performance.now();
 let lastHud = 0;
+let simTime = 0;
 function frame(now: number) {
-  const dt = Math.min(0.25, (now - last) / 1000);
+  requestAnimationFrame(frame);
+  if (now - last < 1000 / MAX_FPS - FRAME_SLACK_MS) return;
+  const dt = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
   last = now;
-  game.tick(dt);
+  for (simTime += dt; simTime >= SIM_STEP; simTime -= SIM_STEP) game.tick(SIM_STEP);
   daylight.advance(dt);
   audio.setNight(daylight.sample().night);
   panWithKeys(dt);
@@ -287,6 +297,5 @@ function frame(now: number) {
     hud.update();
     techTree.update();
   }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
