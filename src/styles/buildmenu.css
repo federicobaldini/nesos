@@ -5,29 +5,55 @@
   bottom: 12px;
   transform: translateX(-50%);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  align-items: stretch;
+  gap: 10px;
+  padding: 14px 12px 10px;
   max-width: calc(100vw / var(--ui-scale) - 24px);
+}
+/* a Greek key band along the top edge */
+#build::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 3px;
+  height: 8px;
+  background: var(--meander) repeat-x center / 8px 8px;
+  opacity: 0.7;
+}
+#build-tools {
+  display: flex;
+  gap: 6px;
+  padding-right: 10px;
+  border-right: 1.5px dashed var(--paper-3);
+  align-items: flex-end;
+}
+.build-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 #build-tabs {
   display: flex;
-  gap: 4px;
-  background: var(--paper);
-  border: var(--border);
-  border-radius: 999px;
-  box-shadow: var(--shadow);
-  padding: 4px;
+  gap: 2px;
 }
 .tab {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   border: 0;
   background: none;
   border-radius: 999px;
-  padding: 6px 12px;
+  padding: 4px 11px 4px 5px;
   font-weight: 800;
   font-size: 12.5px;
   cursor: pointer;
   white-space: nowrap;
+}
+.tab .icon {
+  width: 22px;
+  height: 22px;
 }
 .tab:hover {
   background: var(--paper-2);
@@ -41,17 +67,17 @@
 }
 #buildbar {
   display: flex;
-  gap: 8px;
-  padding: 2px;
+  gap: 6px;
+  overflow-x: auto;
 }
 .card {
   position: relative;
   border: var(--border);
-  background: var(--paper);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  width: 104px;
-  padding: 10px 6px 8px;
+  background: var(--paper-2);
+  border-radius: var(--radius-s);
+  width: 96px;
+  flex: none;
+  padding: 8px 6px 7px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -60,15 +86,16 @@
   transition: transform 0.12s;
 }
 .card:hover {
-  transform: translateY(-3px);
+  background: var(--paper);
+  transform: translateY(-2px);
 }
 .card.active {
-  outline: 3px solid var(--terracotta);
-  transform: translateY(-4px);
+  background: var(--paper);
+  outline: 2.5px solid var(--terracotta);
 }
-.card .big {
-  font-size: 28px;
-  line-height: 1.1;
+.card .big .icon {
+  width: 44px;
+  height: 44px;
 }
 .card .name {
   font-weight: 800;
@@ -111,8 +138,8 @@
 }
 
 #build-tooltip {
-  position: fixed;
-  bottom: 168px;
+  position: absolute;
+  bottom: calc(100% + 10px);
   width: 270px;
   padding: 12px 14px;
   pointer-events: none;

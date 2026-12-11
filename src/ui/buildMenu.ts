@@ -11,17 +11,15 @@ interface Category {
   items: Tool[];
 }
 const CATEGORIES: Category[] = [
-  { name: 'Roads', icon: 'road', items: ['road', 'demolish'] },
-  { name: 'Homes', icon: 'house', items: ['house'] },
-  { name: 'Food', icon: 'food', items: ['fishery', 'orchard', 'garden', 'mill'] },
-  { name: 'Resources', icon: 'woodcutter', items: ['woodcutter', 'quarry', 'olivegrove', 'vineyard', 'fold', 'mine', 'papermaker'] },
+  { name: 'City', icon: 'house', items: ['house', 'sanctuary', 'school', 'academy'] },
+  { name: 'Food', icon: 'bread', items: ['fishery', 'orchard', 'garden', 'mill'] },
+  { name: 'Resources', icon: 'wood', items: ['woodcutter', 'quarry', 'olivegrove', 'vineyard', 'fold', 'mine', 'papermaker'] },
   { name: 'Workshops', icon: 'oil', items: ['oilpress', 'winery', 'weaver', 'sawmill', 'kiln', 'foundry', 'scriptorium'] },
-  { name: 'Learning', icon: 'wisdom', items: ['school', 'academy'] },
-  { name: 'Trade', icon: 'harbor', items: ['harbor', 'storehouse', 'lighthouse'] },
-  { name: 'Gods', icon: 'sanctuary', items: ['sanctuary'] },
-  { name: 'Defense', icon: 'barracks', items: ['barracks'] },
-  { name: 'Decor', icon: 'cypresses', items: ['cypresses', 'shrine', 'fountain', 'statue'] },
+  { name: 'Sea & war', icon: 'harbor', items: ['harbor', 'storehouse', 'lighthouse', 'barracks'] },
+  { name: 'Decor', icon: 'statue', items: ['cypresses', 'shrine', 'fountain', 'statue'] },
 ];
+/** Tools always at hand, beside the tabs. */
+const TOOLS: ToolOnly[] = ['road', 'demolish'];
 
 type ToolOnly = 'road' | 'demolish';
 const TOOL_INFO: Record<ToolOnly, { name: string; key: string; desc: string }> = {
@@ -78,6 +76,8 @@ export class BuildMenu {
       tabsEl.appendChild(t);
       this.tabs.push(t);
     });
+    const tools = $('build-tools');
+    for (const id of TOOLS) tools.appendChild(this.buildCard(id));
     const bar = $('buildbar');
     for (const c of CATEGORIES) for (const id of c.items) bar.appendChild(this.buildCard(id));
     this.showTab(0);
@@ -106,7 +106,7 @@ export class BuildMenu {
   showTab(i: number) {
     this.tab = i;
     this.tabs.forEach((t, j) => t.classList.toggle('on', j === i));
-    for (const [id, c] of this.cards) c.root.classList.toggle('hidden', !CATEGORIES[i].items.includes(id));
+    for (const [id, c] of this.cards) if (!isToolOnly(id)) c.root.classList.toggle('hidden', !CATEGORIES[i].items.includes(id));
   }
 
   /** Called when a tool is chosen by keyboard: jump to its tab. */
