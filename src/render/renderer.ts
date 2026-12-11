@@ -58,6 +58,17 @@ const VOYAGE_PERIOD = { harbor: 70, fishery: 45 };
 /** Seconds per tile for each transport tier. */
 const TIER_PACE = [0.95, 0.85, 1.0, 0.6];
 
+/**
+ * Most goods still travel on foot: animals and carts take only a share of the trips
+ * (a bit more on long hauls), split among the vehicles researched so far.
+ */
+function carrierTier(best: number, tiles: number) {
+  if (best === 0) return 0;
+  const share = Math.min(0.4, 0.12 + 0.06 * best + tiles * 0.005);
+  if (Math.random() >= share) return 0;
+  return Math.random() < 0.6 ? best : 1 + Math.floor(Math.random() * best);
+}
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const easeOutBack = (k: number) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 
@@ -594,7 +605,8 @@ export class Renderer {
         }
       }
       if (!res || !path || path.length < 2 || path.length > MAX_TRIP) continue;
-      this.carriers.push({ path, start: t, pace: TIER_PACE[tier] * (0.9 + Math.random() * 0.2), res, tier, variant: Math.floor(Math.random() * 1000) });
+      const how = carrierTier(tier, path.length);
+      this.carriers.push({ path, start: t, pace: TIER_PACE[how] * (0.9 + Math.random() * 0.2), res, tier: how, variant: Math.floor(Math.random() * 1000) });
     }
   }
 
