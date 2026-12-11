@@ -360,14 +360,14 @@ function frame(now: number) {
   panWithKeys(dt);
   if (pause.paused) {
     // the frozen scene only needs redrawing while the camera moves
-    if (now - camMovedAt < MOVING_HOLD_MS) renderer.draw(animTime);
+    if (now - camMovedAt < MOVING_HOLD_MS) renderer.draw(animTime, simTime);
     return;
   }
   animTime += dt;
   for (simTime += dt; simTime >= SIM_STEP; simTime -= SIM_STEP) game.tick(SIM_STEP);
   daylight.advance(dt);
   audio.setNight(daylight.sample().night);
-  renderer.draw(animTime);
+  renderer.draw(animTime, simTime);
   if (now - lastHud > 100) {
     lastHud = now;
     hud.update();

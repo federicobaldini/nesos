@@ -36,6 +36,8 @@ export interface Scene {
   readonly cam: { readonly x: number; readonly y: number; readonly zoom: number };
   /** Time of the current frame, in seconds. */
   readonly now: number;
+  /** Seconds of play the simulation has not stepped through yet: things it moves are drawn this far ahead, so they glide between its steps. */
+  readonly lag: number;
   /** Current height of each land tile: it differs from LAND_H while new land rises. */
   readonly lift: Float32Array;
   readonly hover: { x: number; y: number } | null;

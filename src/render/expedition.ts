@@ -28,7 +28,7 @@ export function expeditionItems(s: Scene, people: PeopleSprites, t: number): Pla
   if (!e || !r) return [];
   const shown = Math.min(MAX_SHOWN, Math.ceil(e.soldiers));
   if (e.phase === 'outbound' || e.phase === 'homebound') {
-    const k = clamp(e.time / e.travel, 0, 1);
+    const k = clamp((e.time + s.lag) / e.travel, 0, 1);
     const { at, dir } = alongPath(e.phase === 'outbound' ? e.path : [...e.path].reverse(), k);
     if (e.byLand) return [bandItem(s, people, at[0], at[1], shown, 0, t)];
     return [shipItem(s, at[0], at[1], iso(dir[0], dir[1]).x < 0, t)];

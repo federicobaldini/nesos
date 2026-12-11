@@ -1,6 +1,6 @@
-// Sea raids on the map: raider ships sailing over from a rival island and back, the bands ashore, the hoplites fighting them and buildings on fire.
+// Raids on the map: raider ships sailing over from a rival island and back, the bands ashore, the hoplites marching out to fight them and buildings on fire.
 import { RAID } from '../game/defs';
-import type { RaidFront } from '../game/raids';
+import type { RaidFront, Walker } from '../game/raids';
 import { fire, ship } from './art/props';
 import type { PeopleSprites } from './sprites';
 import { LAND_H, clamp, iso, type DrawItem, type Scene } from './view';
@@ -33,17 +33,23 @@ export function raidItems(s: Scene, people: PeopleSprites, t: number): PlacedIte
   for (const f of s.game.raids.fronts) {
     const boat = overland ? marchItem(s, people, f, t) : shipItem(s, f, t);
     if (boat) items.push(boat);
-    if (f.phase === 'ashore' || f.phase === 'retreating') items.push(bandItem(s, people, f, t, f.x, f.y));
+    if (f.phase === 'ashore' || f.phase === 'retreating') items.push(bandItem(s, people, f, t, ...ahead(s, f)));
+    if (f.phase === 'ashore' && f.defenders > 0) items.push(squadItem(s, people, f, t));
     const flames = fireItem(s, f, t);
     if (flames) items.push(flames);
   }
   return items;
 }
 
+/** Where a walker will be once the simulation catches up with the frame. */
+function ahead(s: Scene, w: Walker): [number, number] {
+  return [w.x + w.vx * s.lag, w.y + w.vy * s.lag];
+}
+
 /** Share of the crossing still between the ship and its beach: 1 at the rival's harbor, 0 run aground. */
 function shipDistance(s: Scene, f: RaidFront) {
-  if (f.phase === 'approaching') return s.game.raids.landingIn / RAID.warning;
-  if (f.phase === 'sailing') return Math.min(1, f.sailed / RAID.sailTime);
+  if (f.phase === 'approaching') return clamp((s.game.raids.landingIn - s.lag) / RAID.warning, 0, 1);
+  if (f.phase === 'sailing') return Math.min(1, (f.sailed + s.lag) / RAID.sailTime);
   return 0;
 }
 
@@ -97,15 +103,19 @@ function marchItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number): Pl
   };
 }
 
-/** The raiders at tile (x, y), and the hoplites lined up against them on their left while they fight. */
-function bandItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number, x: number, y: number): PlacedItem {
+/** Figures from the front ranks back, the back ones first so those in front overlap them. */
+const DRAW_ORDER = RANKS.map((r, i) => i).sort((a, b) => RANKS[a][1] - RANKS[b][1]);
+
+/** How far apart the two sides stand from a band's spot: a narrow gap while they fight, centred on it otherwise. */
+const sideGap = (f: RaidFront) => (f.engaged ? FRONT_GAP : -RANKS[0][0]);
+
+type DrawFigure = (x: number, y: number, zoom: number) => void;
+
+/** Up to five figures in ranks at tile (x, y), on the right of the spot (side 1) or mirrored on its left (side -1). */
+function ranksItem(s: Scene, x: number, y: number, count: number, side: 1 | -1, gap: number, draw: DrawFigure): PlacedItem {
   const p = iso(x, y);
   const gy = p.y - LAND_H;
-  const raiders = Math.min(RANKS.length, Math.ceil(f.raiders));
-  const hoplites = f.phase === 'ashore' ? Math.min(RANKS.length, f.defenders) : 0;
-  const gap = hoplites ? FRONT_GAP : -RANKS[0][0];
-  // back ranks first, so those in front overlap them
-  const order = RANKS.map((r, i) => i).sort((a, b) => RANKS[a][1] - RANKS[b][1]);
+  const shown = Math.min(RANKS.length, count);
   return {
     d: x + y + 0.45,
     x,
@@ -113,13 +123,20 @@ function bandItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number, x: n
     py: gy,
     fn: () => {
       const zoom = s.cam.zoom * s.dpr;
-      for (const i of order) {
-        const [dx, dy] = RANKS[i];
-        if (i < hoplites) people.drawHoplite(s.ctx, p.x - dx - gap, gy + dy, t, zoom);
-        if (i < raiders) people.drawRaider(s.ctx, p.x + dx + gap, gy + dy, t, zoom);
-      }
+      for (const i of DRAW_ORDER) if (i < shown) draw(p.x + side * (RANKS[i][0] + gap), gy + RANKS[i][1], zoom);
     },
   };
+}
+
+/** The raiders at tile (x, y), facing the hoplites on their left once they fight. */
+function bandItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number, x: number, y: number) {
+  return ranksItem(s, x, y, Math.ceil(f.raiders), 1, sideGap(f), (px, py, z) => people.drawRaider(s.ctx, px, py, t, z));
+}
+
+/** The hoplites sent against a band: marching out from the barracks, then lined up on its left. */
+function squadItem(s: Scene, people: PeopleSprites, f: RaidFront, t: number) {
+  const [x, y] = ahead(s, f.squad);
+  return ranksItem(s, x, y, f.defenders, -1, sideGap(f), (px, py, z) => people.drawHoplite(s.ctx, px, py, t, z));
 }
 
 /** Flames on the building a band is setting alight, growing until it burns down. */

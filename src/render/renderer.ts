@@ -28,6 +28,7 @@ export class Renderer implements Scene {
   selected: Building | null = null;
   highlight = new Set<BuildingId>();
   now = 0;
+  lag = 0;
   readonly lift = new Float32Array(SIZE * SIZE);
   w = 0;
   h = 0;
@@ -134,8 +135,9 @@ export class Renderer implements Scene {
   }
 
   // ---------- drawing ----------
-  draw(t: number) {
+  draw(t: number, lag: number) {
     this.now = t;
+    this.lag = lag;
     const light = daylight.sample();
     this.drawSeaBackground();
     this.applyCamera();
