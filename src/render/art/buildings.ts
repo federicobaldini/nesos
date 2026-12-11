@@ -34,6 +34,18 @@ const MOVING_WHILE_WORKING = new Set<BuildingId>([
   'academy',
   'lighthouse',
 ]);
+/**
+ * Times a second moving art is repainted. Smoke, crops and slow tools look the same at 15 and
+ * each repaint costs GPU time; quick regular strokes (the saw) stutter below 30.
+ */
+const ANIM_FPS = 15;
+const FAST_ANIM_FPS = 30;
+const FAST_MOVING = new Set<BuildingId>(['sawmill']);
+
+export function artFps(type: BuildingId) {
+  return FAST_MOVING.has(type) ? FAST_ANIM_FPS : ANIM_FPS;
+}
+
 /** How many looks a type has: the house art varies with variant % 2 and % 3, the rest never. */
 const LOOKS: Partial<Record<BuildingId, number>> = { house: 6 };
 

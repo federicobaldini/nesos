@@ -10,8 +10,8 @@ const PERSON_LOOKS = 6;
 /** Stride or swing speed of each activity, in radians per second. */
 const PACE = { walk: 10, work: 5, idle: 0 };
 type PersonMode = keyof typeof PACE;
-/** Poses per cycle for cached citizens: smooth enough at 30 frames a second. */
-const POSES = 12;
+/** Cached citizens change pose this many times a second whatever their pace, so slow swings stay fluid too. */
+const POSE_RATE = 30;
 const TAU = Math.PI * 2;
 
 /**
@@ -23,8 +23,9 @@ export function personPose(t: number, variant: number, mode: PersonMode) {
   const pace = PACE[mode];
   if (!pace) return { key: `${mode}|${look}`, t: 0, variant: look };
   const phase = (((t * pace + variant) % TAU) + TAU) % TAU;
-  const pose = Math.floor((phase / TAU) * POSES);
-  return { key: `${mode}|${look}|${pose}`, t: ((pose * TAU) / POSES - look) / pace, variant: look };
+  const poses = Math.ceil((POSE_RATE * TAU) / pace);
+  const pose = Math.floor((phase / TAU) * poses);
+  return { key: `${mode}|${look}|${pose}`, t: ((pose * TAU) / poses - look) / pace, variant: look };
 }
 
 /** A tiny citizen in a chiton. (x, y) is where the feet touch the ground. */

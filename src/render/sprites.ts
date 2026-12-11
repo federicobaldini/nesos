@@ -4,7 +4,7 @@ import type { Ctx } from './art/primitives';
 
 /** Sprites are painted at zoom steps of a quarter octave, so zooming with the wheel keeps reusing them. */
 const STEPS_PER_OCTAVE = 4;
-/** Moving building art is repainted this many times a second: tools and smoke need no more. */
+/** Moving building art is repainted this many times a second: as often as the scene is drawn while idle. */
 const ANIM_FPS = 15;
 /** Room around the anchor where a sprite may draw, in world pixels; each sprite is trimmed to what was painted. */
 interface PaintBox {
@@ -95,14 +95,14 @@ export class MovingSprites {
   private frames = new Map<string, { canvas: HTMLCanvasElement; time: number }>();
   private level = NaN;
 
-  /** Stamps the current frame of `key` with its anchor at (x, y); `paint` draws it at time `t`. */
-  draw(ctx: Ctx, key: string, x: number, y: number, t: number, scale: number, paint: (c: Ctx, t: number) => void) {
+  /** Stamps the current frame of `key` with its anchor at (x, y), repainted `fps` times a second; `paint` draws it at time `t`. */
+  draw(ctx: Ctx, key: string, x: number, y: number, t: number, fps: number, scale: number, paint: (c: Ctx, t: number) => void) {
     const level = zoomLevel(scale);
     if (level !== this.level) {
       this.frames.clear();
       this.level = level;
     }
-    const time = Math.floor(t * ANIM_FPS) / ANIM_FPS;
+    const time = Math.floor(t * fps) / fps;
     let f = this.frames.get(key);
     if (!f) {
       f = { canvas: document.createElement('canvas'), time: NaN };

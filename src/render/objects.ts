@@ -2,7 +2,7 @@
 import { BUILDINGS, type BuildingId } from '../game/defs';
 import type { Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
-import { artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
+import { artFps, artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
 import { drawNode } from './art/nodes';
 import { boatItem } from './boats';
 import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache } from './sprites';
@@ -118,7 +118,7 @@ export class ObjectLayer {
         ctx.scale(1, scale);
         if (highlight.size && !highlight.has(b.type)) ctx.globalAlpha = FADED_BUILDING;
         if (motion === 'still') this.sprites.draw(ctx, artKey(b.type, opts), 0, 0, zoom, (c) => drawBuilding(c, b.type, 0, 0, 0, opts));
-        else if (motion === 'shared') this.moving.draw(ctx, artKey(b.type, opts), 0, 0, t, zoom, (c, ft) => drawBuilding(c, b.type, 0, 0, ft, opts));
+        else if (motion === 'shared') this.moving.draw(ctx, artKey(b.type, opts), 0, 0, t, artFps(b.type), zoom, (c, ft) => drawBuilding(c, b.type, 0, 0, ft, opts));
         else drawBuilding(ctx, b.type, 0, 0, t, opts);
         ctx.restore();
       },
