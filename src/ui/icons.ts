@@ -26,6 +26,8 @@ type UiIcon =
   | 'tools'
   | 'fig'
   | 'cart'
+  | 'pin'
+  | 'caret'
   | 'pause'
   | 'play';
 export type IconId = ResourceId | BuildingId | UiIcon;
@@ -66,6 +68,8 @@ const BODIES: Record<IconId, string> = {
   school: '<rect x="4" y="5" width="16" height="11" rx="1" fill="#9c7451"/><rect x="6" y="7" width="12" height="7" fill="#e0c48c"/><path d="M8 9.5l2 2 3-3 3 2" stroke="#6e4a2f"/><path d="M9 16l-2 5M15 16l2 5"/>',
   academy: '<path d="M3 9l9-5 9 5z" fill="#f3efe6"/><path d="M4 9h16v2H4zM4 19h16v2H4z" fill="#f3efe6"/><path d="M7 11v8M12 11v8M17 11v8"/><circle cx="12" cy="6.8" r="1" fill="#2f6a3e" stroke="none"/>',
   // tools and UI
+  pin: '<path d="M9 3h6l-1 6 3 3H7l3-3z" fill="#cf6a43"/><path d="M12 12v9"/>',
+  caret: '<path d="M6.5 9.5l5.5 5.5 5.5-5.5" stroke-width="2.8"/>',
   pause: '<rect x="6" y="5" width="4.5" height="14" rx="1" fill="#f4e7cf"/><rect x="13.5" y="5" width="4.5" height="14" rx="1" fill="#f4e7cf"/>',
   play: '<path d="M7 4.5l12 7.5-12 7.5z" fill="#97ad74"/>',
   cart: '<path d="M3 9h13v6H3z" fill="#c48e55"/><path d="M16 12h5"/><circle cx="8" cy="17.5" r="3" fill="#e0b57c"/><circle cx="8" cy="17.5" r=".8" fill="#3a2c25" stroke="none"/><path d="M5 6l2 3M11 5l1 4" stroke="#7a9160"/>',

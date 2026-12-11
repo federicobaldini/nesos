@@ -55,10 +55,18 @@ export const RESOURCE_IDS: ResourceId[] = [
   'gold',
 ];
 
+export type ResourceGroup = 'core' | 'raw' | 'crafted';
+export const RESOURCE_GROUPS: { id: Exclude<ResourceGroup, 'core'>; name: string }[] = [
+  { id: 'raw', name: 'Raw materials' },
+  { id: 'crafted', name: 'Crafted goods' },
+];
+
 export interface ResourceDef {
   name: string;
   /** Drachmae earned per unit when sold at a harbor (0 = not sellable). */
   price: number;
+  /** core: always in the top bar; the others are listed in the Goods panel. */
+  group: ResourceGroup;
   /** Not a good that is carried around (knowledge). */
   intangible?: boolean;
   /** Island stage (0-based) from which it shows in the resource bar. */
@@ -66,19 +74,19 @@ export interface ResourceDef {
 }
 
 export const RESOURCES: Record<ResourceId, ResourceDef> = {
-  wood: { name: 'Wood', price: 1 },
-  stone: { name: 'Marble', price: 1.5 },
-  food: { name: 'Food', price: 1 },
-  olives: { name: 'Olives', price: 2 },
-  oil: { name: 'Olive oil', price: 10, stage: 1 },
-  planks: { name: 'Planks', price: 4, stage: 1 },
-  terracotta: { name: 'Terracotta', price: 6, stage: 2 },
-  ore: { name: 'Copper ore', price: 3, stage: 1 },
-  bronze: { name: 'Bronze', price: 16, stage: 2 },
-  paper: { name: 'Papyrus', price: 5, stage: 1 },
-  scrolls: { name: 'Scrolls', price: 22, stage: 2 },
-  wisdom: { name: 'Wisdom', price: 0, intangible: true, stage: 2 },
-  gold: { name: 'Drachmae', price: 0 },
+  wood: { name: 'Wood', price: 1, group: 'raw' },
+  stone: { name: 'Marble', price: 1.5, group: 'raw' },
+  food: { name: 'Food', price: 1, group: 'core' },
+  olives: { name: 'Olives', price: 2, group: 'raw' },
+  oil: { name: 'Olive oil', price: 10, group: 'crafted', stage: 1 },
+  planks: { name: 'Planks', price: 4, group: 'crafted', stage: 1 },
+  terracotta: { name: 'Terracotta', price: 6, group: 'crafted', stage: 2 },
+  ore: { name: 'Copper ore', price: 3, group: 'raw', stage: 1 },
+  bronze: { name: 'Bronze', price: 16, group: 'crafted', stage: 2 },
+  paper: { name: 'Papyrus', price: 5, group: 'crafted', stage: 1 },
+  scrolls: { name: 'Scrolls', price: 22, group: 'crafted', stage: 2 },
+  wisdom: { name: 'Wisdom', price: 0, group: 'core', intangible: true, stage: 2 },
+  gold: { name: 'Drachmae', price: 0, group: 'core' },
 };
 
 export const NODES: Record<NodeType, { name: string; plural: string; gives: ResourceId }> = {
