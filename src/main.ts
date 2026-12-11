@@ -4,6 +4,7 @@ import { Game, type Building, type SaveData } from './game/game';
 import { audio, type Sfx } from './audio/audio';
 import { Renderer } from './render/renderer';
 import { Hud, fmt, type Controller } from './ui/hud';
+import { setupSettings, setupTitleScreen } from './ui/menus';
 
 const SAVE_KEY = 'isolotto-save-v2';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
@@ -30,7 +31,10 @@ const ctrl: Controller = {
   setBuild(id: Tool | null) {
     this.buildType = id;
     renderer.ghost = id;
-    if (id) this.select(null);
+    if (id) {
+      this.select(null);
+      hud.revealTool(id);
+    }
     canvas.classList.toggle('building', !!id);
     hud.update();
   },
@@ -61,22 +65,31 @@ game.on((e) => {
   }
 });
 
+const settings = setupSettings(() => ctrl.reset());
+
 // ---------- offline progress ----------
+let welcome: string | null = null;
 if (save) {
   const elapsed = Math.min(MAX_OFFLINE_SECONDS, (Date.now() - save.savedAt) / 1000);
   if (elapsed > 10) {
     const before = game.res.gold;
     for (let s = 0; s < elapsed; s++) game.tick(1);
     const earned = game.res.gold - before;
-    hud.toast(
-      `Welcome back! ${Math.round(elapsed / 60)} min passed${earned >= 1 ? `, your harbors earned 🪙${fmt(earned)}` : ''}.`,
-      'good',
-    );
+    welcome = `Welcome back! ${Math.round(elapsed / 60)} min passed${earned >= 1 ? `, your harbors earned 🪙${fmt(earned)}` : ''}.`;
   }
-} else {
-  hud.toast('Click pines 🌲, rocks 🪨 and lemon trees 🍋 to gather resources.');
-  setTimeout(() => hud.toast('Build from the menu below, then link buildings to the Town Hall with roads (R).'), 2500);
 }
+
+setupTitleScreen({
+  hasSave: !!save,
+  onPlay() {
+    if (welcome) hud.toast(welcome, 'good');
+    else if (!save) {
+      hud.toast('Click pines 🌲, rocks 🪨 and lemon trees 🍋 to gather resources.');
+      setTimeout(() => hud.toast('Build from the menu below, then link buildings to the Town Hall with roads (R).'), 2500);
+    }
+  },
+  onNewIsland: () => ctrl.reset(),
+});
 
 // ---------- saving ----------
 let resetting = false;
@@ -169,7 +182,7 @@ canvas.addEventListener(
 
 const keys = new Set<string>();
 window.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLInputElement) return;
+  if (e.target instanceof HTMLInputElement || settings.isOpen() || document.getElementById('title-screen')) return;
   const k = e.key.toLowerCase();
   keys.add(k);
   if (k === 'escape') {

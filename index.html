@@ -8,12 +8,60 @@
   </head>
   <body>
     <canvas id="game"></canvas>
-    <div id="topbar"></div>
-    <div id="stage-panel" class="panel"></div>
-    <div id="info-panel" class="panel hidden"></div>
-    <div id="buildbar"></div>
+
+    <header id="topbar">
+      <div class="brand">Isolotto</div>
+      <div id="resources"></div>
+      <div class="top-right">
+        <div id="pop" class="chip" title="Population / max · idle workers"></div>
+        <button id="btn-music" class="round" title="Toggle music"></button>
+        <button id="btn-settings" class="round" title="Settings">⚙️</button>
+      </div>
+    </header>
+
+    <aside id="stage-panel" class="panel"></aside>
+    <aside id="info-panel" class="panel hidden"></aside>
+
+    <footer id="build">
+      <div id="build-tooltip" class="panel hidden"></div>
+      <nav id="build-tabs"></nav>
+      <div id="buildbar"></div>
+    </footer>
+
     <div id="toasts"></div>
-    <div id="help">Drag to pan · Scroll to zoom · 1–8 to build · Esc / right-click to cancel</div>
+
+    <div id="settings" class="modal hidden">
+      <div class="modal-card panel">
+        <div class="modal-head"><h2>Settings</h2><button class="x" data-action="close">✕</button></div>
+        <label class="row">🎵 Music <input id="vol-music" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="row">🔊 Effects <input id="vol-sfx" type="range" min="0" max="1" step="0.05" /></label>
+        <div id="style-slot"></div>
+        <h3>Controls</h3>
+        <table class="controls">
+          <tr><td>Left click</td><td>Gather · select · build</td></tr>
+          <tr><td>Drag</td><td>Paint roads / bulldoze</td></tr>
+          <tr><td>Right drag · WASD</td><td>Move the camera</td></tr>
+          <tr><td>Scroll</td><td>Zoom</td></tr>
+          <tr><td>R · X · 1–9</td><td>Road · bulldozer · buildings</td></tr>
+          <tr><td>Esc · right click</td><td>Cancel</td></tr>
+        </table>
+        <button class="btn danger" data-action="reset">Start a new island</button>
+      </div>
+    </div>
+
+    <div id="title-screen">
+      <div class="title-card">
+        <div class="sun"></div>
+        <h1 class="logo">Isolotto</h1>
+        <p class="tagline">Grow a sunny little island, one click at a time.</p>
+        <div class="title-buttons">
+          <button class="btn primary big" data-action="play">Play</button>
+          <button class="btn" data-action="new">New island</button>
+        </div>
+        <p class="fineprint">🎧 Music and sounds are generated live in your browser.</p>
+      </div>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

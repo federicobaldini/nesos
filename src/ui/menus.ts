@@ -1,0 +1,54 @@
+// Title screen and settings modal.
+import { audio } from '../audio/audio';
+
+const $ = (id: string) => document.getElementById(id)!;
+
+export interface MenuHandlers {
+  hasSave: boolean;
+  onPlay(): void;
+  onNewIsland(): void;
+}
+
+export function setupTitleScreen(h: MenuHandlers) {
+  const screen = $('title-screen');
+  const play = screen.querySelector<HTMLButtonElement>('[data-action="play"]')!;
+  const fresh = screen.querySelector<HTMLButtonElement>('[data-action="new"]')!;
+  play.textContent = h.hasSave ? 'Continue' : 'Play';
+  fresh.classList.toggle('hidden', !h.hasSave);
+  play.addEventListener('click', () => {
+    audio.start();
+    screen.classList.add('out');
+    setTimeout(() => screen.remove(), 600);
+    h.onPlay();
+  });
+  fresh.addEventListener('click', () => h.onNewIsland());
+}
+
+export function setupSettings(onReset: () => void) {
+  const modal = $('settings');
+  const music = $('vol-music') as HTMLInputElement;
+  const sfx = $('vol-sfx') as HTMLInputElement;
+  const open = () => {
+    music.value = String(audio.musicVolume);
+    sfx.value = String(audio.sfxVolume);
+    modal.classList.remove('hidden');
+  };
+  const close = () => modal.classList.add('hidden');
+  $('btn-settings').addEventListener('click', open);
+  music.addEventListener('input', () => {
+    audio.setMusicVolume(+music.value);
+    $('btn-music').textContent = audio.musicVolume > 0 ? '🎵' : '🔇';
+  });
+  sfx.addEventListener('input', () => audio.setSfxVolume(+sfx.value));
+  sfx.addEventListener('change', () => audio.play('coin'));
+  modal.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const a = target.closest<HTMLElement>('[data-action]')?.dataset.action;
+    if (target === modal || a === 'close') close();
+    else if (a === 'reset') onReset();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();
+  });
+  return { open, close, isOpen: () => !modal.classList.contains('hidden') };
+}
