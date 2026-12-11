@@ -14,6 +14,7 @@ import {
   STAGES,
   TECHS,
   TRANSPORT_TIERS,
+  TRIBUTE,
   type BuildingId,
   type Cost,
   type NodeType,
@@ -56,6 +57,8 @@ export class Game {
   readonly raids = new Raids(this, (e) => this.emit(e));
   /** The rival islands out at sea, where the raiders come from. */
   readonly rivals: Rivals;
+  /** A rival that took the agora: the player pays it drachmae until the time is up or they beat it. */
+  tribute: { rival: number; left: number } | null = null;
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   private cleared = new Set<number>();
   private nextId = 1;
@@ -85,6 +88,7 @@ export class Game {
     for (const i of save.inlets ?? []) this.map.inlets.add(i);
     this.raids.load(save.raid);
     this.rivals.load(save.rivals);
+    this.tribute = save.tribute ?? null;
     this.map.setForeign(this.rivals.foreignTiles());
     this.map.refresh();
     for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b.paused);
@@ -115,6 +119,7 @@ export class Game {
       inlets: [...this.map.inlets],
       raid: this.raids.toSave(),
       rivals: this.rivals.toSave(),
+      ...(this.tribute ? { tribute: { ...this.tribute } } : {}),
       savedAt: Date.now(),
     };
   }
@@ -123,6 +128,24 @@ export class Game {
     simulate(this, dt);
     this.rivals.tick(dt);
     this.raids.tick(dt);
+    this.payTribute(dt);
+  }
+
+  private payTribute(dt: number) {
+    const t = this.tribute;
+    if (!t) return;
+    const rival = this.rivals.list[t.rival];
+    const pay = Math.min(this.res.gold, TRIBUTE.paid[this.stage] * dt);
+    this.res.gold -= pay;
+    t.left -= dt;
+    if (t.left <= 0) this.endTribute(`Your tribute to ${rival.name} is paid off.`);
+  }
+
+  /** The player no longer pays tribute. */
+  endTribute(text: string) {
+    if (!this.tribute) return;
+    this.tribute = null;
+    this.toast(text, 'good');
   }
   /** Time away from the game: the economy runs on and the rivals grow, but no raiders come while nobody can watch the coast. */
   catchUp(seconds: number) {

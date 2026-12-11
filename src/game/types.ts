@@ -40,6 +40,8 @@ export interface SaveData {
   raid?: RaidState;
   /** Stage and growth of each rival island. */
   rivals?: RivalSave[];
+  /** A rival the player pays tribute to, and the seconds left. */
+  tribute?: { rival: number; left: number };
   savedAt: number;
 }
 
