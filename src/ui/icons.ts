@@ -75,7 +75,7 @@ const GOODS: Record<ResourceId | StageLook, Glyph> = {
   bronze: ['<path d="M12 15c3 2 6 3 12 3s9-1 12-3c-1 3-1.5 6-1.5 9s.5 6 1.5 9c-3-2-6-3-12-3s-9 1-12 3c1-3 1.5-6 1.5-9s-.5-6-1.5-9z"/>', '<path d="M17 24h14" stroke="#f0c070"/>', '#c98b3c'],
   paper: ['<path d="M13 11h17l5 5v21H13z"/>', '<path d="M17 18h11M17 23h14M17 28h14M17 33h9M30 11v5h5"/>', '#f1e2b8'],
   scrolls: ['<rect x="10" y="17" width="28" height="14" rx="2"/><rect x="8" y="15" width="5" height="18" rx="2.5" fill="#d8c49a"/><rect x="35" y="15" width="5" height="18" rx="2.5" fill="#d8c49a"/>', '<path d="M16 21h16M16 25h16M16 29h10"/>', '#f4e7cf'],
-  wisdom: ['<path d="M30.5 13c3 3.3 4.4 6 4 8.4-.3 1.9-1.8 3.2-3.6 3.2s-3.3-1.3-3.6-3.2c-.4-2.4 1-5.1 3.2-8.4z" fill="#f2a33a"/><path d="M33 26.5c-1.5-1.5-4-1.5-5.5-.5H18c-5 0-9 2.6-9 6s4 6 9 6h9c4 0 7-2 8.5-4.5L39 30z"/><path d="M8.5 30.5c-2.5-.5-3.5 2.5-1.5 4l2.5-1" fill="none"/>', '<ellipse cx="20" cy="29" rx="4" ry="1.4"/><path d="M14 34h12"/>', CLAY],
+  wisdom: ['<path d="M24 8c5 6.5 11 12 11 19.5a11 11 0 0 1-22 0c0-4.5 2.4-8.2 5-10.7.4 3 1.8 5.2 4 6.4-.6-5 .5-9.8 2-15.2z"/><path d="M24.5 22c2.8 2.8 4.8 5.4 4.8 8.3a5.3 5.3 0 0 1-10.6 0c0-2.6 2-4.8 5.8-8.3z" fill="#ffd56e"/>', '', '#f08a2c'],
   gold: ['<circle cx="24" cy="24" r="12"/>', '<circle cx="24" cy="24" r="9" stroke="#b8862e"/><circle cx="21" cy="22" r="1.8"/><circle cx="27" cy="22" r="1.8"/><path d="M20 27.5c2.3 2.3 5.7 2.3 8 0"/>', '#e8b84a'],
   tent: ['<path d="M9 36L24 10l15 26z"/><path d="M21 36l3-8 3 8z" fill="#5a4434"/>', '<path d="M24 10l-4 26M24 10l4 26" stroke="' + CLAY + '"/>', '#f3ead8'],
   megaron: ['<path d="M12 21h24v15H12z"/><path d="M10 21l14-9 14 9z" fill="' + CLAY + '"/>', '<path d="M16 24v12M32 24v12M21 36v-8h6v8"/>', '#f7f1e3'],
