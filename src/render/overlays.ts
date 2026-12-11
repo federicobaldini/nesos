@@ -74,7 +74,7 @@ export class Overlays {
       ctx.strokeText(r.name, p.x, y);
       ctx.fillStyle = '#fffbe8';
       ctx.fillText(r.name, p.x, y);
-      const sub = `Rival ${STAGES[r.stage].name}`;
+      const sub = `${r.tributary ? 'Tributary' : 'Rival'} ${STAGES[r.stage].name}`;
       ctx.font = `bold ${12 * px}px ui-rounded, system-ui, sans-serif`;
       ctx.strokeText(sub, p.x, y + 15 * px);
       ctx.fillStyle = '#f1dfc4';

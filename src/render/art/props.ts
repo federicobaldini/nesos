@@ -60,10 +60,11 @@ export function amphora(ctx: Ctx, x: number, y: number, s = 1) {
   ctx.fillRect(x - 2 * s, y - 9 * s, 1.2 * s, 2.5 * s);
 }
 
-/** Sail cloth and stripes: merchants sail under bleached linen, raiders under black. */
+/** Sail cloth and stripes: merchants sail under bleached linen, raiders under black, the island's warships under Aegean blue. */
 const SAILS = {
   trade: { cloth: PAL.sail, stripe: 'rgba(207,106,67,0.75)' },
   raider: { cloth: '#38323d', stripe: 'rgba(158,47,42,0.85)' },
+  war: { cloth: PAL.sail, stripe: 'rgba(47,111,168,0.9)' },
 };
 
 /** Greek ship: dark hull, painted eye on the prow, square striped sail when `sail` is set. */

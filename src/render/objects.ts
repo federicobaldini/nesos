@@ -5,10 +5,11 @@ import type { Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
 import { artFps, artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
 import { drawNode } from './art/nodes';
-import { flag } from './art/primitives';
+import { PAL, flag } from './art/primitives';
 import { borderWall } from './art/walls';
 import { hash2 } from '../game/island';
 import { boatItem } from './boats';
+import { expeditionItems } from './expedition';
 import { raidItems } from './raiders';
 import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache } from './sprites';
 import { Traffic } from './traffic';
@@ -82,6 +83,7 @@ export class ObjectLayer {
     if (ghost) items.push(ghost);
     for (const it of this.traffic.items(t)) if (this.visible(it.px, it.py)) items.push(it);
     for (const it of raidItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
+    for (const it of expeditionItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
     for (const r of game.rivals.list) items.push(...this.rivalItems(r, t), ...this.wallItems(r));
     items.sort((a, b) => a.d - b.d || a.x - b.x);
     for (const it of items) it.fn();
@@ -188,7 +190,7 @@ export class ObjectLayer {
           ctx.translate(p.x, gy);
           this.stamp(b.type, opts, t);
           ctx.restore();
-          if (b.type === 'hall') flag(ctx, p.x + RIVAL_FLAG.x, gy + RIVAL_FLAG.y, RIVAL_FLAG.h, r.color, t);
+          if (b.type === 'hall') flag(ctx, p.x + RIVAL_FLAG.x, gy + RIVAL_FLAG.y, RIVAL_FLAG.h, r.tributary ? PAL.aegean : r.color, t);
         },
       });
     }
