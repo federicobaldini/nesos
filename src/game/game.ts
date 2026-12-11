@@ -107,6 +107,8 @@ export class Game {
   private networkDirty = true;
   private active: boolean[] = [];
   private coast: boolean[] = [];
+  /** Water linked to the open sea (lakes left inside the island are not). */
+  private sea: boolean[] = [];
   private nextId = 1;
   private listeners: ((e: GameEvent) => void)[] = [];
 
@@ -130,6 +132,8 @@ export class Game {
       // nodes added to the island generator after this save was made never sit under buildings or roads
       for (const b of this.buildings) this.tiles[b.y * SIZE + b.x].node = null;
       for (const i of this.roads) this.tiles[i].node = null;
+      // saves from before lakes were told apart may have harbors facing one
+      this.openChannels();
     } else {
       this.res.wood = 5;
       this.res.stone = 6;
@@ -173,11 +177,87 @@ export class Game {
     this.coast = this.tiles.map(
       (t) => this.isActive(t.x, t.y) && DIRS4.some(([dx, dy]) => !this.isActive(t.x + dx, t.y + dy)),
     );
+    // Flood the sea in from the map edge; enclosed water left over is a lake.
+    this.sea = this.tiles.map(() => false);
+    const queue: number[] = [];
+    for (const t of this.tiles) {
+      const i = t.y * SIZE + t.x;
+      if ((t.x === 0 || t.y === 0 || t.x === SIZE - 1 || t.y === SIZE - 1) && !this.active[i]) {
+        this.sea[i] = true;
+        queue.push(i);
+      }
+    }
+    while (queue.length) {
+      const i = queue.pop()!;
+      const x = i % SIZE;
+      const y = (i - x) / SIZE;
+      for (const [dx, dy] of DIRS4) {
+        const nx = x + dx;
+        const ny = y + dy;
+        const j = ny * SIZE + nx;
+        if (!this.inBounds(nx, ny) || this.sea[j] || this.active[j]) continue;
+        this.sea[j] = true;
+        queue.push(j);
+      }
+    }
   }
-  /** Direction of an adjacent water tile, if any (used to draw boats). */
+  /** Land tile next to water linked to the open sea. */
+  touchesSea(x: number, y: number) {
+    return DIRS4.some(([dx, dy]) => this.inBounds(x + dx, y + dy) && this.sea[(y + dy) * SIZE + x + dx]);
+  }
+  /** Direction of an adjacent water tile, if any (used to draw boats). Open sea comes first. */
   waterDir(x: number, y: number): [number, number] | null {
-    for (const [dx, dy] of DIRS4) if (!this.isActive(x + dx, y + dy)) return [dx, dy];
-    return null;
+    let lake: [number, number] | null = null;
+    for (const [dx, dy] of DIRS4) {
+      if (this.isActive(x + dx, y + dy)) continue;
+      if (this.inBounds(x + dx, y + dy) && !this.sea[(y + dy) * SIZE + x + dx]) lake ??= [dx, dy];
+      else return [dx, dy];
+    }
+    return lake;
+  }
+  /**
+   * Dig a channel from every open-sea building cut off from the sea, along the path
+   * that turns the least land into water (lakes on the way are crossed for free).
+   */
+  private openChannels() {
+    let dug = false;
+    for (const b of this.buildings) {
+      if (!BUILDINGS[b.type].openSea || !this.isCoast(b.x, b.y) || this.touchesSea(b.x, b.y)) continue;
+      const start = b.y * SIZE + b.x;
+      const cost = new Map<number, number>([[start, 0]]);
+      const prev = new Map<number, number>();
+      const deque = [start];
+      let end = -1;
+      while (deque.length) {
+        const i = deque.shift()!;
+        const x = i % SIZE;
+        const y = (i - x) / SIZE;
+        if (this.sea[i]) {
+          end = i;
+          break;
+        }
+        for (const [dx, dy] of DIRS4) {
+          const nx = x + dx;
+          const ny = y + dy;
+          const j = ny * SIZE + nx;
+          if (!this.inBounds(nx, ny) || this.buildingAt(nx, ny) || this.roads.has(j)) continue;
+          const step = this.active[j] ? 1 : 0;
+          const c = cost.get(i)! + step;
+          if (c >= (cost.get(j) ?? Infinity)) continue;
+          cost.set(j, c);
+          prev.set(j, i);
+          if (step) deque.push(j);
+          else deque.unshift(j);
+        }
+      }
+      if (end < 0) continue;
+      for (let i = prev.get(end); i !== undefined && i !== start; i = prev.get(i)) {
+        if (this.active[i]) this.inlets.add(i);
+      }
+      dug = true;
+      this.refreshMaps();
+    }
+    if (dug) this.networkDirty = true;
   }
   adjacentNodes(x: number, y: number, type: NodeType) {
     let n = 0;
@@ -424,6 +504,7 @@ export class Game {
     if (this.tileAt(x, y)!.node || this.buildingAt(x, y) || this.isRoad(x, y)) return 'Tile is occupied';
     if (def.placement === 'grass' && this.isCoast(x, y)) return 'Needs grass, not sand';
     if (def.placement === 'coast' && !this.isCoast(x, y)) return 'Must be built on the coast';
+    if (def.openSea && !this.touchesSea(x, y)) return 'Must face the open sea, not a lake';
     if (def.needsAdjacent && this.adjacentNodes(x, y, def.needsAdjacent) === 0)
       return `Needs ${NODES[def.needsAdjacent].plural} nearby`;
     if (def.maxCount && this.count(type) >= def.maxCount) return 'You can only build one';
@@ -568,9 +649,13 @@ export class Game {
       }
     }
     this.refreshMaps();
+    // Harbors whose channel ran into a new lake get it dug on through to the open sea.
+    this.openChannels();
     this.emit({ type: 'stage', from, to: this.stage });
     // Safety net: a coastal building that still ended up inland is packed up with a full refund.
-    const stranded = this.buildings.filter((b) => BUILDINGS[b.type].placement === 'coast' && !this.isCoast(b.x, b.y));
+    const stranded = this.buildings.filter(
+      (b) => BUILDINGS[b.type].placement === 'coast' && (!this.isCoast(b.x, b.y) || (BUILDINGS[b.type].openSea && !this.touchesSea(b.x, b.y))),
+    );
     for (const b of stranded) {
       this.buildings = this.buildings.filter((o) => o !== b);
       for (const [r, v] of costEntries(this.costOf(b.type))) this.res[r] += v;
