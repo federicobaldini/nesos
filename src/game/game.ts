@@ -1,24 +1,6 @@
 // The game state and the player's actions: building, roads, demolishing, research, island stages and saving.
 // The island's shape lives in IslandMap, the roads in RoadNetwork and each step's economy in simulation.ts.
-import {
-  BUILDINGS,
-  CLEAR_NODE_YIELD,
-  COST_GROWTH,
-  DEMOLISH_COST,
-  EDIBLES,
-  HALL_POP,
-  HAUL_MAX_LOSS,
-  NODES,
-  RAID,
-  STAGES,
-  TECHS,
-  TRANSPORT_TIERS,
-  TRIBUTE,
-  type BuildingId,
-  type Cost,
-  type NodeType,
-  type ResourceId,
-} from './defs';
+import { BUILDINGS, CLEAR_NODE_YIELD, DEMOLISH_COST, NODES, TECHS, TRIBUTE, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { annex } from './annex';
 import { Boons } from './boons';
 import { loadGame, saveGame } from './gameSave';
@@ -33,13 +15,15 @@ import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
 import { TechBonuses } from './techBonuses';
 import { Trade } from './trade';
+import * as rules from './town';
+import type { Town } from './town';
 import { costEntries, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
 
 /** Resources a new island starts with. */
 const START_RES: Cost = { wood: 5, stone: 6, fish: 15 };
 const START_POP = 2;
 
-export class Game {
+export class Game implements Town {
   readonly seed: number;
   readonly tiles: Tile[];
   stage = 0;
@@ -165,11 +149,14 @@ export class Game {
   adjacentNodes(x: number, y: number, type: NodeType) {
     return this.map.adjacentNodes(x, y, type);
   }
+  nodeAt(x: number, y: number) {
+    return this.tileAt(x, y)?.node ?? null;
+  }
   buildingAt(x: number, y: number) {
     return this.buildings.find((b) => b.x === x && b.y === y);
   }
   count(type: BuildingId) {
-    return this.buildings.filter((b) => b.type === type).length;
+    return rules.countOf(this, type);
   }
 
   // ---------- roads and hauling (see RoadNetwork) ----------
@@ -200,46 +187,31 @@ export class Game {
   }
   /** Share of output lost on the way to the depot. */
   haulLoss(b: Building) {
-    if (b.haul < 0 || this.boons.freeHaul) return 0;
-    const extra = Math.max(0, b.haul - this.bonuses.haulFreeTiles);
-    return Math.min(HAUL_MAX_LOSS, extra * TRANSPORT_TIERS[this.bonuses.transportTier].lossPerTile);
+    return rules.haulLoss(this, b);
   }
 
   // ---------- costs ----------
-  /** Price of the next building of a type: dearer with each one the player built (not those taken with an island). */
   costOf(type: BuildingId, countOffset = 0): Cost {
-    const own = this.buildings.filter((b) => b.type === type && !b.annexed).length;
-    const n = Math.max(0, own + countOffset);
-    const k = COST_GROWTH ** n * this.bonuses.buildCostMult;
-    const out: Cost = {};
-    for (const [r, v] of costEntries(BUILDINGS[type].cost)) out[r] = Math.ceil(v * k);
-    return this.boons.buildCost(type, out);
+    return rules.costOf(this, type, countOffset);
   }
   get roadCost() {
     return this.boons.roadCost;
   }
-  /** Price of the next stage, if there is one. */
   stageCost(): Cost | null {
-    const c = STAGES[this.stage].cost;
-    if (!c) return null;
-    const k = this.boons.stageCostMult;
-    const out: Cost = {};
-    for (const [r, v] of costEntries(c)) out[r] = Math.ceil(v * k);
-    return out;
+    return rules.stageCost(this);
   }
   /** Drachmae paid to tear a building down, and the share of its price given back. */
   get demolishTerms() {
     return this.boons.demolishTerms(DEMOLISH_COST.building);
   }
-  /** All edible goods together. */
   foodStock() {
-    return EDIBLES.reduce((n, r) => n + this.res[r], 0);
+    return rules.foodStock(this);
   }
   canAfford(c: Cost) {
-    return costEntries(c).every(([r, v]) => this.res[r] >= v);
+    return rules.canAfford(this, c);
   }
   pay(c: Cost) {
-    for (const [r, v] of costEntries(c)) this.res[r] -= v;
+    rules.pay(this, c);
   }
   refund(c: Cost, share = 1) {
     for (const [r, v] of costEntries(c)) this.res[r] += share === 1 ? v : Math.floor(v * share);
@@ -247,17 +219,7 @@ export class Game {
 
   // ---------- building ----------
   placementError(type: BuildingId, x: number, y: number): string | null {
-    const def = BUILDINGS[type];
-    if (this.stage < def.stage) return 'Locked';
-    if (!this.isActive(x, y)) return 'Not on the island';
-    if (this.tileAt(x, y)!.node || this.buildingAt(x, y) || this.isRoad(x, y)) return 'Tile is occupied';
-    if (def.placement === 'grass' && this.isCoast(x, y)) return 'Needs grass, not sand';
-    if (def.placement === 'coast' && !this.isCoast(x, y)) return 'Must be built on the coast';
-    if (def.openSea && !this.touchesSea(x, y)) return 'Must face the open sea, not a lake';
-    if (def.needsAdjacent && this.adjacentNodes(x, y, def.needsAdjacent) === 0) return `Needs ${NODES[def.needsAdjacent].plural} nearby`;
-    if (def.maxCount && this.count(type) >= def.maxCount) return 'You can only build one';
-    if (!this.canAfford(this.costOf(type))) return 'Not enough resources';
-    return null;
+    return rules.placementError(this, type, x, y);
   }
 
   place(type: BuildingId, x: number, y: number): boolean {
@@ -316,11 +278,7 @@ export class Game {
 
   // ---------- roads and clearing ----------
   roadError(x: number, y: number): string | null {
-    if (!this.isActive(x, y)) return 'Not on the island';
-    if (this.isRoad(x, y)) return 'Already a road';
-    if (this.tileAt(x, y)!.node || this.buildingAt(x, y)) return 'Tile is occupied';
-    if (!this.canAfford(this.roadCost)) return 'Not enough marble';
-    return null;
+    return rules.roadError(this, x, y);
   }
 
   placeRoad(x: number, y: number, quiet = false): boolean {
@@ -367,11 +325,8 @@ export class Game {
   }
 
   // ---------- technologies ----------
-  techState(id: string): 'done' | 'available' | 'locked' {
-    if (this.techs.has(id)) return 'done';
-    const tech = TECHS.find((t) => t.id === id)!;
-    if (this.stage < tech.stage || !tech.requires.every((r) => this.techs.has(r))) return 'locked';
-    return 'available';
+  techState(id: string) {
+    return rules.techState(this, id);
   }
 
   research(id: string): boolean {
@@ -384,9 +339,7 @@ export class Game {
   }
 
   popCap() {
-    let cap = HALL_POP[this.stage];
-    for (const b of this.buildings) if (b.status !== 'noRoad' && BUILDINGS[b.type].popCap) cap += BUILDINGS[b.type].popCap! + this.bonuses.housingBonus;
-    return cap;
+    return rules.popCap(this);
   }
 
   // ---------- island stages ----------
@@ -417,23 +370,10 @@ export class Game {
     refundStranded(this);
   }
 
-  /**
-   * Hoplites on duty in the barracks, less those away on an expedition, the strength of each
-   * (those short of bread fight weaker), and the places the barracks have for them.
-   */
+  /** Hoplites on duty in the barracks, less those away on an expedition, the strength of each, and the barracks' places. */
   hoplites() {
-    let count = 0;
-    let power = 0;
-    let places = 0;
-    for (const b of this.buildings) {
-      if (b.type !== 'barracks') continue;
-      places += BUILDINGS.barracks.workers;
-      if (!b.assigned) continue;
-      count += b.assigned;
-      power += b.assigned * (b.status === 'noInput' ? RAID.hungryStrength : 1);
-    }
-    const strength = count ? (power / count) * this.bonuses.soldierStrength : 0;
-    return { count: Math.max(0, count - this.expeditions.away), strength, places };
+    const men = rules.barracksMen(this);
+    return { ...men, count: Math.max(0, men.count - this.expeditions.away) };
   }
 
   /** Land of the player's island or of a rival. */

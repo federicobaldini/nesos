@@ -1,6 +1,6 @@
 // Trade: the ports the harbors deal with, the player's standing order for each good, and each step's selling and buying.
 import { PARTNERS, PARTNER_IDS, RESOURCE_IDS, RESOURCES, TRADE, type Cost, type OrderMode, type PartnerId, type ResourceId } from './defs';
-import type { Game } from './game';
+import { canAfford, pay, type Town } from './town';
 import { costEntries, type GameEvent } from './types';
 
 /** What harbors do with one good: sell the stock above the limit, or buy until the stock reaches it. */
@@ -42,7 +42,7 @@ export class Trade {
   capacity = 0;
 
   constructor(
-    private game: Game,
+    private game: Town,
     private emit: (e: GameEvent) => void,
   ) {}
 
@@ -111,8 +111,8 @@ export class Trade {
   }
   openRoute(p: PartnerId) {
     const cost = this.routeCost(p);
-    if (!this.canOpen(p) || !this.game.canAfford(cost)) return false;
-    this.game.pay(cost);
+    if (!this.canOpen(p) || !canAfford(this.game, cost)) return false;
+    pay(this.game, cost);
     this.open.add(p);
     this.emit({ type: 'toast', text: `Trade route to ${PARTNERS[p].name} opened. ${PARTNERS[p].desc}`, kind: 'good' });
     return true;

@@ -1,4 +1,4 @@
-// One simulation step: feed and grow the population, staff buildings, run production, and trade at the harbors.
+// One simulation step of a town, the player's or a rival's: feed and grow the population, staff buildings, run production, and trade at the harbors.
 import {
   BEACON_SELL_MULT,
   BUILDINGS,
@@ -9,7 +9,7 @@ import {
   RESOURCE_IDS,
   type ResourceId,
 } from './defs';
-import type { Game } from './game';
+import { foodStock, haulLoss, popCap, type Town } from './town';
 import { costEntries, crewMult, zeroRes, type Building } from './types';
 
 /** Below this share of its inputs a workshop counts as starved. */
@@ -19,7 +19,7 @@ const RATE_SMOOTHING = 1.5;
 
 type Flow = Record<ResourceId, number>;
 
-export function simulate(game: Game, dt: number) {
+export function simulate(game: Town, dt: number) {
   if (dt <= 0) return;
   const flow = zeroRes();
   feed(game, dt, flow);
@@ -36,19 +36,19 @@ export function simulate(game: Game, dt: number) {
 }
 
 /** Feed the population; it grows only while everyone has eaten. */
-function feed(game: Game, dt: number, flow: Flow) {
+function feed(game: Town, dt: number, flow: Flow) {
   const need = game.pop * FOOD_PER_POP * game.bonuses.foodUseMult * dt;
   const eaten = eat(game, need, flow, dt);
   game.fed = need > 0 ? eaten / need : 1;
-  const cap = game.popCap();
+  const cap = popCap(game);
   const growth = POP_GROWTH * game.bonuses.growthMult;
   if (game.fed > 0.99) game.pop = Math.min(cap, game.pop + growth * dt);
   if (game.pop > cap) game.pop = cap;
 }
 
 /** Eat from every edible good in proportion to its stock, so a varied pantry drains evenly. Returns the amount eaten. */
-function eat(game: Game, need: number, flow: Flow, dt: number) {
-  const stock = game.foodStock();
+function eat(game: Town, need: number, flow: Flow, dt: number) {
+  const stock = foodStock(game);
   if (stock <= 0 || need <= 0) return 0;
   const share = Math.min(1, need / stock);
   for (const r of EDIBLES) {
@@ -60,7 +60,7 @@ function eat(game: Game, need: number, flow: Flow, dt: number) {
 }
 
 /** First one worker each, in building order, then fill them up to capacity. Returns the idle citizens. */
-function staff(game: Game) {
+function staff(game: Town) {
   let free = Math.floor(game.pop * game.boons.workShare + 1e-6);
   for (const b of game.buildings) b.assigned = 0;
   const all = game.buildings.filter((b) => BUILDINGS[b.type].workers > 0 && !b.paused && game.isLinked(b));
@@ -82,7 +82,7 @@ function staff(game: Game) {
 }
 
 /** Why a building is not working at all this step, if it isn't. */
-function idleStatus(game: Game, b: Building) {
+function idleStatus(game: Town, b: Building) {
   if (!game.isLinked(b)) return 'noRoad';
   if (b.paused) return 'paused';
   if (BUILDINGS[b.type].workers > 0 && b.assigned === 0) return 'noWorkers';
@@ -91,7 +91,7 @@ function idleStatus(game: Game, b: Building) {
 }
 
 /** Run one building: use its inputs, make its outputs. Returns the goods per second it can ship. */
-function runBuilding(game: Game, b: Building, morale: number, beacon: boolean, dt: number, flow: Flow) {
+function runBuilding(game: Town, b: Building, morale: number, beacon: boolean, dt: number, flow: Flow) {
   const def = BUILDINGS[b.type];
   if (def.decor) return 0;
   const idle = idleStatus(game, b);
@@ -101,7 +101,7 @@ function runBuilding(game: Game, b: Building, morale: number, beacon: boolean, d
     return 0;
   }
   let mult = morale * crewMult(def, b.assigned);
-  if (def.workers > 0 && !def.depot) mult *= 1 - game.haulLoss(b);
+  if (def.workers > 0 && !def.depot) mult *= 1 - haulLoss(game, b);
   if (def.needsAdjacent) mult *= Math.min(MAX_ADJACENT_NODES, game.adjacentNodes(b.x, b.y, def.needsAdjacent));
   if (def.produces) mult *= game.bonuses.prodMult(b.type) * game.boons.prodMult(b);
   if (def.sells && beacon) mult *= BEACON_SELL_MULT;
@@ -117,7 +117,7 @@ function runBuilding(game: Game, b: Building, morale: number, beacon: boolean, d
 }
 
 /** Take a workshop's inputs; returns the share of them that was available (0-1). */
-function consume(game: Game, inputs: Partial<Flow>, mult: number, dt: number, flow: Flow) {
+function consume(game: Town, inputs: Partial<Flow>, mult: number, dt: number, flow: Flow) {
   let ratio = 1;
   for (const [r, rate] of costEntries(inputs)) {
     const want = rate * mult * dt;
