@@ -5,6 +5,7 @@ import { audio, type Sfx } from './audio/audio';
 import type { IconId } from './ui/icons';
 import { Renderer } from './render/renderer';
 import { Hud, fmt, type Controller } from './ui/hud';
+import { daylight } from './render/daylight';
 import { fillStaticIcons, setupSettings, setupTitleScreen } from './ui/menus';
 import { setupTechTree } from './ui/tech';
 
@@ -275,6 +276,8 @@ function frame(now: number) {
   const dt = Math.min(0.25, (now - last) / 1000);
   last = now;
   game.tick(dt);
+  daylight.advance(dt);
+  audio.setNight(daylight.sample().night);
   panWithKeys(dt);
   renderer.draw(now / 1000);
   if (now - lastHud > 100) {

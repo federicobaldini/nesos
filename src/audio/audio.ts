@@ -49,6 +49,8 @@ export class AudioEngine {
   private step = 0;
   private melody: (number | null)[] = [];
 
+  /** 0 by day, 1 at night: the music grows sparser, softer and darker. */
+  private night = 0;
   musicVolume = 0.5;
   sfxVolume = 0.7;
 
@@ -117,6 +119,9 @@ export class AudioEngine {
     this.applyVolumes();
     this.persist();
   }
+  setNight(n: number) {
+    this.night = n;
+  }
   private persist() {
     localStorage.setItem('isolotto-audio', JSON.stringify({ music: this.musicVolume, sfx: this.sfxVolume }));
   }
@@ -155,15 +160,18 @@ export class AudioEngine {
       if (bar % 2 === 0) this.melody = this.makePhrase(chord, section[(bar + 1) % 4]);
     }
     if (inBar === 4) this.bass(t, chord.bass + 7, this.eighth * 3);
-    this.pluck(t, chord.arp[ARP_PATTERN[inBar]], this.eighth * 3, 0.1, 2200, 0.25);
-    if (inBar === 0 || inBar === 5) this.frameDrum(t, 0.22);
-    if (inBar === 3 || (inBar === 7 && Math.random() < 0.5)) this.frameDrum(t, 0.08);
+    const dark = 1 - this.night * 0.45;
+    // at night the lyre only plucks on the beat and the drum barely whispers
+    if (inBar % 2 === 0 || Math.random() > this.night)
+      this.pluck(t, chord.arp[ARP_PATTERN[inBar]], this.eighth * 3, 0.1, 2200 * dark, 0.25 + this.night * 0.15);
+    if (inBar === 0 || inBar === 5) this.frameDrum(t, 0.22 * (1 - this.night * 0.7));
+    if (this.night < 0.5 && (inBar === 3 || (inBar === 7 && Math.random() < 0.5))) this.frameDrum(t, 0.08);
 
     const note = this.melody[(bar % 2) * 8 + inBar];
     if (note != null) {
       const held = this.melody[(bar % 2) * 8 + inBar + 1] === undefined || this.melody[(bar % 2) * 8 + inBar + 1] === null;
       if (held && Math.random() < 0.5) this.aulos(t, note, this.eighth * 2);
-      else this.pluck(t, note, this.eighth * 3, 0.13, 2600, 0.35);
+      else this.pluck(t, note, this.eighth * 3, 0.13, 2600 * dark, 0.35 + this.night * 0.15);
     }
   }
 
@@ -278,7 +286,7 @@ export class AudioEngine {
     lp.frequency.value = 900;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.025, t + dur * 0.4);
+    g.gain.linearRampToValueAtTime(0.025 * (1 + this.night * 0.8), t + dur * 0.4);
     g.gain.linearRampToValueAtTime(0, t + dur * 1.05);
     lp.connect(g);
     g.connect(this.musicBus);
