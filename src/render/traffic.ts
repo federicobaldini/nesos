@@ -215,5 +215,5 @@ export class Traffic {
 }
 
 function usesGood(game: Game, def: BuildingDef, r: ResourceId) {
-  return (r === 'food' && !!def.popCap) || !!def.consumes?.[r] || (!!def.sells && game.sell[r]);
+  return (!!RESOURCES[r].edible && !!def.popCap) || !!def.consumes?.[r] || (!!def.sells && game.sell[r]);
 }

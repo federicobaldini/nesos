@@ -121,6 +121,7 @@ export class InfoPanel {
       const homes = g.buildings.filter((o) => o.status !== 'noRoad').reduce((n, o) => n + (BUILDINGS[o.type].popCap ?? 0), 0);
       return [`${icon('people')} Houses ${g.popCap() - homes} people. Expand the island from the panel on the left.`, 'ok'];
     }
+    if (def.decor) return [`${icon('star')} An ornament: it needs no road and no workers.`, 'ok'];
     switch (b.status) {
       case 'noRoad':
         return [`${icon('noroad')} Not connected. Build a road (R) from here to the Agora.`, 'bad'];

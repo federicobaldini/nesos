@@ -5,6 +5,7 @@ import {
   CLEAR_NODE_YIELD,
   COST_GROWTH,
   DEMOLISH_COST,
+  EDIBLES,
   HALL_POP,
   HAUL_MAX_LOSS,
   NODES,
@@ -26,7 +27,7 @@ import { TechBonuses } from './techBonuses';
 import { costEntries, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
 
 /** Resources a new island starts with. */
-const START_RES: Cost = { wood: 5, stone: 6, food: 15 };
+const START_RES: Cost = { wood: 5, stone: 6, fish: 15 };
 const START_POP = 2;
 
 export class Game {
@@ -91,7 +92,7 @@ export class Game {
 
   toSave(): SaveData {
     return {
-      version: 3,
+      version: 4,
       seed: this.seed,
       stage: this.stage,
       res: { ...this.res },
@@ -194,6 +195,10 @@ export class Game {
     for (const [r, v] of costEntries(BUILDINGS[type].cost)) out[r] = Math.ceil(v * k);
     return out;
   }
+  /** All edible goods together. */
+  foodStock() {
+    return EDIBLES.reduce((n, r) => n + this.res[r], 0);
+  }
   canAfford(c: Cost) {
     return costEntries(c).every(([r, v]) => this.res[r] >= v);
   }
@@ -227,7 +232,7 @@ export class Game {
     }
     this.pay(this.costOf(type));
     this.addBuilding(type, x, y);
-    if (!this.isLinked({ x, y })) this.toast('Connect it to the Agora with a road (R) so it can work.');
+    if (!BUILDINGS[type].decor && !this.isLinked({ x, y })) this.toast('Connect it to the Agora with a road (R) so it can work.');
     if (type === 'harbor' && this.count('harbor') === 1)
       this.toast('Your harbor sells the goods marked for sale: use the coin buttons on the resources at the top.');
     return true;

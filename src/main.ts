@@ -3,7 +3,6 @@ import { BUILD_ORDER, STAGES, type Tool } from './game/defs';
 import { Game } from './game/game';
 import { parseSave, type Building } from './game/types';
 import { audio, type Sfx } from './audio/audio';
-import type { IconId } from './ui/icons';
 import { Renderer } from './render/renderer';
 import { fmt } from './ui/dom';
 import { Hud, type Controller } from './ui/hud';
@@ -263,9 +262,9 @@ function handleClick(sx: number, sy: number) {
   const node = game.tileAt(t.x, t.y)?.node;
   const got = game.gather(t.x, t.y);
   if (got && node) {
-    renderer.addParticle(t.x, t.y, `+${got.amount}`, (node === 'bush' ? 'fig' : got.res) as IconId);
+    renderer.addParticle(t.x, t.y, `+${got.amount}`, got.res);
     renderer.wobbleTile(t.x, t.y);
-    const sounds: Record<string, Sfx> = { wood: 'chop', stone: 'stone', ore: 'stone', food: 'rustle' };
+    const sounds: Record<string, Sfx> = { wood: 'chop', stone: 'stone', ore: 'stone', figs: 'rustle' };
     audio.play(sounds[got.res] ?? 'click');
     return;
   }

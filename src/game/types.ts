@@ -21,7 +21,7 @@ export interface Building {
 }
 
 export interface SaveData {
-  version: 3;
+  version: 4;
   seed: number;
   stage: number;
   res: Record<ResourceId, number>;
@@ -40,14 +40,31 @@ export interface SaveData {
 /** Version 2 saves had four stages (Camp, Village, Town, Polis); this is where each one sits now. */
 const V2_STAGE_INDEX = [0, 2, 4, 6];
 
-/** Reads a save from JSON text: undefined when it is not a save of the current or previous format. */
+/** Saves before version 4 had a single food good, which came from fishing huts, barley fields and fig trees. */
+const OLD_FOOD = 'food';
+
+type OldSave = Omit<SaveData, 'version'> & { version: number };
+
+/** Brings an older save up to the current format. */
+function migrate(data: OldSave): SaveData {
+  if (data.version === 2) data.stage = V2_STAGE_INDEX[data.stage] ?? data.stage;
+  if (data.version < 4) {
+    const res = data.res as Record<string, number>;
+    const sell = data.sell as Record<string, boolean>;
+    res.fish = res[OLD_FOOD] ?? 0;
+    sell.fish = !!sell[OLD_FOOD];
+    delete res[OLD_FOOD];
+    delete sell[OLD_FOOD];
+  }
+  return { ...data, version: 4 };
+}
+
+/** Reads a save from JSON text: undefined when it is not a save of the current or an earlier supported format. */
 export function parseSave(raw: string): SaveData | undefined {
   try {
-    const data = JSON.parse(raw) as Omit<SaveData, 'version'> & { version: number };
-    const valid = (data?.version === 2 || data?.version === 3) && Number.isFinite(data.seed) && Array.isArray(data.buildings) && typeof data.res === 'object';
-    if (!valid) return undefined;
-    if (data.version === 2) data.stage = V2_STAGE_INDEX[data.stage] ?? data.stage;
-    return { ...data, version: 3 };
+    const data = JSON.parse(raw) as OldSave;
+    const valid = [2, 3, 4].includes(data?.version) && Number.isFinite(data.seed) && Array.isArray(data.buildings) && typeof data.res === 'object';
+    return valid ? migrate(data) : undefined;
   } catch {
     return undefined;
   }

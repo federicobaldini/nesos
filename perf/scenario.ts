@@ -14,7 +14,7 @@ const plenty = () => Object.fromEntries(RESOURCE_IDS.map((r) => [r, 1e7])) as Sa
 
 function blankSave(stage: number): SaveData {
   return {
-    version: 3,
+    version: 4,
     seed: SEED,
     stage,
     res: plenty(),

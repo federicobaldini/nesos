@@ -13,11 +13,12 @@ interface Category {
 const CATEGORIES: Category[] = [
   { name: 'Roads', icon: 'road', items: ['road', 'demolish'] },
   { name: 'Homes', icon: 'house', items: ['house'] },
-  { name: 'Food', icon: 'food', items: ['garden', 'fishery'] },
-  { name: 'Resources', icon: 'woodcutter', items: ['woodcutter', 'quarry', 'olivegrove', 'mine', 'papermaker'] },
-  { name: 'Workshops', icon: 'oil', items: ['oilpress', 'sawmill', 'kiln', 'foundry', 'scriptorium'] },
+  { name: 'Food', icon: 'food', items: ['fishery', 'orchard', 'garden', 'mill'] },
+  { name: 'Resources', icon: 'woodcutter', items: ['woodcutter', 'quarry', 'olivegrove', 'vineyard', 'fold', 'mine', 'papermaker'] },
+  { name: 'Workshops', icon: 'oil', items: ['oilpress', 'winery', 'weaver', 'sawmill', 'kiln', 'foundry', 'scriptorium'] },
   { name: 'Learning', icon: 'wisdom', items: ['school', 'academy'] },
   { name: 'Trade', icon: 'harbor', items: ['harbor', 'storehouse', 'lighthouse'] },
+  { name: 'Decor', icon: 'cypresses', items: ['cypresses', 'shrine', 'fountain', 'statue'] },
 ];
 
 type ToolOnly = 'road' | 'demolish';
@@ -178,7 +179,7 @@ export class BuildMenu {
     if (def.workers) rows.push(tipRow('Workers', `${icon('worker')} up to ${def.workers}`));
     if (def.popCap) rows.push(tipRow('Houses', `${icon('people')} +${def.popCap}`));
     rows.push(...ioRows(def.consumes, def.produces, def.sells));
-    rows.push(tipRow('Place', `${PLACEMENT_TEXT[def.placement]} · by a road`));
+    rows.push(tipRow('Place', def.decor ? PLACEMENT_TEXT[def.placement] : `${PLACEMENT_TEXT[def.placement]} · by a road`));
     if (def.needsAdjacent) rows.push(tipRow('Bonus', `×1 per adjacent ${NODES[def.needsAdjacent].name.toLowerCase()} (max ${MAX_ADJACENT_NODES})`));
     const key = hotkey(id);
     const lock = g.stage < def.stage ? `<div class="tip-lock">${icon('lock')} Unlocks when your island becomes a ${STAGES[def.stage].name}</div>` : '';

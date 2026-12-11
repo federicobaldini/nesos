@@ -2,6 +2,7 @@
 import {
   BEACON_SELL_MULT,
   BUILDINGS,
+  EDIBLES,
   FOOD_PER_POP,
   MAX_ADJACENT_NODES,
   POP_GROWTH,
@@ -38,14 +39,25 @@ export function simulate(game: Game, dt: number) {
 /** Feed the population; it grows only while everyone has eaten. */
 function feed(game: Game, dt: number, flow: Flow) {
   const need = game.pop * FOOD_PER_POP * game.bonuses.foodUseMult * dt;
-  const eaten = Math.min(need, game.res.food);
-  game.res.food -= eaten;
-  flow.food -= eaten / dt;
+  const eaten = eat(game, need, flow, dt);
   game.fed = need > 0 ? eaten / need : 1;
   const cap = game.popCap();
   const growth = POP_GROWTH * game.bonuses.growthMult;
   if (game.fed > 0.99) game.pop = Math.min(cap, game.pop + growth * dt);
   if (game.pop > cap) game.pop = cap;
+}
+
+/** Eat from every edible good in proportion to its stock, so a varied pantry drains evenly. Returns the amount eaten. */
+function eat(game: Game, need: number, flow: Flow, dt: number) {
+  const stock = game.foodStock();
+  if (stock <= 0 || need <= 0) return 0;
+  const share = Math.min(1, need / stock);
+  for (const r of EDIBLES) {
+    const used = game.res[r] * share;
+    game.res[r] -= used;
+    flow[r] -= used / dt;
+  }
+  return Math.min(need, stock);
 }
 
 /** First one worker each, in building order, then fill them up to capacity. Returns the idle citizens. */
@@ -78,6 +90,7 @@ function idleStatus(game: Game, b: Building) {
 /** Run one building: use its inputs, make its outputs. Returns the goods per second it can sell. */
 function runBuilding(game: Game, b: Building, morale: number, beacon: boolean, dt: number, flow: Flow) {
   const def = BUILDINGS[b.type];
+  if (def.decor) return 0;
   const idle = idleStatus(game, b);
   if (idle) {
     b.status = idle;

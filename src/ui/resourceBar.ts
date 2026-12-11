@@ -1,13 +1,13 @@
 // Top bar resources: core chips, goods pinned by the player, the Goods drop-down with sell and pin toggles, and the music button.
 import { audio } from '../audio/audio';
-import { RESOURCE_GROUPS, RESOURCE_IDS, RESOURCES, type ResourceId } from '../game/defs';
+import { EDIBLES, RESOURCE_GROUPS, RESOURCE_IDS, RESOURCES, type ResourceId } from '../game/defs';
 import type { Game } from '../game/game';
 import { $, Dropdown, el, fitX, fmt, fmtRate, setText } from './dom';
 import { icon } from './icons';
 
 const PIN_KEY = 'nesos-pinned';
-/** Order of the always-visible resources in the top bar. */
-const CORE_ORDER: ResourceId[] = ['gold', 'food', 'wisdom'];
+/** Order of the always-visible resources in the top bar; the food chip (every edible good together) follows the first. */
+const CORE_ORDER: ResourceId[] = ['gold', 'wisdom'];
 /** With more chips than this the bar switches to its compact layout. */
 const CROWDED_BAR = 9;
 /** A good running down below this amount lights the warning dot on the Goods button. */
@@ -25,6 +25,7 @@ interface GoodsRow extends Chip {
 
 export class ResourceBar {
   private chips = new Map<ResourceId, Chip>();
+  private food: Chip;
   private rows = new Map<ResourceId, GoodsRow>();
   private goods: Dropdown;
   /** Goods the player pinned to the top bar (a UI preference, kept outside the save). */
@@ -37,6 +38,8 @@ export class ResourceBar {
     const bar = $('resources');
     const order = [...CORE_ORDER, ...RESOURCE_IDS.filter((r) => !CORE_ORDER.includes(r))];
     for (const r of order) bar.appendChild(this.buildChip(r));
+    this.food = this.buildFoodChip();
+    bar.children[0].after(this.food.root);
     const btn = el('button', 'chip goods-btn', `<span class="ic">${icon('storehouse')}</span><b>Goods</b>${icon('caret', 'caret')}<span class="dot"></span>`);
     btn.title = 'All goods: amounts, selling and pinning to the bar';
     bar.appendChild(btn);
@@ -67,6 +70,18 @@ export class ResourceBar {
     }
     this.chips.set(r, { root: chip, amt, rate, sell });
     return chip;
+  }
+
+  /** All food in one chip: citizens eat a little of every edible good. */
+  private buildFoodChip(): Chip {
+    const chip = el('div', 'chip res');
+    chip.title = 'Food: ' + EDIBLES.map((r) => RESOURCES[r].name.toLowerCase()).join(', ') + '. Citizens eat a little of each.';
+    const amt = el('span', 'amt', '0');
+    const rate = el('span', 'rate');
+    const nums = el('span', 'nums');
+    nums.append(amt, rate);
+    chip.append(el('span', 'ic', icon('food')), nums);
+    return { root: chip, amt, rate };
   }
 
   /** Every non-core resource, grouped, with sell and pin toggles. */
@@ -136,6 +151,11 @@ export class ResourceBar {
       c.rate.className = 'rate ' + (g.rates[r] < 0 ? 'neg' : 'pos');
       c.sell?.classList.toggle('on', g.sell[r]);
     }
+    shown++;
+    const foodRate = EDIBLES.reduce((n, r) => n + g.rates[r], 0);
+    setText(this.food.amt, fmt(g.foodStock()));
+    setText(this.food.rate, fmtRate(foodRate));
+    this.food.rate.className = 'rate ' + (foodRate < 0 ? 'neg' : 'pos');
     this.updateGoods();
     const many = shown > CROWDED_BAR;
     $('resources').classList.toggle('many', many);

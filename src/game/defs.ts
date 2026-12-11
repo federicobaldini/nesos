@@ -3,9 +3,16 @@
 export type ResourceId =
   | 'wood'
   | 'stone'
-  | 'food'
+  | 'fish'
+  | 'figs'
+  | 'grain'
+  | 'bread'
   | 'olives'
   | 'oil'
+  | 'grapes'
+  | 'wine'
+  | 'wool'
+  | 'cloth'
   | 'planks'
   | 'terracotta'
   | 'ore'
@@ -22,8 +29,14 @@ export type BuildingId =
   | 'quarry'
   | 'garden'
   | 'fishery'
+  | 'orchard'
+  | 'mill'
   | 'olivegrove'
+  | 'vineyard'
+  | 'fold'
   | 'oilpress'
+  | 'winery'
+  | 'weaver'
   | 'sawmill'
   | 'kiln'
   | 'harbor'
@@ -34,7 +47,11 @@ export type BuildingId =
   | 'scriptorium'
   | 'school'
   | 'academy'
-  | 'lighthouse';
+  | 'lighthouse'
+  | 'cypresses'
+  | 'shrine'
+  | 'fountain'
+  | 'statue';
 export type Cost = Partial<Record<ResourceId, number>>;
 /** What the player can place: a building, a road, or the demolish tool. */
 export type Tool = BuildingId | 'road' | 'demolish';
@@ -42,9 +59,16 @@ export type Tool = BuildingId | 'road' | 'demolish';
 export const RESOURCE_IDS: ResourceId[] = [
   'wood',
   'stone',
-  'food',
+  'fish',
+  'figs',
+  'grain',
+  'bread',
   'olives',
   'oil',
+  'grapes',
+  'wine',
+  'wool',
+  'cloth',
   'planks',
   'terracotta',
   'ore',
@@ -55,8 +79,9 @@ export const RESOURCE_IDS: ResourceId[] = [
   'gold',
 ];
 
-export type ResourceGroup = 'core' | 'raw' | 'crafted';
+export type ResourceGroup = 'core' | 'food' | 'raw' | 'crafted';
 export const RESOURCE_GROUPS: { id: Exclude<ResourceGroup, 'core'>; name: string }[] = [
+  { id: 'food', name: 'Food' },
   { id: 'raw', name: 'Raw materials' },
   { id: 'crafted', name: 'Crafted goods' },
 ];
@@ -67,6 +92,8 @@ export interface ResourceDef {
   price: number;
   /** core: always in the top bar; the others are listed in the Goods panel. */
   group: ResourceGroup;
+  /** Citizens eat it. */
+  edible?: boolean;
   /** Not a good that is carried around (knowledge). */
   intangible?: boolean;
   /** Island stage (0-based) from which it shows in the resource bar. */
@@ -76,9 +103,16 @@ export interface ResourceDef {
 export const RESOURCES: Record<ResourceId, ResourceDef> = {
   wood: { name: 'Wood', price: 1, group: 'raw' },
   stone: { name: 'Marble', price: 1.5, group: 'raw' },
-  food: { name: 'Food', price: 1, group: 'core' },
+  fish: { name: 'Fish', price: 1, group: 'food', edible: true },
+  figs: { name: 'Figs', price: 1.5, group: 'food', edible: true },
+  bread: { name: 'Bread', price: 3, group: 'food', edible: true },
+  grain: { name: 'Barley', price: 1, group: 'raw' },
   olives: { name: 'Olives', price: 2, group: 'raw' },
   oil: { name: 'Olive oil', price: 10, group: 'crafted', stage: 1 },
+  grapes: { name: 'Grapes', price: 2, group: 'raw', stage: 1 },
+  wine: { name: 'Wine', price: 12, group: 'crafted', stage: 2 },
+  wool: { name: 'Wool', price: 3, group: 'raw', stage: 1 },
+  cloth: { name: 'Cloth', price: 12, group: 'crafted', stage: 2 },
   planks: { name: 'Planks', price: 4, group: 'crafted', stage: 1 },
   terracotta: { name: 'Terracotta', price: 6, group: 'crafted', stage: 3 },
   ore: { name: 'Copper ore', price: 3, group: 'raw', stage: 2 },
@@ -89,10 +123,13 @@ export const RESOURCES: Record<ResourceId, ResourceDef> = {
   gold: { name: 'Drachmae', price: 0, group: 'core' },
 };
 
+/** What citizens eat, in the order the resource list gives them. */
+export const EDIBLES = RESOURCE_IDS.filter((r) => RESOURCES[r].edible);
+
 export const NODES: Record<NodeType, { name: string; plural: string; gives: ResourceId }> = {
   tree: { name: 'Pine', plural: 'pines', gives: 'wood' },
   rock: { name: 'Marble rock', plural: 'marble rocks', gives: 'stone' },
-  bush: { name: 'Fig tree', plural: 'fig trees', gives: 'food' },
+  bush: { name: 'Fig tree', plural: 'fig trees', gives: 'figs' },
   copper: { name: 'Copper vein', plural: 'copper veins', gives: 'ore' },
 };
 
@@ -119,6 +156,8 @@ export interface BuildingDef {
   /** Coastal building that must face the open sea, not an inland lake. */
   openSea?: boolean;
   maxCount?: number;
+  /** Purely ornamental: no workers, no road needed, never shows a status. */
+  decor?: boolean;
   buildable: boolean;
 }
 
@@ -167,11 +206,11 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   garden: {
     name: 'Barley Field',
-    desc: 'Grows barley for bread to feed your people. Needs grass.',
+    desc: 'Grows barley. A mill turns it into bread to feed your people. Needs grass.',
     stage: 0,
     cost: { wood: 15, stone: 5 },
     workers: 1,
-    produces: { food: 0.45 },
+    produces: { grain: 0.45 },
     placement: 'grass',
     buildable: true,
   },
@@ -181,8 +220,29 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 18 },
     workers: 1,
-    produces: { food: 0.6 },
+    produces: { fish: 0.6 },
     placement: 'coast',
+    buildable: true,
+  },
+  orchard: {
+    name: 'Fig Orchard',
+    desc: 'Sweet figs, eaten fresh or dried in the sun. Needs grass.',
+    stage: 0,
+    cost: { wood: 15, stone: 5 },
+    workers: 1,
+    produces: { figs: 0.35 },
+    placement: 'grass',
+    buildable: true,
+  },
+  mill: {
+    name: 'Mill',
+    desc: 'A donkey turns the millstone, and the flour is baked into bread in the oven next door.',
+    stage: 0,
+    cost: { wood: 25, stone: 15 },
+    workers: 2,
+    consumes: { grain: 0.6 },
+    produces: { bread: 0.6 },
+    placement: 'land',
     buildable: true,
   },
   olivegrove: {
@@ -195,6 +255,26 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     placement: 'grass',
     buildable: true,
   },
+  vineyard: {
+    name: 'Vineyard',
+    desc: 'Rows of vines on wooden stakes, heavy with grapes. Needs grass.',
+    stage: 1,
+    cost: { wood: 30, stone: 10 },
+    workers: 1,
+    produces: { grapes: 0.35 },
+    placement: 'grass',
+    buildable: true,
+  },
+  fold: {
+    name: 'Sheepfold',
+    desc: 'A stone pen where shepherds raise sheep for their wool. Needs grass.',
+    stage: 1,
+    cost: { wood: 30, stone: 15 },
+    workers: 1,
+    produces: { wool: 0.25 },
+    placement: 'grass',
+    buildable: true,
+  },
   oilpress: {
     name: 'Oil Press',
     desc: 'Presses olives into precious olive oil.',
@@ -203,6 +283,28 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     workers: 2,
     consumes: { olives: 0.6 },
     produces: { oil: 0.2 },
+    placement: 'land',
+    buildable: true,
+  },
+  winery: {
+    name: 'Winery',
+    desc: 'Grapes are trodden in a stone vat and the must ferments in sealed jars.',
+    stage: 2,
+    cost: { wood: 30, stone: 30, planks: 10 },
+    workers: 2,
+    consumes: { grapes: 0.6 },
+    produces: { wine: 0.2 },
+    placement: 'land',
+    buildable: true,
+  },
+  weaver: {
+    name: 'Weaver',
+    desc: 'Spins wool and weaves it into cloth on a loom hung with clay weights.',
+    stage: 2,
+    cost: { planks: 25, stone: 20 },
+    workers: 2,
+    consumes: { wool: 0.4 },
+    produces: { cloth: 0.15 },
     placement: 'land',
     buildable: true,
   },
@@ -326,6 +428,46 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     maxCount: 1,
     buildable: true,
   },
+  cypresses: {
+    name: 'Cypress Garden',
+    desc: 'Tall cypresses and a bed of flowers. Purely for beauty.',
+    stage: 0,
+    cost: { wood: 8 },
+    workers: 0,
+    placement: 'land',
+    decor: true,
+    buildable: true,
+  },
+  shrine: {
+    name: 'Roadside Shrine',
+    desc: 'A stone pillar to Hermes, guardian of travellers, with offerings at its foot. Purely for beauty.',
+    stage: 0,
+    cost: { stone: 15 },
+    workers: 0,
+    placement: 'land',
+    decor: true,
+    buildable: true,
+  },
+  fountain: {
+    name: 'Fountain',
+    desc: 'Spring water pours from a lion head into a marble basin. Purely for beauty.',
+    stage: 2,
+    cost: { stone: 40, planks: 10 },
+    workers: 0,
+    placement: 'land',
+    decor: true,
+    buildable: true,
+  },
+  statue: {
+    name: 'Bronze Statue',
+    desc: 'A hero cast in bronze on a marble plinth. Purely for beauty.',
+    stage: 3,
+    cost: { stone: 30, bronze: 10 },
+    workers: 0,
+    placement: 'land',
+    decor: true,
+    buildable: true,
+  },
 };
 
 export const BUILD_ORDER: BuildingId[] = [
@@ -334,8 +476,14 @@ export const BUILD_ORDER: BuildingId[] = [
   'quarry',
   'garden',
   'fishery',
+  'orchard',
+  'mill',
   'olivegrove',
+  'vineyard',
+  'fold',
   'oilpress',
+  'winery',
+  'weaver',
   'sawmill',
   'kiln',
   'harbor',
@@ -347,11 +495,15 @@ export const BUILD_ORDER: BuildingId[] = [
   'school',
   'academy',
   'lighthouse',
+  'cypresses',
+  'shrine',
+  'fountain',
+  'statue',
 ];
 
 // ---------------- economy ----------------
 
-/** Food eaten per citizen per second. */
+/** Food eaten per citizen per second, taken from every edible good in proportion to the stock. */
 export const FOOD_PER_POP = 0.06;
 /** Citizens gained per second while everyone is fed and there is room. */
 export const POP_GROWTH = 0.2;
@@ -398,9 +550,9 @@ export type AgoraLook = 'camp' | 'megaron' | 'stoa' | 'temple';
 
 export const STAGES: StageDef[] = [
   { name: 'Camp', radius: 5.3, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '', agora: 'camp' },
-  { name: 'Hamlet', radius: 6.3, cost: { planks: 40, oil: 10, gold: 150 }, unlocks: 'Oil Press, Carpenter, more land', agora: 'megaron' },
-  { name: 'Village', radius: 7.2, cost: { planks: 80, oil: 30, paper: 30, gold: 400 }, unlocks: 'Storehouse, Copper Mine, Papyrus Workshop, more land', agora: 'megaron' },
-  { name: 'Market Town', radius: 8.5, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, more land', agora: 'stoa' },
+  { name: 'Hamlet', radius: 6.3, cost: { planks: 40, oil: 10, wool: 15, gold: 150 }, unlocks: 'Oil Press, Carpenter, Vineyard, Sheepfold, more land', agora: 'megaron' },
+  { name: 'Village', radius: 7.2, cost: { planks: 80, paper: 30, cloth: 20, wine: 20, gold: 400 }, unlocks: 'Storehouse, Copper Mine, Papyrus Workshop, Winery, Weaver, Fountain, more land', agora: 'megaron' },
+  { name: 'Market Town', radius: 8.5, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, Bronze Statue, more land', agora: 'stoa' },
   { name: 'Town', radius: 9.8, cost: { bronze: 50, scrolls: 30, wisdom: 25, gold: 2000 }, unlocks: 'Scriptorium, School, more land', agora: 'stoa' },
   { name: 'City', radius: 11.5, cost: { terracotta: 150, bronze: 80, wisdom: 60, gold: 4000 }, unlocks: 'Beacon Tower, more land', agora: 'stoa' },
   { name: 'Polis', radius: 99, cost: null, unlocks: 'Academy, a marble temple, the whole island', agora: 'temple' },
@@ -426,7 +578,7 @@ export type TechEffect =
   /** Cost of every building. */
   | { kind: 'buildCost'; mult: number };
 
-export type TechBranch = 'crafts' | 'farming' | 'sea' | 'transport' | 'civic' | 'learning';
+export type TechBranch = 'crafts' | 'farming' | 'sea' | 'transport' | 'civic' | 'learning' | 'household';
 export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
   { id: 'crafts', name: 'Crafts' },
   { id: 'farming', name: 'Farming' },
@@ -434,6 +586,7 @@ export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
   { id: 'transport', name: 'Transport' },
   { id: 'civic', name: 'Civic life' },
   { id: 'learning', name: 'Learning' },
+  { id: 'household', name: 'Household' },
 ];
 
 export interface TechDef {
@@ -489,7 +642,7 @@ export const TECHS: TechDef[] = [
 
   // Civic life: homes, people and building
   { id: 'courtyards', name: 'Courtyard Houses', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 0, cost: { gold: 50 }, requires: [], stage: 0, effects: [{ kind: 'housing', add: 2 }] },
-  { id: 'festivals', name: 'Festivals', desc: 'Feasts for the gods draw settlers: the population grows twice as fast.', branch: 'civic', tier: 1, cost: { gold: 100, food: 100 }, requires: ['courtyards'], stage: 0, effects: [{ kind: 'growth', mult: 2 }] },
+  { id: 'festivals', name: 'Festivals', desc: 'Feasts for the gods draw settlers: the population grows twice as fast.', branch: 'civic', tier: 1, cost: { gold: 100, bread: 60 }, requires: ['courtyards'], stage: 0, effects: [{ kind: 'growth', mult: 2 }] },
   { id: 'wells', name: 'Public Wells', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 2, cost: { gold: 340, stone: 70 }, requires: ['festivals'], stage: 2, effects: [{ kind: 'housing', add: 2 }] },
   { id: 'guilds', name: 'Builders\' Guilds', desc: 'Skilled builders: every building costs 15% less.', branch: 'civic', tier: 3, cost: { gold: 770, planks: 130 }, requires: ['wells', 'masonry'], stage: 2, effects: [{ kind: 'buildCost', mult: 0.85 }] },
   { id: 'democracy', name: 'Democracy', desc: 'Citizens vote in the assembly: all buildings produce 10% more.', branch: 'civic', tier: 4, cost: { gold: 1700, wisdom: 55 }, requires: ['guilds', 'philosophy'], stage: 4, effects: [{ kind: 'allProduction', mult: 1.1 }] },
@@ -501,4 +654,12 @@ export const TECHS: TechDef[] = [
   { id: 'philosophy', name: 'Philosophy', desc: 'All buildings produce 10% more.', branch: 'learning', tier: 3, cost: { gold: 880, wisdom: 35 }, requires: ['inkRecipes'], stage: 4, effects: [{ kind: 'allProduction', mult: 1.1 }] },
   { id: 'mathematics', name: 'Mathematics', desc: 'Schools and the Academy produce 50% more wisdom.', branch: 'learning', tier: 4, cost: { gold: 1400, wisdom: 70 }, requires: ['philosophy'], stage: 5, effects: [{ kind: 'production', building: 'school', mult: 1.5 }, { kind: 'production', building: 'academy', mult: 1.5 }] },
   { id: 'library', name: 'Great Library', desc: 'Scriptoria copy 50% more scrolls and papyrus sells for 50% more.', branch: 'learning', tier: 5, cost: { gold: 2450, scrolls: 140, wisdom: 110 }, requires: ['mathematics'], stage: 6, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.5 }, { kind: 'price', res: 'paper', mult: 1.5 }] },
+
+  // Household: bread, figs, wool and cloth, wine
+  { id: 'donkeyMills', name: 'Donkey Mills', desc: 'A donkey at the millstone instead of hand querns: mills grind 50% more.', branch: 'household', tier: 0, cost: { gold: 45 }, requires: [], stage: 0, effects: [{ kind: 'production', building: 'mill', mult: 1.5 }] },
+  { id: 'figDrying', name: 'Sun-dried Figs', desc: 'Figs dried on rooftops keep all year: fig orchards yield 50% more.', branch: 'household', tier: 1, cost: { gold: 100, wood: 50 }, requires: ['donkeyMills'], stage: 0, effects: [{ kind: 'production', building: 'orchard', mult: 1.5 }] },
+  { id: 'shears', name: 'Iron Shears', desc: 'Sheep shorn instead of plucked: sheepfolds give 50% more wool.', branch: 'household', tier: 2, cost: { gold: 340, planks: 35 }, requires: ['figDrying'], stage: 1, effects: [{ kind: 'production', building: 'fold', mult: 1.5 }] },
+  { id: 'warpLoom', name: 'Warp-weighted Loom', desc: 'Taller looms with clay weights: weavers make 50% more cloth.', branch: 'household', tier: 3, cost: { gold: 660, wool: 90 }, requires: ['shears'], stage: 2, effects: [{ kind: 'production', building: 'weaver', mult: 1.5 }] },
+  { id: 'symposium', name: 'Symposium', desc: 'Wine, songs and debate: wine sells for 50% more and vineyards grow 30% more.', branch: 'household', tier: 4, cost: { gold: 1400, wine: 110, wisdom: 30 }, requires: ['warpLoom'], stage: 4, effects: [{ kind: 'price', res: 'wine', mult: 1.5 }, { kind: 'production', building: 'vineyard', mult: 1.3 }] },
+  { id: 'purpleDye', name: 'Purple Dye', desc: 'Dye from sea snails, worth its weight in silver: cloth sells for 60% more.', branch: 'household', tier: 5, cost: { gold: 2450, cloth: 140, wisdom: 70 }, requires: ['symposium'], stage: 5, effects: [{ kind: 'price', res: 'cloth', mult: 1.6 }] },
 ];
