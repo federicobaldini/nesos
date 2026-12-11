@@ -58,6 +58,8 @@ const POP_GROWTH = 0.2;
 const COST_GROWTH = 1.15;
 const HALL_POP = [3, 5, 8, 12];
 export const ROAD_COST: Cost = { stone: 1 };
+/** Drachmae paid to the workers who tear down a road or a building. Pines and rocks are cleared for free. */
+export const DEMOLISH_COST = { road: 1, building: 10 };
 
 const DIRS4 = [
   [1, 0],
@@ -240,15 +242,13 @@ export class Game {
       return 'node';
     }
     if (this.isRoad(x, y)) {
+      if (!this.payDemolish(DEMOLISH_COST.road)) return null;
       this.roads.delete(y * SIZE + x);
       this.networkDirty = true;
       return 'road';
     }
     const b = this.buildingAt(x, y);
-    if (b && b.type !== 'hall') {
-      this.demolish(b);
-      return 'building';
-    }
+    if (b && b.type !== 'hall') return this.demolish(b) ? 'building' : null;
     return null;
   }
 
@@ -306,11 +306,21 @@ export class Game {
     this.buildings.push({ id: this.nextId++, type, x, y, status: 'ok', eff: 0 });
   }
 
-  demolish(b: Building) {
-    if (b.type === 'hall') return;
+  private payDemolish(gold: number) {
+    if (this.res.gold < gold) {
+      this.toast(`Demolishing costs ${gold} drachmae`, 'error');
+      return false;
+    }
+    this.res.gold -= gold;
+    return true;
+  }
+
+  demolish(b: Building): boolean {
+    if (b.type === 'hall' || !this.payDemolish(DEMOLISH_COST.building)) return false;
     this.buildings = this.buildings.filter((o) => o !== b);
     // Refund half of what the last one of this type cost.
     for (const [r, v] of costEntries(this.costOf(b.type))) this.res[r] += Math.floor(v / 2);
+    return true;
   }
 
   get clickPower() {

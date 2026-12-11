@@ -14,7 +14,7 @@ import {
   type ResourceId,
   type Tool,
 } from '../game/defs';
-import { ROAD_COST, costEntries, type Building, type Game, type ToastKind } from '../game/game';
+import { DEMOLISH_COST, ROAD_COST, costEntries, type Building, type Game, type ToastKind } from '../game/game';
 
 export interface Controller {
   buildType: Tool | null;
@@ -74,7 +74,7 @@ const TOOL_INFO: Record<'road' | 'demolish', { name: string; key: string; desc: 
   demolish: {
     name: 'Demolish',
     key: 'X',
-    desc: 'Workers tear down roads and buildings (50% refund) and clear pines and rocks (+5 resources). Drag to clear.',
+    desc: 'Hired workers tear down roads and buildings (50% of the materials back) and clear pines and rocks for free (+5 resources). Drag to clear.',
   },
 };
 
@@ -212,7 +212,12 @@ export class Hud {
     if (id === 'road' || id === 'demolish') {
       const info = TOOL_INFO[id];
       html = `<div class="tip-head"><span class="big">${icon(id)}</span><b>${info.name}</b><kbd>${info.key}</kbd></div>
-        <p>${info.desc}</p>${id === 'road' ? `<div class="tip-row"><span>Cost per tile</span><span>${costHtml(g, ROAD_COST)}</span></div>` : ''}`;
+        <p>${info.desc}</p>${
+          id === 'road'
+            ? `<div class="tip-row"><span>Cost per tile</span><span>${costHtml(g, ROAD_COST)}</span></div>`
+            : `<div class="tip-row"><span>Road</span><span>${costHtml(g, { gold: DEMOLISH_COST.road })}</span></div>
+               <div class="tip-row"><span>Building</span><span>${costHtml(g, { gold: DEMOLISH_COST.building })}</span></div>`
+        }`;
     } else {
       const def = BUILDINGS[id];
       const locked = g.stage < def.stage;
@@ -290,7 +295,7 @@ export class Hud {
     this.infoEl.innerHTML = `<div class="info-head"><span class="big">${icon(b.type)}</span><b>${def.name}</b>
         <button class="x" data-action="close">${icon('close')}</button></div>
       <p class="desc">${def.desc}</p>${rows.join('')}<div class="status"></div>
-      ${b.type !== 'hall' ? '<button class="btn danger" data-action="demolish">Demolish (50% refund)</button>' : ''}`;
+      ${b.type !== 'hall' ? `<button class="btn danger" data-action="demolish">Demolish ${icon('gold')} ${DEMOLISH_COST.building}</button>` : ''}`;
     this.infoStatus = this.infoEl.querySelector('.status');
     if (def.sells) {
       // Market controls: choose which goods this island exports for drachmae.
@@ -326,13 +331,16 @@ export class Hud {
       this.game.sell[r] = !this.game.sell[r];
       this.update();
     } else if (a === 'demolish' && this.ctrl.selected) {
-      this.game.demolish(this.ctrl.selected);
-      audio.play('demolish');
-      this.ctrl.select(null);
+      if (this.game.demolish(this.ctrl.selected)) {
+        audio.play('demolish');
+        this.ctrl.select(null);
+      } else audio.play('error');
     }
   }
 
   toast(text: string, kind: ToastKind = 'info') {
+    const last = this.toastsEl.lastElementChild;
+    if (last && !last.classList.contains('out') && last.textContent === text) return;
     const ic: IconId = kind === 'error' ? 'warning' : kind === 'good' ? 'star' : 'info';
     const t = el('div', `toast ${kind}`, `${icon(ic)}<span>${text}</span>`);
     this.toastsEl.appendChild(t);
