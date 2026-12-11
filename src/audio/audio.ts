@@ -1,4 +1,4 @@
-// Procedural audio: a generative Mediterranean soundtrack and synthesized sound effects.
+// Procedural audio: a generative ancient Greek soundtrack and synthesized sound effects.
 // Everything is created at runtime with the Web Audio API; there are no audio files.
 
 export type Sfx =
@@ -20,20 +20,19 @@ const pick = <T>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 interface Chord {
   bass: number;
   arp: number[];
-  /** Melody notes that sound good over this chord (A harmonic minor). */
+  /** Melody notes that sound good over this chord (D Dorian). */
   tones: number[];
 }
 
-// Andalusian cadence (Am – G – F – E) with a calmer B section (Dm – Am – E – Am).
-const AM: Chord = { bass: 45, arp: [57, 60, 64, 69], tones: [69, 72, 76, 81, 71, 74] };
-const G: Chord = { bass: 43, arp: [55, 59, 62, 67], tones: [67, 71, 74, 79, 72] };
-const F: Chord = { bass: 41, arp: [53, 57, 60, 65], tones: [65, 69, 72, 77, 74] };
-const E: Chord = { bass: 40, arp: [56, 59, 64, 68], tones: [68, 71, 76, 80, 74] };
-const DM: Chord = { bass: 38, arp: [57, 62, 65, 69], tones: [69, 74, 77, 81, 76] };
+// Modal, drone-based progression in D Dorian, in the spirit of a lyre and aulos.
+const DM: Chord = { bass: 38, arp: [50, 57, 62, 65], tones: [62, 65, 69, 74, 64, 67] };
+const C: Chord = { bass: 36, arp: [48, 55, 60, 64], tones: [60, 64, 67, 72, 62] };
+const AM: Chord = { bass: 45, arp: [57, 60, 64, 69], tones: [64, 69, 72, 76, 71] };
+const G: Chord = { bass: 43, arp: [55, 59, 62, 67], tones: [62, 67, 71, 74, 69] };
 const SECTIONS: Chord[][] = [
-  [AM, G, F, E],
-  [AM, G, F, E],
-  [DM, AM, E, AM],
+  [DM, C, DM, AM],
+  [DM, C, DM, AM],
+  [DM, G, AM, DM],
 ];
 const ARP_PATTERN = [0, 1, 2, 3, 2, 1, 2, 1];
 
@@ -103,6 +102,7 @@ export class AudioEngine {
     this.reverbSend.connect(this.reverb).connect(this.musicBus);
 
     this.startWaves();
+    this.startDrone();
     this.nextTime = ctx.currentTime + 0.2;
     this.timer = window.setInterval(() => this.schedule(), 25);
   }
@@ -156,14 +156,14 @@ export class AudioEngine {
     }
     if (inBar === 4) this.bass(t, chord.bass + 7, this.eighth * 3);
     this.pluck(t, chord.arp[ARP_PATTERN[inBar]], this.eighth * 3, 0.1, 2200, 0.25);
-    if (inBar === 2 || inBar === 6) this.tambourine(t, 0.05);
-    if (inBar % 2 === 1 && Math.random() < 0.3) this.tambourine(t, 0.02);
+    if (inBar === 0 || inBar === 5) this.frameDrum(t, 0.22);
+    if (inBar === 3 || (inBar === 7 && Math.random() < 0.5)) this.frameDrum(t, 0.08);
 
     const note = this.melody[(bar % 2) * 8 + inBar];
     if (note != null) {
       const held = this.melody[(bar % 2) * 8 + inBar + 1] === undefined || this.melody[(bar % 2) * 8 + inBar + 1] === null;
-      if (held && Math.random() < 0.5) this.tremolo(t, note, this.eighth * 2);
-      else this.pluck(t, note, this.eighth * 2.5, 0.13, 3200, 0.3);
+      if (held && Math.random() < 0.5) this.aulos(t, note, this.eighth * 2);
+      else this.pluck(t, note, this.eighth * 3, 0.13, 2600, 0.35);
     }
   }
 
@@ -222,10 +222,39 @@ export class AudioEngine {
     o2.stop(t + dur + 0.05);
   }
 
-  /** Mandolin-style tremolo: fast repeated plucks. */
-  private tremolo(t: number, midi: number, dur: number) {
-    const n = Math.floor(dur / 0.07);
-    for (let i = 0; i < n; i++) this.pluck(t + i * 0.07, midi, 0.12, 0.08 * (1 - (i / n) * 0.5), 3500, 0.3);
+  /** Aulos-like double reed: buzzy, breathy and with a gentle vibrato. */
+  private aulos(t: number, midi: number, dur: number) {
+    const ctx = this.ctx!;
+    const f = midiToHz(midi);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = f * 3;
+    bp.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.05, t + 0.08);
+    g.gain.setValueAtTime(0.05, t + dur * 0.7);
+    g.gain.linearRampToValueAtTime(0, t + dur * 1.1);
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 5.2;
+    const vibGain = ctx.createGain();
+    vibGain.gain.value = f * 0.008;
+    vib.connect(vibGain);
+    for (const det of [0, 7]) {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.detune.value = det;
+      vibGain.connect(o.frequency);
+      o.connect(bp);
+      o.start(t);
+      o.stop(t + dur * 1.15);
+    }
+    bp.connect(g);
+    g.connect(this.musicBus);
+    g.connect(this.reverbSend);
+    vib.start(t);
+    vib.stop(t + dur * 1.15);
   }
 
   private bass(t: number, midi: number, dur: number) {
@@ -267,8 +296,38 @@ export class AudioEngine {
     }
   }
 
-  private tambourine(t: number, gain: number) {
-    this.noiseHit(t, 0.07, gain, 'highpass', 7000, this.musicBus);
+  /** Frame drum (tympanon): a soft low thump with a little skin noise. */
+  private frameDrum(t: number, gain: number) {
+    const ctx = this.ctx!;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(110, t);
+    o.frequency.exponentialRampToValueAtTime(58, t + 0.18);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+    o.connect(g).connect(this.musicBus);
+    o.start(t);
+    o.stop(t + 0.3);
+    this.noiseHit(t, 0.05, gain * 0.25, 'lowpass', 900, this.musicBus);
+  }
+
+  /** Constant low drone on D and A under the whole piece. */
+  private startDrone() {
+    const ctx = this.ctx!;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 500;
+    const g = ctx.createGain();
+    g.gain.value = 0.025;
+    lp.connect(g).connect(this.musicBus);
+    for (const m of [38, 45]) {
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.value = midiToHz(m);
+      o.connect(lp);
+      o.start();
+    }
   }
 
   private startWaves() {
