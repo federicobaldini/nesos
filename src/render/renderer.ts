@@ -17,9 +17,9 @@ interface Particle {
   born: number;
 }
 
-const GRASS = ['#86c95e', '#7dc157'];
-const SAND = ['#f2dca3', '#ead398'];
-const SHALLOW = ['', '#44aed0', '#5cc3d9', '#4fb4d1'];
+const GRASS = ['#a5c46a', '#9bbb62'];
+const SAND = ['#f5e4bb', '#efdbad'];
+const SHALLOW = ['', '#2f9fcf', '#4cc0da', '#3aaad3'];
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const easeOutBack = (k: number) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
@@ -155,8 +155,8 @@ export class Renderer {
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     const bg = ctx.createLinearGradient(0, 0, 0, this.h);
-    bg.addColorStop(0, '#3ab0d0');
-    bg.addColorStop(1, '#2585b0');
+    bg.addColorStop(0, '#2f9bcc');
+    bg.addColorStop(1, '#1f78ad');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, this.w, this.h);
 
@@ -225,7 +225,7 @@ export class Renderer {
         const p = iso(x, y);
         const coast = game.isCoast(x, y);
         const top = coast ? SAND[(x + y) & 1] : GRASS[tile.rnd > 0.5 ? 1 : 0];
-        const side = coast ? '#d6b06f' : '#a8744a';
+        const side = coast ? '#dcbf8a' : '#c9a172';
         if (!game.isActive(x, y + 1))
           poly(ctx, [p.x - HW, p.y - lift, p.x, p.y + HH - lift, p.x, p.y + HH, p.x - HW, p.y], shade(side, 0.95));
         if (!game.isActive(x + 1, y))
@@ -312,7 +312,7 @@ export class Renderer {
       const i = b.y * SIZE + b.x;
       const p = iso(b.x, b.y);
       const gy = p.y - this.lift[i];
-      const wd = b.type === 'dock' ? game.waterDir(b.x, b.y) : null;
+      const wd = BUILDINGS[b.type].placement === 'coast' ? game.waterDir(b.x, b.y) : null;
       const pt = this.placed.get(b.id);
       items.push({
         d: b.x + b.y,
@@ -329,6 +329,7 @@ export class Renderer {
           ctx.scale(1, s);
           drawBuilding(ctx, b.type, 0, 0, t, {
             stage: game.stage,
+            variant: b.id,
             working: b.status === 'ok',
             water: wd ? iso(wd[0], wd[1]) : undefined,
           });
@@ -341,7 +342,7 @@ export class Renderer {
     if (this.ghost && h && game.isActive(h.x, h.y) && !game.tileAt(h.x, h.y)!.node && !game.buildingAt(h.x, h.y)) {
       const type = this.ghost;
       const p = iso(h.x, h.y);
-      const wd = type === 'dock' ? game.waterDir(h.x, h.y) : null;
+      const wd = BUILDINGS[type].placement === 'coast' ? game.waterDir(h.x, h.y) : null;
       items.push({
         d: h.x + h.y + 0.5,
         x: h.x,
@@ -349,6 +350,7 @@ export class Renderer {
           ctx.globalAlpha = 0.6;
           drawBuilding(ctx, type, p.x, p.y - LAND_H, t, {
             stage: game.stage,
+            variant: 0,
             working: false,
             water: wd ? iso(wd[0], wd[1]) : undefined,
           });

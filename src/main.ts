@@ -4,7 +4,7 @@ import { Game, type Building, type SaveData } from './game/game';
 import { Renderer } from './render/renderer';
 import { Hud, fmt, type Controller } from './ui/hud';
 
-const SAVE_KEY = 'isolotto-save-v1';
+const SAVE_KEY = 'isolotto-save-v2';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
 
 function loadSave(): SaveData | undefined {
@@ -12,7 +12,7 @@ function loadSave(): SaveData | undefined {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return undefined;
     const data = JSON.parse(raw) as SaveData;
-    return data.version === 1 ? data : undefined;
+    return data.version === 2 ? data : undefined;
   } catch {
     return undefined;
   }
@@ -65,7 +65,7 @@ if (save) {
     for (let s = 0; s < elapsed; s++) game.tick(1);
     const earned = game.res.gold - before;
     hud.toast(
-      `Welcome back! ${Math.round(elapsed / 60)} min passed${earned >= 1 ? `, your docks earned 🪙${fmt(earned)}` : ''}.`,
+      `Welcome back! ${Math.round(elapsed / 60)} min passed${earned >= 1 ? `, your harbors earned 🪙${fmt(earned)}` : ''}.`,
       'good',
     );
   }

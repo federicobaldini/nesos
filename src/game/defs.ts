@@ -1,41 +1,46 @@
 // Static game data: resources, resource nodes, buildings and island stages.
 
-export type ResourceId = 'wood' | 'stone' | 'food' | 'planks' | 'bricks' | 'gold';
+export type ResourceId = 'wood' | 'stone' | 'food' | 'olives' | 'oil' | 'planks' | 'terracotta' | 'gold';
 export type NodeType = 'tree' | 'rock' | 'bush';
 export type BuildingId =
   | 'hall'
   | 'house'
   | 'woodcutter'
   | 'quarry'
-  | 'farm'
-  | 'dock'
+  | 'garden'
+  | 'fishery'
+  | 'olivegrove'
+  | 'oilpress'
   | 'sawmill'
-  | 'brickworks'
+  | 'kiln'
+  | 'harbor'
   | 'lighthouse';
 export type Cost = Partial<Record<ResourceId, number>>;
 
-export const RESOURCE_IDS: ResourceId[] = ['wood', 'stone', 'food', 'planks', 'bricks', 'gold'];
+export const RESOURCE_IDS: ResourceId[] = ['wood', 'stone', 'food', 'olives', 'oil', 'planks', 'terracotta', 'gold'];
 
 export interface ResourceDef {
   name: string;
   icon: string;
-  /** Gold earned per unit when sold at a dock (0 = not sellable). */
+  /** Gold earned per unit when sold at a harbor (0 = not sellable). */
   price: number;
 }
 
 export const RESOURCES: Record<ResourceId, ResourceDef> = {
   wood: { name: 'Wood', icon: '🪵', price: 1 },
   stone: { name: 'Stone', icon: '🪨', price: 1.5 },
-  food: { name: 'Food', icon: '🍎', price: 1 },
+  food: { name: 'Food', icon: '🐟', price: 1 },
+  olives: { name: 'Olives', icon: '🫒', price: 2 },
+  oil: { name: 'Olive oil', icon: '🏺', price: 10 },
   planks: { name: 'Planks', icon: '🪜', price: 4 },
-  bricks: { name: 'Bricks', icon: '🧱', price: 6 },
+  terracotta: { name: 'Terracotta', icon: '🧱', price: 6 },
   gold: { name: 'Gold', icon: '🪙', price: 0 },
 };
 
 export const NODES: Record<NodeType, { name: string; plural: string; gives: ResourceId }> = {
-  tree: { name: 'Tree', plural: 'trees', gives: 'wood' },
-  rock: { name: 'Rock', plural: 'rocks', gives: 'stone' },
-  bush: { name: 'Berry bush', plural: 'bushes', gives: 'food' },
+  tree: { name: 'Pine', plural: 'pines', gives: 'wood' },
+  rock: { name: 'Limestone', plural: 'limestone rocks', gives: 'stone' },
+  bush: { name: 'Lemon tree', plural: 'lemon trees', gives: 'food' },
 };
 
 export type Placement = 'land' | 'grass' | 'coast';
@@ -85,7 +90,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   woodcutter: {
     name: 'Woodcutter',
     icon: '🪓',
-    desc: 'Chops wood. Faster for each adjacent tree (max 3).',
+    desc: 'Chops wood. Faster for each adjacent pine (max 3).',
     stage: 0,
     cost: { wood: 10 },
     workers: 1,
@@ -97,7 +102,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   quarry: {
     name: 'Quarry',
     icon: '⛏️',
-    desc: 'Mines stone. Faster for each adjacent rock (max 3).',
+    desc: 'Cuts limestone. Faster for each adjacent rock (max 3).',
     stage: 0,
     cost: { wood: 20 },
     workers: 1,
@@ -106,26 +111,49 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     placement: 'land',
     buildable: true,
   },
-  farm: {
-    name: 'Farm',
-    icon: '🌾',
-    desc: 'Grows food to feed your people. Needs grass.',
+  garden: {
+    name: 'Vegetable Garden',
+    icon: '🍅',
+    desc: 'Grows tomatoes and greens to feed your people. Needs grass.',
     stage: 0,
     cost: { wood: 15, stone: 5 },
     workers: 1,
-    produces: { food: 0.5 },
+    produces: { food: 0.45 },
     placement: 'grass',
     buildable: true,
   },
-  dock: {
-    name: 'Dock',
-    icon: '⚓',
-    desc: 'Ships goods marked with 💰 for gold. Build on the coast.',
+  fishery: {
+    name: 'Fishing Hut',
+    icon: '🎣',
+    desc: 'Catches fish. Build on the coast.',
     stage: 0,
-    cost: { wood: 25, stone: 10 },
-    workers: 2,
-    sells: 1.2,
+    cost: { wood: 18 },
+    workers: 1,
+    produces: { food: 0.6 },
     placement: 'coast',
+    buildable: true,
+  },
+  olivegrove: {
+    name: 'Olive Grove',
+    icon: '🫒',
+    desc: 'Grows olives, the pride of the island. Needs grass.',
+    stage: 0,
+    cost: { wood: 20, stone: 10 },
+    workers: 1,
+    produces: { olives: 0.35 },
+    placement: 'grass',
+    buildable: true,
+  },
+  oilpress: {
+    name: 'Oil Press',
+    icon: '🏺',
+    desc: 'Presses olives into precious olive oil.',
+    stage: 1,
+    cost: { wood: 30, stone: 40 },
+    workers: 2,
+    consumes: { olives: 0.6 },
+    produces: { oil: 0.2 },
+    placement: 'land',
     buildable: true,
   },
   sawmill: {
@@ -140,24 +168,35 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     placement: 'land',
     buildable: true,
   },
-  brickworks: {
-    name: 'Brickworks',
+  kiln: {
+    name: 'Kiln',
     icon: '🔥',
-    desc: 'Bakes stone into bricks.',
+    desc: 'Fires stone and clay into terracotta tiles.',
     stage: 2,
     cost: { planks: 30, stone: 50 },
     workers: 2,
     consumes: { stone: 0.6 },
-    produces: { bricks: 0.3 },
+    produces: { terracotta: 0.3 },
     placement: 'land',
+    buildable: true,
+  },
+  harbor: {
+    name: 'Harbor',
+    icon: '⚓',
+    desc: 'Ships goods marked with 💰 for gold. Build on the coast.',
+    stage: 0,
+    cost: { wood: 25, stone: 10 },
+    workers: 2,
+    sells: 1.2,
+    placement: 'coast',
     buildable: true,
   },
   lighthouse: {
     name: 'Lighthouse',
     icon: '🗼',
-    desc: 'Docks sell 50% faster. Build on the coast. Only one.',
+    desc: 'Harbors sell 50% faster. Build on the coast. Only one.',
     stage: 3,
-    cost: { bricks: 60, planks: 60, gold: 500 },
+    cost: { terracotta: 60, planks: 60, gold: 500 },
     workers: 1,
     placement: 'coast',
     maxCount: 1,
@@ -169,10 +208,13 @@ export const BUILD_ORDER: BuildingId[] = [
   'house',
   'woodcutter',
   'quarry',
-  'farm',
-  'dock',
+  'garden',
+  'fishery',
+  'olivegrove',
+  'oilpress',
   'sawmill',
-  'brickworks',
+  'kiln',
+  'harbor',
   'lighthouse',
 ];
 
@@ -187,7 +229,7 @@ export interface StageDef {
 
 export const STAGES: StageDef[] = [
   { name: 'Camp', radius: 4.6, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '' },
-  { name: 'Village', radius: 7.2, cost: { planks: 60, food: 80, gold: 250 }, unlocks: 'Sawmill, more land' },
-  { name: 'Town', radius: 9.8, cost: { bricks: 80, planks: 120, gold: 1000 }, unlocks: 'Brickworks, more land' },
+  { name: 'Village', radius: 7.2, cost: { planks: 60, oil: 20, gold: 250 }, unlocks: 'Oil Press, Sawmill, more land' },
+  { name: 'Town', radius: 9.8, cost: { terracotta: 80, oil: 60, gold: 1000 }, unlocks: 'Kiln, more land' },
   { name: 'City', radius: 99, cost: null, unlocks: 'Lighthouse, the whole island' },
 ];

@@ -25,7 +25,7 @@ export interface Building {
 }
 
 export interface SaveData {
-  version: 1;
+  version: 2;
   seed: number;
   stage: number;
   res: Record<ResourceId, number>;
@@ -41,14 +41,8 @@ export type GameEvent =
   | { type: 'toast'; text: string; kind: ToastKind }
   | { type: 'stage'; from: number; to: number };
 
-export const zeroRes = (): Record<ResourceId, number> => ({
-  wood: 0,
-  stone: 0,
-  food: 0,
-  planks: 0,
-  bricks: 0,
-  gold: 0,
-});
+export const zeroRes = (): Record<ResourceId, number> =>
+  Object.fromEntries(RESOURCE_IDS.map((r) => [r, 0])) as Record<ResourceId, number>;
 
 export const costEntries = (c: Cost) => Object.entries(c) as [ResourceId, number][];
 
@@ -70,14 +64,7 @@ export class Game {
   tiles: Tile[];
   stage = 0;
   res = zeroRes();
-  sell: Record<ResourceId, boolean> = {
-    wood: false,
-    stone: false,
-    food: false,
-    planks: false,
-    bricks: false,
-    gold: false,
-  };
+  sell = Object.fromEntries(RESOURCE_IDS.map((r) => [r, false])) as Record<ResourceId, boolean>;
   pop = 2;
   toolLevel = 0;
   buildings: Building[] = [];
@@ -104,6 +91,7 @@ export class Game {
       for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y);
     } else {
       this.res.wood = 5;
+      this.res.stone = 6;
       this.res.food = 15;
       this.refreshMaps();
       this.addBuilding('hall', CENTER, CENTER);
@@ -145,7 +133,7 @@ export class Game {
       (t) => this.isActive(t.x, t.y) && DIRS4.some(([dx, dy]) => !this.isActive(t.x + dx, t.y + dy)),
     );
   }
-  /** Direction of an adjacent water tile, if any (used to draw boats at docks). */
+  /** Direction of an adjacent water tile, if any (used to draw boats). */
   waterDir(x: number, y: number): [number, number] | null {
     for (const [dx, dy] of DIRS4) if (!this.isActive(x + dx, y + dy)) return [dx, dy];
     return null;
@@ -203,8 +191,8 @@ export class Game {
     }
     this.pay(this.costOf(type));
     this.addBuilding(type, x, y);
-    if (type === 'dock' && this.count('dock') === 1)
-      this.toast('Tip: toggle 💰 on the resources at the top to choose what your docks sell.');
+    if (type === 'harbor' && this.count('harbor') === 1)
+      this.toast('Tip: toggle 💰 on the resources at the top to choose what your harbors sell.');
     return true;
   }
 
@@ -332,7 +320,7 @@ export class Game {
     }
     this.workersFree = free;
 
-    // Docks ship the most valuable selected goods first.
+    // Harbors ship the most valuable selected goods first.
     let budget = sellCap * dt;
     const order = RESOURCE_IDS.filter((r) => this.sell[r] && RESOURCES[r].price > 0).sort(
       (a, b) => RESOURCES[b].price - RESOURCES[a].price,
@@ -355,7 +343,7 @@ export class Game {
 
   toSave(): SaveData {
     return {
-      version: 1,
+      version: 2,
       seed: this.seed,
       stage: this.stage,
       res: { ...this.res },

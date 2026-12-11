@@ -94,7 +94,7 @@ export class Hud {
       let sell: HTMLButtonElement | undefined;
       if (def.price > 0) {
         sell = el('button', 'sell', '💰');
-        sell.title = `Sell ${def.name.toLowerCase()} at docks`;
+        sell.title = `Sell ${def.name.toLowerCase()} at harbors`;
         sell.addEventListener('click', () => {
           this.game.sell[r] = !this.game.sell[r];
           this.update();
