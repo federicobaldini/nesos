@@ -2,7 +2,7 @@
 import { BUILDINGS, BUILD_ORDER, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, ROAD_COST, STAGES, type BuildingId, type Cost, type Tool } from '../game/defs';
 import type { Game } from '../game/game';
 import { costEntries } from '../game/types';
-import { $, costHtml, el, fitX, ioHtml, setHtml, tipRow } from './dom';
+import { $, costHtml, el, fitX, ioHtml, setHtml, tipRow, uiScale } from './dom';
 import { icon, type IconId } from './icons';
 
 interface Category {
@@ -159,8 +159,12 @@ export class BuildMenu {
     const tip = this.tooltipEl;
     tip.innerHTML = isToolOnly(id) ? this.toolTip(id) : this.buildingTip(id);
     tip.classList.remove('hidden');
+    // the menu is centred with a transform, so the tooltip is placed within it, not within the window
+    const k = uiScale();
+    const menu = tip.parentElement!.getBoundingClientRect();
     const card = this.cards.get(id)!.root.getBoundingClientRect();
-    tip.style.left = `${fitX(card.left + card.width / 2 - tip.offsetWidth / 2, tip.offsetWidth)}px`;
+    const w = tip.offsetWidth * k;
+    tip.style.left = `${(fitX(card.left + card.width / 2 - w / 2, w) - menu.left) / k}px`;
   }
 
   private toolTip(id: ToolOnly) {

@@ -1,5 +1,7 @@
 /* Design tokens, reset and shared surfaces (panels, chips, buttons). */
 :root {
+  /* the whole interface is drawn at this share of its CSS size; the map underneath is not scaled */
+  --ui-scale: 0.75;
   --paper: #fff8ec;
   --paper-2: #f4e7cf;
   --paper-3: #ead8b8;
@@ -209,4 +211,9 @@ button {
   margin: 0 auto 16px;
   opacity: 0.9;
   filter: brightness(1.6);
+}
+
+/* Everything over the map is scaled together. Viewport units inside it are scaled too: divide them by --ui-scale to keep them a share of the screen. */
+body > :not(#game) {
+  zoom: var(--ui-scale);
 }

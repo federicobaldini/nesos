@@ -8,7 +8,7 @@
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw / var(--ui-scale) - 24px);
 }
 #build-tabs {
   display: flex;

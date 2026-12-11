@@ -61,7 +61,13 @@ export function ioHtml(c: Cost) {
 /** A label/value row as used in tooltips and info panels. */
 export const tipRow = (label: string, value: string) => `<div class="tip-row"><span>${label}</span><span>${value}</span></div>`;
 
-/** Keep a value inside the window with an 8px margin. */
+/**
+ * Share of its CSS size the interface is drawn at (--ui-scale): positions read from the page are in screen pixels,
+ * those written to an element's style in interface pixels, so they are divided by this.
+ */
+export const uiScale = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+
+/** Keep a value inside the window with an 8px margin, in screen pixels. */
 export const fitX = (left: number, width: number) => Math.max(8, Math.min(window.innerWidth - width - 8, left));
 
 /**
@@ -107,8 +113,9 @@ export class Dropdown {
   /** Re-anchor under the button (the top bar may still be moving). */
   place() {
     if (!this.isOpen) return;
+    const k = uiScale();
     const r = this.button.getBoundingClientRect();
-    this.panel.style.top = `${r.bottom + 8}px`;
-    this.panel.style.left = `${this.left(r, this.panel.offsetWidth)}px`;
+    this.panel.style.top = `${(r.bottom + 8) / k}px`;
+    this.panel.style.left = `${this.left(r, this.panel.offsetWidth * k) / k}px`;
   }
 }

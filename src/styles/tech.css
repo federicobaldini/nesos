@@ -1,6 +1,6 @@
 /* Technology tree modal. */
 .tech-card {
-  width: min(1080px, calc(100vw - 40px));
+  width: min(1080px, calc(100vw / var(--ui-scale) - 40px));
 }
 .tech-sub {
   margin: 4px 0 12px;
@@ -9,7 +9,7 @@
 }
 .tree-scroll {
   overflow: auto;
-  max-height: calc(100vh - 200px);
+  max-height: calc(100vh / var(--ui-scale) - 200px);
   /* room for the hover lift and focus ring of the outer cards */
   padding: 8px 8px 10px 4px;
 }

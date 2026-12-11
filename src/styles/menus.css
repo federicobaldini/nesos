@@ -31,7 +31,7 @@
 /* Settings: titled groups, each in a soft inset box. */
 .settings-card {
   width: 420px;
-  max-height: calc(100vh - 48px);
+  max-height: calc(100vh / var(--ui-scale) - 48px);
   overflow-y: auto;
 }
 .group-box {
