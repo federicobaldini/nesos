@@ -18,6 +18,7 @@ const CATEGORIES: Category[] = [
   { name: 'Workshops', icon: 'oil', items: ['oilpress', 'winery', 'weaver', 'sawmill', 'kiln', 'foundry', 'scriptorium'] },
   { name: 'Learning', icon: 'wisdom', items: ['school', 'academy'] },
   { name: 'Trade', icon: 'harbor', items: ['harbor', 'storehouse', 'lighthouse'] },
+  { name: 'Defense', icon: 'barracks', items: ['barracks'] },
   { name: 'Decor', icon: 'cypresses', items: ['cypresses', 'shrine', 'fountain', 'statue'] },
 ];
 

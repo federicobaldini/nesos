@@ -34,7 +34,8 @@ type UiIcon =
   | 'eye'
   | 'caret'
   | 'pause'
-  | 'play';
+  | 'play'
+  | 'shield';
 export type IconId = ResourceId | BuildingId | UiIcon;
 
 const BODIES: Record<IconId, string> = {
@@ -83,6 +84,7 @@ const BODIES: Record<IconId, string> = {
   fountain: '<path d="M3 15h18l-2 5H5z" fill="#f3efe6"/><path d="M4 15c3 1.5 13 1.5 16 0" fill="#7fb5d8"/><path d="M11 6h2v9h-2z" fill="#f3efe6"/><path d="M12 6c-3 0-5 3-5 7M12 6c3 0 5 3 5 7" stroke="#2f6fa8"/>',
   statue: '<path d="M7 17h10v4H7z" fill="#f3efe6"/><circle cx="12" cy="4.5" r="2" fill="#c98b3c"/><path d="M10 7h4l1 5-1.5 1 .5 4h-4l.5-4-1.5-1z" fill="#c98b3c"/><path d="M14 8l4-3" stroke="#b77a32" stroke-width="2"/>',
   storehouse: '<path d="M3 10l9-5 9 5z" fill="#cf6a43"/><path d="M5 10h14v10H5z" fill="#f1e2c6"/><path d="M9.5 20v-3.5a2.5 2.5 0 0 1 5 0V20" fill="#9a6a43"/><path d="M7.5 13h2M14.5 13h2"/>',
+  barracks: '<path d="M3 20V10l9-5 9 5v10z" fill="#e2d6bf"/><path d="M3 10h18"/><circle cx="12" cy="15" r="4.2" fill="#c98b3c"/><path d="M12 12.5v5M9.5 15h5" stroke="#7a2335"/><path d="M19 3v17" stroke="#6e4a2f"/><path d="M19 3l-1.2 2h2.4z" fill="#9aa0a6"/>',
   mine: '<path d="M2 20l6-11 5 4 3-5 6 12z" fill="#c9bca8"/><path d="M8.5 20v-4a3 3 0 0 1 6 0v4" fill="#3a2c25"/><path d="M7.5 15.5h8"/>',
   papermaker: '<path d="M6 21V9M10 21V6M14 21V8M18 21V10" stroke="#5f8f4a"/><path d="M10 6l-2.5-3M10 6l2.5-3M6 9L4 6.5M14 8l2.3-2.6M18 10l2-2.5" stroke="#7aa65a"/><path d="M3 21h18"/>',
   foundry: '<path d="M4 16h12l-2 4H6z" fill="#5a5a60"/><path d="M8 16V9h4v7" fill="#9c7451"/><path d="M13 13c1.5-3 4-3.5 3.5-8 2.5 2 4 5 2.5 8z" fill="#ff9a3c"/>',
@@ -95,6 +97,7 @@ const BODIES: Record<IconId, string> = {
   pin: '<path d="M9 3h6l-1 6 3 3H7l3-3z" fill="#cf6a43"/><path d="M12 12v9"/>',
   caret: '<path d="M6.5 9.5l5.5 5.5 5.5-5.5" stroke-width="2.8"/>',
   pause: '<rect x="6" y="5" width="4.5" height="14" rx="1" fill="#f4e7cf"/><rect x="13.5" y="5" width="4.5" height="14" rx="1" fill="#f4e7cf"/>',
+  shield: '<circle cx="12" cy="12" r="8.5" fill="#c98b3c"/><circle cx="12" cy="12" r="5.5" fill="#cf6a43"/><path d="M12 8.5l1 2.5h2.5l-2 1.7.8 2.6L12 13.8l-2.3 1.5.8-2.6-2-1.7H11z" fill="#f1e2c6" stroke="none"/>',
   play: '<path d="M7 4.5l12 7.5-12 7.5z" fill="#97ad74"/>',
   cart: '<path d="M3 9h13v6H3z" fill="#c48e55"/><path d="M16 12h5"/><circle cx="8" cy="17.5" r="3" fill="#e0b57c"/><circle cx="8" cy="17.5" r=".8" fill="#3a2c25" stroke="none"/><path d="M5 6l2 3M11 5l1 4" stroke="#7a9160"/>',
   road: '<path d="M5 21L9 3h6l4 18z" fill="#e8dabb"/>',

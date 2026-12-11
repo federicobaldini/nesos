@@ -145,6 +145,8 @@ export class InfoPanel {
     let s = '';
     if (def.needsAdjacent && b.type !== 'hall')
       s += `<br><small>${NODES[def.needsAdjacent].name}s nearby: ${g.adjacentNodes(b.x, b.y, def.needsAdjacent)} / ${MAX_ADJACENT_NODES}</small>`;
+    if (b.type === 'barracks')
+      s += `<br><small>${icon('shield')} Island garrison: ${g.soldiers()} hoplites, strength ${+g.garrisonStrength().toFixed(1)}</small>`;
     if (def.workers && !def.depot && b.haul >= 0 && !b.paused) {
       const loss = Math.round(g.haulLoss(b) * 100);
       const way = TRANSPORT_TIERS[g.bonuses.transportTier].name.toLowerCase();
