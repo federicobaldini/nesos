@@ -1,0 +1,30 @@
+# Island Demo
+
+A cozy incremental island builder that runs in the browser. Built with TypeScript, Vite and Canvas 2D, with no image assets: all art is drawn in code.
+
+## Run
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # production build in dist/
+```
+
+## Gameplay
+
+- Click trees, rocks and berry bushes to gather wood, stone and food.
+- Build from the bottom bar (keys 1–8). Woodcutters and quarries get faster with adjacent trees or rocks, up to 3.
+- Buildings need workers. Cottages raise the population cap, and people need food to grow. Hungry people work at half speed.
+- Docks, built on the coast, sell every resource you mark with 💰 for gold.
+- Pay the stage cost to grow Camp → Village → Town → City. Each stage raises new land from the sea and unlocks buildings: Sawmill, Brickworks, Lighthouse.
+- Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.
+
+## Code map
+
+- `src/game/defs.ts`: all data (resources, buildings, stages, costs). Balance the game here.
+- `src/game/island.ts`: procedural island generation from a seed.
+- `src/game/game.ts`: simulation (production chains, workers, food, selling, stages, save).
+- `src/render/art.ts`: procedural isometric sprites.
+- `src/render/renderer.ts`: camera, water, tiles, depth sorting, picking, particles.
+- `src/ui/hud.ts`: DOM overlay (resource bar, build menu, panels, toasts).
+- `src/main.ts`: input, game loop, saving.

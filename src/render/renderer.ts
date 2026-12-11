@@ -1,0 +1,393 @@
+// Draws the world: sea, island tiles, nodes, buildings, ghosts and particles.
+import { BUILDINGS, type BuildingId } from '../game/defs';
+import type { Building, Game } from '../game/game';
+import { CENTER, SIZE } from '../game/island';
+import { HH, HW, diamond, diamondPath, drawBuilding, drawNode, poly, shade } from './art';
+
+export const LAND_H = 10;
+
+export function iso(x: number, y: number) {
+  return { x: (x - y) * HW, y: (x + y) * HH };
+}
+
+interface Particle {
+  x: number;
+  y: number;
+  text: string;
+  born: number;
+}
+
+const GRASS = ['#86c95e', '#7dc157'];
+const SAND = ['#f2dca3', '#ead398'];
+const SHALLOW = ['', '#44aed0', '#5cc3d9', '#4fb4d1'];
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const easeOutBack = (k: number) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
+
+export class Renderer {
+  readonly ctx: CanvasRenderingContext2D;
+  cam = { x: 0, y: 0, zoom: 1.5 };
+  hover: { x: number; y: number } | null = null;
+  ghost: BuildingId | null = null;
+  selected: Building | null = null;
+  now = 0;
+
+  private particles: Particle[] = [];
+  private wobble = new Map<number, number>();
+  private rising = new Map<number, number>();
+  private placed = new Map<number, number>();
+  private shallow = new Uint8Array(SIZE * SIZE);
+  private lift = new Float32Array(SIZE * SIZE);
+  private w = 0;
+  private h = 0;
+  private dpr = 1;
+
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private game: Game,
+  ) {
+    this.ctx = canvas.getContext('2d')!;
+    const c = iso(CENTER, CENTER);
+    this.cam.x = c.x;
+    this.cam.y = c.y;
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.computeShallow();
+  }
+
+  resize() {
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.w = window.innerWidth;
+    this.h = window.innerHeight;
+    this.canvas.width = Math.round(this.w * this.dpr);
+    this.canvas.height = Math.round(this.h * this.dpr);
+  }
+
+  // ---------- effects ----------
+  addParticle(tx: number, ty: number, text: string) {
+    const p = iso(tx, ty);
+    this.particles.push({ x: p.x + (Math.random() - 0.5) * 16, y: p.y - LAND_H - 30, text, born: this.now });
+  }
+  wobbleTile(tx: number, ty: number) {
+    this.wobble.set(ty * SIZE + tx, this.now);
+  }
+  popBuilding(b: Building) {
+    this.placed.set(b.id, this.now);
+  }
+  onStageUp(from: number) {
+    for (const t of this.game.tiles)
+      if (this.game.isActive(t.x, t.y) && !this.game.activeFor(from, t.x, t.y))
+        this.rising.set(t.y * SIZE + t.x, this.now + Math.hypot(t.x - CENTER, t.y - CENTER) * 0.05);
+    this.computeShallow();
+  }
+
+  /** Water shade around the active island: 1-2 = shallows, 3 = submerged future land. */
+  private computeShallow() {
+    const g = this.game;
+    for (const t of g.tiles) {
+      const i = t.y * SIZE + t.x;
+      if (g.isActive(t.x, t.y)) {
+        this.shallow[i] = 0;
+        continue;
+      }
+      if (t.land) {
+        this.shallow[i] = 3;
+        continue;
+      }
+      let best = 0;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++)
+          if (g.isActive(t.x + dx, t.y + dy)) best = Math.max(best, Math.max(Math.abs(dx), Math.abs(dy)) === 1 ? 2 : 1);
+      this.shallow[i] = best;
+    }
+  }
+
+  // ---------- coordinates ----------
+  screenToWorld(sx: number, sy: number) {
+    return {
+      x: (sx - this.w / 2) / this.cam.zoom + this.cam.x,
+      y: (sy - this.h / 2) / this.cam.zoom + this.cam.y,
+    };
+  }
+  pickTile(sx: number, sy: number) {
+    const p = this.screenToWorld(sx, sy);
+    const wy = p.y + LAND_H;
+    return {
+      x: Math.round((p.x / HW + wy / HH) / 2),
+      y: Math.round((wy / HH - p.x / HW) / 2),
+    };
+  }
+  /** Like pickTile, but tall objects (trees, buildings) can be clicked on their sprite. */
+  pick(sx: number, sy: number) {
+    const base = this.pickTile(sx, sy);
+    const p = this.screenToWorld(sx, sy);
+    const g = this.game;
+    let best: { x: number; y: number } | null = null;
+    let bestDepth = -Infinity;
+    for (let dy = 0; dy <= 2; dy++)
+      for (let dx = 0; dx <= 2; dx++) {
+        const tx = base.x + dx;
+        const ty = base.y + dy;
+        if (!g.isActive(tx, ty)) continue;
+        if (!g.tileAt(tx, ty)!.node && !g.buildingAt(tx, ty)) continue;
+        const c = iso(tx, ty);
+        const gy = c.y - LAND_H;
+        if (p.x > c.x - 16 && p.x < c.x + 16 && p.y > gy - 40 && p.y < gy + 8 && tx + ty > bestDepth) {
+          bestDepth = tx + ty;
+          best = { x: tx, y: ty };
+        }
+      }
+    return best ?? base;
+  }
+
+  clampCamera() {
+    const min = iso(0, SIZE);
+    const max = iso(SIZE, 0);
+    this.cam.x = clamp(this.cam.x, min.x, max.x);
+    this.cam.y = clamp(this.cam.y, 0, iso(SIZE, SIZE).y);
+  }
+
+  // ---------- drawing ----------
+  draw(t: number) {
+    this.now = t;
+    const { ctx, game } = this;
+    const z = this.cam.zoom;
+
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const bg = ctx.createLinearGradient(0, 0, 0, this.h);
+    bg.addColorStop(0, '#3ab0d0');
+    bg.addColorStop(1, '#2585b0');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, this.w, this.h);
+
+    ctx.setTransform(
+      this.dpr * z,
+      0,
+      0,
+      this.dpr * z,
+      this.dpr * (this.w / 2 - this.cam.x * z),
+      this.dpr * (this.h / 2 - this.cam.y * z),
+    );
+
+    this.drawWater(t);
+    this.drawLand(t);
+    this.drawCursor();
+    this.drawObjects(t);
+    this.drawStatusIcons(t);
+    this.drawParticles(t);
+  }
+
+  private drawWater(t: number) {
+    const { ctx, game } = this;
+    const m = 10;
+    for (let y = -m; y < SIZE + m; y++)
+      for (let x = -m; x < SIZE + m; x++) {
+        const p = iso(x, y);
+        const inb = game.inBounds(x, y);
+        const s = inb ? this.shallow[y * SIZE + x] : 0;
+        const wave = Math.sin(t * 1.1 + x * 0.8 + y * 0.45) * 0.5 + 0.5;
+        if (s > 0) {
+          diamond(ctx, p.x, p.y, 1.02, shade(SHALLOW[s], 0.96 + wave * 0.08));
+        } else if (wave > 0.75) {
+          ctx.fillStyle = `rgba(255,255,255,${(wave - 0.75) * 0.22})`;
+          diamondPath(ctx, p.x, p.y, 0.9);
+          ctx.fill();
+        }
+      }
+    // foam ring hugging the coast
+    const foam = 0.25 + Math.sin(t * 2) * 0.08;
+    ctx.fillStyle = `rgba(255,255,255,${foam})`;
+    for (const tile of game.tiles) {
+      if (!game.isCoast(tile.x, tile.y)) continue;
+      const p = iso(tile.x, tile.y);
+      diamondPath(ctx, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
+      ctx.fill();
+    }
+  }
+
+  private drawLand(t: number) {
+    const { ctx, game } = this;
+    for (let s = 0; s < SIZE * 2; s++)
+      for (let x = 0; x < SIZE; x++) {
+        const y = s - x;
+        if (y < 0 || y >= SIZE || !game.isActive(x, y)) continue;
+        const i = y * SIZE + x;
+        const tile = game.tiles[i];
+        let lift = LAND_H;
+        const r = this.rising.get(i);
+        if (r !== undefined) {
+          const k = clamp((t - r) / 0.9, 0, 1);
+          if (k >= 1) this.rising.delete(i);
+          lift = k <= 0 ? -4 : LAND_H * easeOutBack(k) - (1 - k) * 4;
+        }
+        this.lift[i] = lift;
+        if (lift <= -4) continue;
+        const p = iso(x, y);
+        const coast = game.isCoast(x, y);
+        const top = coast ? SAND[(x + y) & 1] : GRASS[tile.rnd > 0.5 ? 1 : 0];
+        const side = coast ? '#d6b06f' : '#a8744a';
+        if (!game.isActive(x, y + 1))
+          poly(ctx, [p.x - HW, p.y - lift, p.x, p.y + HH - lift, p.x, p.y + HH, p.x - HW, p.y], shade(side, 0.95));
+        if (!game.isActive(x + 1, y))
+          poly(ctx, [p.x, p.y + HH - lift, p.x + HW, p.y - lift, p.x + HW, p.y, p.x, p.y + HH], shade(side, 0.75));
+        diamond(ctx, p.x, p.y - lift, 1.005, top);
+        if (!coast && tile.rnd > 0.85 && !tile.node) {
+          // little flowers for texture
+          ctx.fillStyle = tile.rnd > 0.93 ? '#fff6d8' : '#f6a6c1';
+          ctx.fillRect(p.x - 6, p.y - lift - 2, 2, 2);
+          ctx.fillRect(p.x + 5, p.y - lift + 3, 2, 2);
+        }
+        if (this.ghost) {
+          ctx.strokeStyle = 'rgba(40,60,20,0.12)';
+          ctx.lineWidth = 1;
+          diamondPath(ctx, p.x, p.y - lift, 1);
+          ctx.stroke();
+        }
+      }
+  }
+
+  private drawCursor() {
+    const { ctx, game } = this;
+    if (this.selected) {
+      const p = iso(this.selected.x, this.selected.y);
+      ctx.strokeStyle = '#ffd34d';
+      ctx.lineWidth = 2.5;
+      diamondPath(ctx, p.x, p.y - LAND_H, 0.95);
+      ctx.stroke();
+    }
+    const h = this.hover;
+    if (!h || !game.isActive(h.x, h.y)) return;
+    const p = iso(h.x, h.y);
+    if (this.ghost) {
+      const ok = !game.placementError(this.ghost, h.x, h.y);
+      ctx.fillStyle = ok ? 'rgba(120,255,140,0.35)' : 'rgba(255,90,80,0.35)';
+      diamondPath(ctx, p.x, p.y - LAND_H, 1);
+      ctx.fill();
+      const need = BUILDINGS[this.ghost].needsAdjacent;
+      if (need) {
+        ctx.strokeStyle = '#fff3a0';
+        ctx.lineWidth = 2;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const tx = h.x + dx;
+            const ty = h.y + dy;
+            if ((dx || dy) && game.isActive(tx, ty) && game.tileAt(tx, ty)!.node === need) {
+              const q = iso(tx, ty);
+              diamondPath(ctx, q.x, q.y - LAND_H, 0.7);
+              ctx.stroke();
+            }
+          }
+      }
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = 2;
+      diamondPath(ctx, p.x, p.y - LAND_H, 1);
+      ctx.stroke();
+    }
+  }
+
+  private drawObjects(t: number) {
+    const { ctx, game } = this;
+    type Item = { d: number; x: number; fn: () => void };
+    const items: Item[] = [];
+
+    for (const tile of game.tiles) {
+      if (!tile.node || !game.isActive(tile.x, tile.y)) continue;
+      const i = tile.y * SIZE + tile.x;
+      if (this.lift[i] <= -4) continue;
+      const p = iso(tile.x, tile.y);
+      const gy = p.y - this.lift[i];
+      const wt = this.wobble.get(i);
+      let wob = 0;
+      if (wt !== undefined) {
+        const age = t - wt;
+        if (age > 0.5) this.wobble.delete(i);
+        else wob = Math.sin(age * 40) * 4 * (1 - age / 0.5);
+      }
+      const node = tile.node;
+      items.push({ d: tile.x + tile.y, x: tile.x, fn: () => drawNode(ctx, node, p.x, gy, tile.rnd, wob, t) });
+    }
+
+    for (const b of game.buildings) {
+      const i = b.y * SIZE + b.x;
+      const p = iso(b.x, b.y);
+      const gy = p.y - this.lift[i];
+      const wd = b.type === 'dock' ? game.waterDir(b.x, b.y) : null;
+      const pt = this.placed.get(b.id);
+      items.push({
+        d: b.x + b.y,
+        x: b.x,
+        fn: () => {
+          let s = 1;
+          if (pt !== undefined) {
+            const k = clamp((t - pt) / 0.35, 0, 1);
+            if (k >= 1) this.placed.delete(b.id);
+            s = easeOutBack(k);
+          }
+          ctx.save();
+          ctx.translate(p.x, gy);
+          ctx.scale(1, s);
+          drawBuilding(ctx, b.type, 0, 0, t, {
+            stage: game.stage,
+            working: b.status === 'ok',
+            water: wd ? iso(wd[0], wd[1]) : undefined,
+          });
+          ctx.restore();
+        },
+      });
+    }
+
+    const h = this.hover;
+    if (this.ghost && h && game.isActive(h.x, h.y) && !game.tileAt(h.x, h.y)!.node && !game.buildingAt(h.x, h.y)) {
+      const type = this.ghost;
+      const p = iso(h.x, h.y);
+      const wd = type === 'dock' ? game.waterDir(h.x, h.y) : null;
+      items.push({
+        d: h.x + h.y + 0.5,
+        x: h.x,
+        fn: () => {
+          ctx.globalAlpha = 0.6;
+          drawBuilding(ctx, type, p.x, p.y - LAND_H, t, {
+            stage: game.stage,
+            working: false,
+            water: wd ? iso(wd[0], wd[1]) : undefined,
+          });
+          ctx.globalAlpha = 1;
+        },
+      });
+    }
+
+    items.sort((a, b) => a.d - b.d || a.x - b.x);
+    for (const it of items) it.fn();
+  }
+
+  private drawStatusIcons(t: number) {
+    const { ctx, game } = this;
+    ctx.font = '14px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    for (const b of game.buildings) {
+      if (b.status === 'ok') continue;
+      const p = iso(b.x, b.y);
+      const bob = Math.sin(t * 3 + b.id) * 2;
+      ctx.fillText(b.status === 'noWorkers' ? '💤' : '❗', p.x, p.y - LAND_H - 44 + bob);
+    }
+  }
+
+  private drawParticles(t: number) {
+    const { ctx } = this;
+    this.particles = this.particles.filter((p) => t - p.born < 1);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 13px ui-rounded, system-ui, "Apple Color Emoji", sans-serif';
+    for (const p of this.particles) {
+      const k = (t - p.born) / 1;
+      ctx.globalAlpha = 1 - k * k;
+      const y = p.y - k * 28;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(40,30,20,0.6)';
+      ctx.strokeText(p.text, p.x, y);
+      ctx.fillStyle = '#fffbe8';
+      ctx.fillText(p.text, p.x, y);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
