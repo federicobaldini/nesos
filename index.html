@@ -23,7 +23,10 @@
       </div>
     </header>
 
-    <aside id="stage-panel" class="panel"></aside>
+    <div id="left-col">
+      <aside id="stage-panel" class="panel"></aside>
+      <aside id="tutorial" class="panel hidden"></aside>
+    </div>
     <aside id="info-panel" class="panel hidden"></aside>
     <aside id="rival-panel" class="panel hidden"></aside>
     <aside id="war-panel" class="panel hidden"></aside>
@@ -96,6 +99,7 @@
             <button class="btn" data-action="import" data-icon="upload">Import save</button>
           </div>
           <input id="import-file" type="file" accept=".json,application/json" hidden />
+          <button class="btn" data-action="tutorial" data-icon="info">Restart tutorial</button>
           <button class="btn danger" data-action="reset">Start a new island</button>
         </section>
       </div>

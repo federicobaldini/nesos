@@ -1,4 +1,4 @@
-// HUD: wires the DOM overlay components (resource bar, citizens, build menu, stage, info, war and rival panels, trade window, raid banner) and shows toasts.
+// HUD: wires the DOM overlay components (resource bar, citizens, build menu, stage, info, war and rival panels, trade window, raid banner, tutorial) and shows toasts.
 import type { BuildingId, Tool } from '../game/defs';
 import type { Game } from '../game/game';
 import type { Rival } from '../game/rivals';
@@ -13,6 +13,7 @@ import { RivalPanel } from './rivalPanel';
 import { ResourceBar } from './resourceBar';
 import { StagePanel } from './stagePanel';
 import { TradePanel } from './tradePanel';
+import { Tutorial } from './tutorial';
 import { WarPanel } from './warPanel';
 
 export interface Controller {
@@ -45,6 +46,7 @@ export class Hud {
   private rival: RivalPanel;
   private war: WarPanel;
   private trade: TradePanel;
+  private tutorial: Tutorial;
   private toastsEl = $('toasts');
 
   constructor(game: Game, ctrl: Controller) {
@@ -57,6 +59,7 @@ export class Hud {
     const openTrade = () => this.trade.show(true);
     this.info = new InfoPanel(game, ctrl, (id) => this.citizens.toggleHighlight(id), openTrade, () => ctrl.openGods(), refresh);
     this.raid = new RaidBanner(game);
+    this.tutorial = new Tutorial(game);
     this.rival = new RivalPanel(game);
     this.war = new WarPanel(game, (r) => {
       this.showRival(r);
@@ -93,6 +96,10 @@ export class Hud {
     this.menu.revealTool(id);
   }
 
+  restartTutorial() {
+    this.tutorial.restart();
+  }
+
   toast(text: string, kind: ToastKind = 'info') {
     const last = this.toastsEl.lastElementChild;
     if (last && !last.classList.contains('out') && last.textContent === text) return;
@@ -114,5 +121,6 @@ export class Hud {
     this.rival.update();
     this.war.update();
     this.trade.update();
+    this.tutorial.update();
   }
 }

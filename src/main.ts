@@ -14,6 +14,7 @@ import { fillStaticIcons, preferredMode, setupSettings, setupTitleScreen } from 
 import { setupBoons } from './ui/boons';
 import { setupTechTree } from './ui/tech';
 import { setupPause } from './ui/pause';
+import { Tutorial } from './ui/tutorial';
 
 const SAVE_KEY = 'isolotto-save-v2';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
@@ -56,6 +57,7 @@ const ctrl: Controller = {
     if (!confirm('Start a new island? Your current progress will be lost.')) return;
     resetting = true;
     localStorage.removeItem(SAVE_KEY);
+    Tutorial.reset();
     location.reload();
   },
 };
@@ -101,6 +103,7 @@ function onRaid(e: Extract<GameEvent, { type: 'raid' }>) {
 fillStaticIcons();
 const settings = setupSettings({
   onReset: () => ctrl.reset(),
+  onTutorial: () => hud.restartTutorial(),
   onExport: () => downloadSave(game.toSave(), STAGES[game.stage].name),
   onImport: importSave,
   onQuality: () => {
@@ -131,11 +134,6 @@ setupTitleScreen({
   hasSave: !!save,
   onPlay() {
     if (welcome) hud.toast(welcome, 'good');
-    else if (!save) {
-      hud.toast('Click pines, marble rocks and fig trees to gather resources.');
-      setTimeout(() => hud.toast('Build from the menu below, then link buildings to the Agora with roads (R).'), 2500);
-      setTimeout(() => hud.toast('Earn drachmae with a Harbor: it trades the goods you choose in the Trade window.'), 5500);
-    }
   },
   onNewIsland: () => ctrl.reset(),
   onMode(mode) {

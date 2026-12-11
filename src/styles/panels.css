@@ -1,15 +1,23 @@
 /* Side panels: island stage progress and the selected building's info, status and market. */
-#stage-panel,
+#left-col,
 #info-panel,
 #rival-panel,
 #war-panel {
   position: fixed;
   top: 66px;
   width: 250px;
+}
+#stage-panel,
+#info-panel,
+#rival-panel,
+#war-panel {
   padding: 14px;
 }
-#stage-panel {
+#left-col {
   left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 #info-panel,
 #rival-panel,
@@ -251,7 +259,7 @@ button.rival-row:hover {
   background: #fff1c9;
 }
 @media (max-width: 1000px) {
-  #stage-panel,
+  #left-col,
   #info-panel,
   #rival-panel,
   #war-panel {

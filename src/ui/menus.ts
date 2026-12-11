@@ -75,6 +75,7 @@ function setupModePick(screen: HTMLElement, onMode: (mode: GameModeId) => void) 
 
 export interface SettingsHandlers {
   onReset(): void;
+  onTutorial(): void;
   onExport(): void;
   onImport(file: File): void;
   onQuality(): void;
@@ -116,6 +117,10 @@ export function setupSettings(h: SettingsHandlers) {
     const a = target.closest<HTMLElement>('[data-action]')?.dataset.action;
     if (target === modal || a === 'close') close();
     else if (a === 'reset') h.onReset();
+    else if (a === 'tutorial') {
+      close();
+      h.onTutorial();
+    }
     else if (a === 'export') h.onExport();
     else if (a === 'import') fileInput.click();
   });
