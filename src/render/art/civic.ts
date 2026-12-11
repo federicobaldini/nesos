@@ -2,7 +2,7 @@
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import { drawPerson } from './people';
 import type { BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, poly, diamond, box, pyramid, gable, leftRect, rightRect, hipRoof, wall, door, circle, groundShadow, flag, type Ctx } from './primitives';
+import { HW, HH, PAL, shade, poly, diamond, box, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, type Ctx } from './primitives';
 import { logs, sack, amphora, ship, column, colonnade, statue, oliveTree } from './props';
 
 function drawHouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
@@ -42,14 +42,13 @@ function drawHouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts
 }
 
 function drawStorehouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // long storehouse with a wide door, sacks and amphorae waiting outside
+  // long barn under a ridged roof with a wide door, sacks and amphorae waiting outside
   groundShadow(ctx, x, y, 0.75);
-  wall(ctx, x - 2, y - 3, 0.6, 13, PAL.plasterWarm);
-  leftRect(ctx, x - 2, y - 3, 0.6, 0.35, 0.65, 0, 9.5, shade(PAL.limestone, 0.95));
-  leftRect(ctx, x - 2, y - 3, 0.6, 0.38, 0.62, 0, 8.5, PAL.woodDark);
-  rightRect(ctx, x - 2, y - 3, 0.6, 0.3, 0.42, 8, 10.5, '#3b3430');
-  rightRect(ctx, x - 2, y - 3, 0.6, 0.62, 0.74, 8, 10.5, '#3b3430');
-  hipRoof(ctx, x - 2, y - 16, 0.6, 6);
+  wall(ctx, x - 2, y - 3, 0.6, 12, PAL.plasterWarm);
+  leftRect(ctx, x - 2, y - 3, 0.6, 0.32, 0.68, 0, 10, shade(PAL.limestone, 0.95));
+  leftRect(ctx, x - 2, y - 3, 0.6, 0.35, 0.65, 0, 9, PAL.woodDark);
+  leftRect(ctx, x - 2, y - 3, 0.6, 0.495, 0.505, 0, 9, PAL.wood);
+  gable(ctx, x - 2, y - 15, 0.6, 11, PAL.terracotta, PAL.plasterWarm);
   for (const [dx, dy] of [
     [-17, 7],
     [-12, 9.5],
@@ -82,33 +81,40 @@ function drawHarbor(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpt
 }
 
 function drawScriptorium(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // a quiet house of scribes: portico, tiled roof, scroll racks inside
-  groundShadow(ctx, x, y, 0.7);
-  wall(ctx, x + 2, y - 4, 0.5, 15, PAL.plaster);
-  rightRect(ctx, x + 2, y - 4, 0.5, 0.25, 0.4, 8, 12, '#3b3430');
-  rightRect(ctx, x + 2, y - 4, 0.5, 0.6, 0.75, 8, 12, '#3b3430');
-  leftRect(ctx, x + 2, y - 4, 0.5, 0.15, 0.85, 1, 11, '#6e4a2f');
+  // small marble library: stepped base, scroll racks behind a portico, painted frieze and a pediment
+  groundShadow(ctx, x, y, 0.72);
+  box(ctx, x, y + 1, 0.7, 3, PAL.marbleShade);
+  const base = y - 2;
+  box(ctx, x + 2, base, 0.46, 15, PAL.marble);
+  rightRect(ctx, x + 2, base, 0.46, 0.3, 0.42, 8, 12, '#3b3430');
+  rightRect(ctx, x + 2, base, 0.46, 0.6, 0.72, 8, 12, '#3b3430');
+  leftRect(ctx, x + 2, base, 0.46, 0.15, 0.85, 1, 11, PAL.woodDark);
   for (let i = 0; i < 4; i++)
     for (let j = 0; j < 3; j++) {
-      const u = 0.22 + i * 0.18;
-      const px = x + 2 - 16 + u * 16;
-      const py = y - 4 + u * 8 - 3 - j * 3;
-      circle(ctx, px, py, 1.2, '#f1e2b8');
+      const u = 0.24 + i * 0.17;
+      circle(ctx, x + 2 - HW * 0.46 + u * HW * 0.46, base + u * HH * 0.46 - 3 - j * 3, 1.2, '#f1e2b8');
     }
-  colonnade(ctx, x + 2, y - 1, 0.62, 15, 3, 'left');
-  hipRoof(ctx, x + 2, y - 19, 0.64, 6);
-  amphora(ctx, x + 18, y + 6, 0.65);
+  colonnade(ctx, x, base, 0.64, 15, 3, 'left');
+  pedimentRoof(ctx, x, base - 15, 0.66, 9);
+  amphora(ctx, x + 18, y + 7, 0.65);
+}
+
+/** Marble entablature with a painted frieze under a terracotta gable: the temple roof of civic buildings. */
+function pedimentRoof(ctx: Ctx, x: number, y: number, k: number, rh: number) {
+  box(ctx, x, y, k, 4, PAL.marble);
+  leftRect(ctx, x, y, k, 0, 1, 1, 3, PAL.aegean);
+  rightRect(ctx, x, y, k, 0, 1, 1, 3, PAL.terracottaDark);
+  gable(ctx, x, y - 4, k, rh, PAL.terracotta, PAL.marble);
 }
 
 function drawSchool(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // small stoa where a teacher reads to pupils seated on benches
+  // open stoa: a long lean-to portico on columns where a teacher reads to pupils seated on benches
   groundShadow(ctx, x, y, 0.8);
-  diamond(ctx, x, y + 1, 0.8, '#e2d6bf');
-  wall(ctx, x + 4, y - 6, 0.5, 13, PAL.plasterWarm);
-  door(ctx, x + 4, y - 6, 0.5, 0.5, 9);
-  colonnade(ctx, x + 4, y - 2, 0.62, 13, 3, 'left');
-  hipRoof(ctx, x + 4, y - 19, 0.62, 6);
-  // benches with pupils
+  diamond(ctx, x, y + 1, 0.8, PAL.limestone);
+  diamond(ctx, x, y, 0.66, 'rgba(80,55,30,0.22)');
+  box(ctx, x + 7, y - 8, 0.4, 18, '#c9b38e');
+  colonnade(ctx, x, y, 0.66, 15, 4, 'left');
+  shedRoof(ctx, x, y - 16, 0.7, 9, PAL.terracotta);
   for (let i = 0; i < 2; i++) {
     const bx = x - 14 + i * 9;
     const by = y + 6 + i * 4.5;
@@ -129,15 +135,44 @@ function drawSchool(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpt
 }
 
 function drawAcademy(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // marble hall with a colonnade, an olive grove and a philosopher's statue
+  // round marble tholos in an olive grove, with a philosopher's statue
   groundShadow(ctx, x, y, 0.95);
-  box(ctx, x, y + 1, 0.9, 3, PAL.marbleShade);
-  wall(ctx, x + 3, y - 5, 0.55, 18, PAL.marble);
-  colonnade(ctx, x + 3, y - 2, 0.72, 17, 4, 'both');
-  hipRoof(ctx, x + 3, y - 22, 0.74, 8);
-  oliveTree(ctx, x - 20, y + 4, o.working ? t : 0, 0.7);
-  oliveTree(ctx, x - 10, y + 10, o.working ? t : 0, 0.6);
-  statue(ctx, x + 16, y + 9);
+  tholos(ctx, x + 3, y - 2, 17, 17);
+  oliveTree(ctx, x - 20, y + 6, o.working ? t : 0, 0.7);
+  oliveTree(ctx, x - 9, y + 12, o.working ? t : 0, 0.6);
+  statue(ctx, x + 18, y + 11);
+}
+
+/** Round temple: stepped base, a ring of columns around the cella, a conical tiled roof. */
+function tholos(ctx: Ctx, x: number, y: number, r: number, h: number) {
+  ellipse(ctx, x, y + 2, r + 4, PAL.marbleShade);
+  ellipse(ctx, x, y, r + 2, PAL.marble);
+  const cr = r * 0.66;
+  ctx.fillStyle = PAL.plasterWarm;
+  ctx.fillRect(x - cr, y - h, cr * 2, h);
+  ctx.fillStyle = shade(PAL.plasterWarm, 0.8);
+  ctx.fillRect(x + cr * 0.3, y - h, cr * 0.7, h);
+  const angles = [0.15, 0.32, 0.5, 0.68, 0.85].map((u) => u * Math.PI);
+  angles.sort((a, b) => Math.sin(a) - Math.sin(b));
+  for (const a of angles) column(ctx, x - Math.cos(a) * r, y + Math.sin(a) * r * 0.5, h);
+  const top = y - h - 1.5;
+  ctx.fillStyle = PAL.marble;
+  ctx.fillRect(x - r - 1, top - 3, r * 2 + 2, 3);
+  ellipse(ctx, x, top, r + 1, PAL.marbleShade);
+  ctx.fillStyle = PAL.aegean;
+  ctx.fillRect(x - r - 1, top - 2, r * 2 + 2, 1);
+  const rh = r * 0.8;
+  poly(ctx, [x - r - 3, top - 3, x, top - 3 - rh, x + r + 3, top - 3], PAL.terracotta);
+  poly(ctx, [x + r * 0.15, top - 3, x, top - 3 - rh, x + r + 3, top - 3], shade(PAL.terracotta, 0.74));
+  circle(ctx, x, top - 3 - rh, 1.6, shade(PAL.terracotta, 0.8));
+}
+
+/** Flat isometric disc of radius r. */
+function ellipse(ctx: Ctx, x: number, y: number, r: number, color: string) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, r, r * 0.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
 }
 
 function drawLighthouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
