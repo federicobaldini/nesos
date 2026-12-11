@@ -144,6 +144,57 @@ function window_(ctx: Ctx, x: number, y: number, k: number, u: number, v: number
   leftRect(ctx, x, y, k, u - 0.06, u + 0.06, v, v + 5, '#3b3430');
 }
 
+/** Low hipped roof of terracotta tiles with overhanging eaves and antefixes along the front edges. */
+function hipRoof(ctx: Ctx, x: number, y: number, k: number, rh: number, color: string = PAL.terracotta) {
+  const e = k + 0.1;
+  const hw = HW * e;
+  const hh = HH * e;
+  const ax = x;
+  const ay = y - rh;
+  // eave fascia
+  poly(ctx, [x - hw, y, x, y + hh, x + hw, y, x + hw, y + 2, x, y + hh + 2, x - hw, y + 2], shade(color, 0.55));
+  // back slopes (visible because the pitch is low), then front slopes
+  poly(ctx, [x - hw, y, x, y - hh, ax, ay], shade(color, 1.12));
+  poly(ctx, [x, y - hh, x + hw, y, ax, ay], shade(color, 0.92));
+  poly(ctx, [x - hw, y, x, y + hh, ax, ay], shade(color, 1));
+  poly(ctx, [x, y + hh, x + hw, y, ax, ay], shade(color, 0.74));
+  // tile rows
+  ctx.lineWidth = 0.8;
+  for (let i = 1; i < 5; i++) {
+    const u = i / 5;
+    ctx.strokeStyle = shade(color, 0.84);
+    ctx.beginPath();
+    ctx.moveTo(x - hw + u * hw, y + u * hh);
+    ctx.lineTo(ax, ay);
+    ctx.stroke();
+    ctx.strokeStyle = shade(color, 0.62);
+    ctx.beginPath();
+    ctx.moveTo(x + u * hw, y + hh - u * hh);
+    ctx.lineTo(ax, ay);
+    ctx.stroke();
+  }
+  // ridge cap and antefixes
+  circle(ctx, ax, ay - 0.5, 1.4, shade(color, 0.8));
+  for (let i = 0; i <= 5; i++) {
+    const u = i / 5;
+    circle(ctx, x - hw + u * hw, y + u * hh + 1, 0.65, '#f0d3ad');
+    if (i) circle(ctx, x + u * hw, y + hh - u * hh + 1, 0.65, '#cfa983');
+  }
+}
+
+/** Plastered wall block on a rubble-stone socle. */
+function wall(ctx: Ctx, x: number, y: number, k: number, h: number, color: string) {
+  box(ctx, x, y, k, h, color);
+  leftRect(ctx, x, y, k, 0, 1, 0, 3, shade(PAL.limestone, 0.86));
+  rightRect(ctx, x, y, k, 0, 1, 0, 3, shade(PAL.limestone, 0.66));
+}
+
+/** Doorway on the left face, with a lintel. */
+function door(ctx: Ctx, x: number, y: number, k: number, u: number, h = 8) {
+  leftRect(ctx, x, y, k, u - 0.1, u + 0.1, 0, h + 1.5, shade(PAL.limestone, 0.95));
+  leftRect(ctx, x, y, k, u - 0.08, u + 0.08, 0, h, PAL.woodDark);
+}
+
 function circle(ctx: Ctx, x: number, y: number, r: number, c: string) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -383,36 +434,67 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
     case 'hall':
       return drawAgora(ctx, x, y, t, o.stage);
     case 'house': {
-      groundShadow(ctx, x, y, 0.6);
-      box(ctx, x, y, 0.55, 14, o.variant % 2 ? PAL.plaster : PAL.plasterWarm);
-      leftRect(ctx, x, y, 0.55, 0.58, 0.8, 0, 9, PAL.woodDark);
-      window_(ctx, x, y, 0.55, 0.28, 7);
-      rightRect(ctx, x, y, 0.55, 0.45, 0.58, 7, 11, '#3b3430');
+      // courtyard house: low walled yard in front, living rooms with a tiled roof at the back
+      const wc = o.variant % 2 ? PAL.plaster : PAL.plasterWarm;
+      groundShadow(ctx, x, y, 0.72);
+      wall(ctx, x, y, 0.68, 6, wc);
+      diamond(ctx, x, y - 6, 0.58, '#dcc79c');
+      rightRect(ctx, x, y, 0.68, 0.5, 0.68, 0, 6, '#cdb58a');
+      const hx = x + 4;
+      const hy = y - 6;
+      if (o.variant % 3 === 1) {
+        // portico on wooden posts in front of the rooms
+        for (const u of [0.15, 0.85]) column(ctx, hx - 15 + u * 13 - 1, hy + u * 6.5 + 7, 12, 1.4);
+      }
+      wall(ctx, hx, hy, 0.42, 14, wc);
+      door(ctx, hx, hy, 0.42, 0.62);
+      leftRect(ctx, hx, hy, 0.42, 0.22, 0.32, 9, 12, '#3b3430');
+      rightRect(ctx, hx, hy, 0.42, 0.45, 0.55, 9, 12, '#3b3430');
       if (o.variant % 3 === 2) {
-        // flat roof terrace with a vine pergola and an amphora
-        box(ctx, x, y - 14, 0.55, 2, PAL.plasterWarm);
+        // flat roof terrace with a vine pergola
+        box(ctx, hx, hy - 14, 0.42, 2, wc);
         ctx.strokeStyle = PAL.wood;
-        ctx.lineWidth = 1.5;
-        for (const dx of [-8, 8]) {
+        ctx.lineWidth = 1.4;
+        for (const dx of [-7, 7]) {
           ctx.beginPath();
-          ctx.moveTo(x + dx, y - 16 + Math.abs(dx) / 4);
-          ctx.lineTo(x + dx, y - 26 + Math.abs(dx) / 4);
+          ctx.moveTo(hx + dx, hy - 16 + Math.abs(dx) / 4);
+          ctx.lineTo(hx + dx, hy - 25 + Math.abs(dx) / 4);
           ctx.stroke();
         }
-        poly(ctx, [x - 10, y - 26, x, y - 31, x + 10, y - 26, x, y - 21], 'rgba(110,145,65,0.85)');
-        amphora(ctx, x + 2, y - 16, 0.7);
+        poly(ctx, [hx - 9, hy - 25, hx, hy - 29, hx + 9, hy - 25, hx, hy - 21], 'rgba(110,145,65,0.9)');
       } else {
-        // low-pitched tiled roof
-        gable(ctx, x, y - 14, 0.55, 8, PAL.terracotta, PAL.plaster);
+        hipRoof(ctx, hx, hy - 14, o.variant % 3 === 1 ? 0.52 : 0.42, 6);
       }
+      amphora(ctx, x - 11, y + 2, 0.75);
+      if (o.variant % 2) oliveTree(ctx, x - 3, y + 6, 0, 0.45);
       return;
     }
     case 'woodcutter': {
-      groundShadow(ctx, x, y, 0.6);
-      box(ctx, x - 2, y - 1, 0.45, 12, PAL.limestone);
-      leftRect(ctx, x - 2, y - 1, 0.45, 0.5, 0.8, 0, 7, PAL.woodDark);
-      gable(ctx, x - 2, y - 13, 0.45, 8, PAL.terracotta, PAL.limestone);
-      logs(ctx, x + 13, y + 3);
+      groundShadow(ctx, x, y, 0.65);
+      wall(ctx, x - 6, y - 4, 0.36, 11, PAL.plasterWarm);
+      door(ctx, x - 6, y - 4, 0.36, 0.55, 7);
+      hipRoof(ctx, x - 6, y - 15, 0.36, 5);
+      // open woodshed: plank roof on two posts over stacked logs
+      logs(ctx, x + 8, y + 3);
+      logs(ctx, x + 13, y);
+      box(ctx, x + 4, y + 8, 0.05, 11, PAL.woodDark);
+      box(ctx, x + 19, y + 1, 0.05, 13, PAL.woodDark);
+      poly(ctx, [x + 1, y - 2, x + 21, y - 12, x + 23, y - 10, x + 3, y], PAL.wood);
+      poly(ctx, [x + 3, y, x + 23, y - 10, x + 23, y - 8.5, x + 3, y + 1.5], PAL.woodDark);
+      // chopping block with an axe
+      ctx.beginPath();
+      ctx.ellipse(x - 13, y + 9, 3.5, 1.8, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#e0b57c';
+      ctx.fill();
+      ctx.fillStyle = '#8a5a34';
+      ctx.fillRect(x - 16.5, y + 9, 7, 3);
+      ctx.strokeStyle = PAL.woodDark;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 12, y + 8);
+      ctx.lineTo(x - 8, y + 1);
+      ctx.stroke();
+      poly(ctx, [x - 13.5, y + 9, x - 11, y + 5, x - 10, y + 8], '#9aa0a6');
       return;
     }
     case 'quarry': {
@@ -463,9 +545,9 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
     case 'fishery': {
       if (o.water) ship(ctx, x + o.water.x * 0.95, y + o.water.y * 0.95 + 10, t, false);
       groundShadow(ctx, x, y, 0.5);
-      box(ctx, x - 4, y - 2, 0.38, 10, PAL.plaster);
-      leftRect(ctx, x - 4, y - 2, 0.38, 0.5, 0.8, 0, 7, PAL.woodDark);
-      gable(ctx, x - 4, y - 12, 0.38, 6, PAL.terracotta, PAL.plaster);
+      wall(ctx, x - 4, y - 2, 0.38, 10, PAL.plaster);
+      door(ctx, x - 4, y - 2, 0.38, 0.62, 7);
+      hipRoof(ctx, x - 4, y - 12, 0.38, 5);
       ctx.strokeStyle = PAL.woodDark;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -497,9 +579,9 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
     }
     case 'oilpress': {
       groundShadow(ctx, x, y, 0.7);
-      box(ctx, x - 3, y - 2, 0.55, 14, PAL.limestone);
-      leftRect(ctx, x - 3, y - 2, 0.55, 0.15, 0.4, 0, 10, PAL.woodDark);
-      gable(ctx, x - 3, y - 16, 0.55, 8, PAL.terracotta, PAL.limestone);
+      wall(ctx, x - 3, y - 2, 0.55, 14, PAL.plasterWarm);
+      door(ctx, x - 3, y - 2, 0.55, 0.3, 10);
+      hipRoof(ctx, x - 3, y - 16, 0.55, 7);
       const a = o.working ? t * 2 : 0;
       ctx.beginPath();
       ctx.ellipse(x + 15, y + 4, 7, 3.5, 0, 0, Math.PI * 2);
@@ -514,9 +596,9 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
     case 'sawmill': {
       // carpenter's workshop: open shed with a sawing trestle
       groundShadow(ctx, x, y, 0.7);
-      box(ctx, x - 4, y - 3, 0.45, 14, PAL.plasterWarm);
-      leftRect(ctx, x - 4, y - 3, 0.45, 0.2, 0.5, 0, 9, PAL.woodDark);
-      gable(ctx, x - 4, y - 17, 0.45, 8, PAL.terracotta, PAL.plasterWarm);
+      wall(ctx, x - 4, y - 3, 0.45, 14, PAL.plaster);
+      door(ctx, x - 4, y - 3, 0.45, 0.35, 9);
+      hipRoof(ctx, x - 4, y - 17, 0.45, 6);
       box(ctx, x + 12, y + 4, 0.08, 6, PAL.woodDark);
       box(ctx, x + 4, y + 8, 0.08, 6, PAL.woodDark);
       ctx.strokeStyle = '#8a5a34';
