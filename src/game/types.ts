@@ -2,6 +2,7 @@
 import { RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type ResourceId } from './defs';
 import { CENTER, SIZE } from './island';
 import type { RaidState } from './raids';
+import type { Expedition } from './expeditions';
 import type { RivalSave } from './rivals';
 
 export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'noNodes' | 'paused';
@@ -42,6 +43,8 @@ export interface SaveData {
   rivals?: RivalSave[];
   /** A rival the player pays tribute to, and the seconds left. */
   tribute?: { rival: number; left: number };
+  /** The player's attack under way. */
+  expedition?: Expedition;
   savedAt: number;
 }
 

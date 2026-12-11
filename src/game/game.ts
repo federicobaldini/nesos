@@ -9,6 +9,7 @@ import {
   HALL_POP,
   HAUL_MAX_LOSS,
   NODES,
+  RAID,
   RESOURCE_IDS,
   ROAD_COST,
   STAGES,
@@ -22,6 +23,7 @@ import {
 } from './defs';
 import { CENTER, generateIsland, type Tile } from './island';
 import { IslandMap } from './islandMap';
+import { Expeditions } from './expeditions';
 import { Raids } from './raids';
 import { Rivals } from './rivals';
 import { RoadNetwork } from './roads';
@@ -55,6 +57,8 @@ export class Game {
   readonly map: IslandMap;
   readonly network: RoadNetwork;
   readonly raids = new Raids(this, (e) => this.emit(e));
+  /** The player's own attacks on the rival islands. */
+  readonly expeditions = new Expeditions(this, (e) => this.emit(e));
   /** The rival islands out at sea, where the raiders come from. */
   readonly rivals: Rivals;
   /** A rival that took the agora: the player pays it drachmae until the time is up or they beat it. */
@@ -89,6 +93,7 @@ export class Game {
     this.raids.load(save.raid);
     this.rivals.load(save.rivals);
     this.tribute = save.tribute ?? null;
+    this.expeditions.load(save.expedition);
     this.map.setForeign(this.rivals.foreignTiles());
     this.map.refresh();
     for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b.paused);
@@ -120,6 +125,7 @@ export class Game {
       raid: this.raids.toSave(),
       rivals: this.rivals.toSave(),
       ...(this.tribute ? { tribute: { ...this.tribute } } : {}),
+      ...(this.expeditions.current ? { expedition: this.expeditions.toSave() } : {}),
       savedAt: Date.now(),
     };
   }
@@ -128,6 +134,7 @@ export class Game {
     simulate(this, dt);
     this.rivals.tick(dt);
     this.raids.tick(dt);
+    this.expeditions.tick(dt);
     this.payTribute(dt);
   }
 
@@ -423,6 +430,22 @@ export class Game {
     this.rivals.refreshBorders();
     this.mapRevision++;
     this.refundStranded();
+  }
+
+  /**
+   * Hoplites on duty in the barracks, less those away on an expedition, and the strength of each:
+   * those short of bread fight weaker.
+   */
+  hoplites() {
+    let count = 0;
+    let power = 0;
+    for (const b of this.buildings) {
+      if (b.type !== 'barracks' || !b.assigned) continue;
+      count += b.assigned;
+      power += b.assigned * (b.status === 'noInput' ? RAID.hungryStrength : 1);
+    }
+    const strength = count ? (power / count) * this.bonuses.soldierStrength : 0;
+    return { count: Math.max(0, count - this.expeditions.away), strength };
   }
 
   /** Land of the player's island or of a rival. */

@@ -181,7 +181,7 @@ export class Raids {
 
   private land() {
     const s = this.state;
-    const g = this.garrison();
+    const g = this.game.hoplites();
     s.mustered = g.count;
     s.strength = g.strength;
     for (const f of s.fronts) f.phase = 'ashore';
@@ -190,18 +190,6 @@ export class Raids {
     const text = g.count ? `${arrived}! ${g.count} hoplites march out to meet them.` : `${arrived}, and no hoplites stand in their way: ${aim}.`;
     this.notify({ type: 'toast', text, kind: 'error' });
     this.notify({ type: 'raid', what: 'landed' });
-  }
-
-  /** Soldiers on duty in the barracks and the strength of each; those short of bread fight weaker. */
-  private garrison() {
-    let count = 0;
-    let power = 0;
-    for (const b of this.game.buildings) {
-      if (b.type !== 'barracks' || !b.assigned) continue;
-      count += b.assigned;
-      power += b.assigned * (b.status === 'noInput' ? RAID.hungryStrength : 1);
-    }
-    return { count, strength: count ? (power / count) * this.game.bonuses.soldierStrength : 0 };
   }
 
   /** The hoplites still standing split evenly among the bands still fighting; the larger bands get any left over. */
