@@ -177,7 +177,10 @@ export class BuildMenu {
     const g = this.game;
     const def = BUILDINGS[id];
     const rows: string[] = [tipRow('Cost', costHtml(g, g.costOf(id)))];
-    if (def.workers) rows.push(tipRow('Workers', `${icon('worker')} up to ${def.workers}`));
+    if (def.workers) {
+      const crew = crewTerms(id);
+      rows.push(tipRow(crew.name, `${icon(crew.icon)} up to ${def.workers}`));
+    }
     if (def.popCap) rows.push(tipRow('Houses', `${icon('people')} +${def.popCap}`));
     rows.push(...ioRows(def.consumes, def.produces, def.sells));
     rows.push(tipRow('Place', def.decor ? PLACEMENT_TEXT[def.placement] : `${PLACEMENT_TEXT[def.placement]} · by a road`));
@@ -190,6 +193,11 @@ export class BuildMenu {
 }
 
 /** Uses / Makes / Ships rows for a building's inputs, outputs and selling. */
+/** What a building's crew is called: soldiers in the barracks, workers everywhere else. */
+export function crewTerms(type: BuildingId): { name: string; icon: IconId } {
+  return type === 'barracks' ? { name: 'Hoplites', icon: 'shield' } : { name: 'Workers', icon: 'worker' };
+}
+
 export function ioRows(consumes?: Cost, produces?: Cost, sells?: number) {
   const rows: string[] = [];
   if (consumes) rows.push(tipRow('Uses', `${ioHtml(consumes)} /s`));

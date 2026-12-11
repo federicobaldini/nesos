@@ -195,14 +195,6 @@ export class Game {
     for (const [r, v] of costEntries(BUILDINGS[type].cost)) out[r] = Math.ceil(v * k);
     return out;
   }
-  /** Hoplites on duty: soldiers in barracks that are staffed and fed. */
-  soldiers() {
-    return this.buildings.reduce((n, b) => n + (b.type === 'barracks' && b.status === 'ok' ? b.assigned : 0), 0);
-  }
-  /** Fighting strength of the whole garrison. */
-  garrisonStrength() {
-    return this.soldiers() * this.bonuses.soldierStrength;
-  }
   /** All edible goods together. */
   foodStock() {
     return EDIBLES.reduce((n, r) => n + this.res[r], 0);

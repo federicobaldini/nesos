@@ -3,7 +3,7 @@ import { audio } from '../audio/audio';
 import { BUILDINGS, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, RESOURCE_IDS, RESOURCES, TRANSPORT_TIERS, type BuildingId, type ResourceId } from '../game/defs';
 import type { Game } from '../game/game';
 import type { Building } from '../game/types';
-import { ioRows } from './buildMenu';
+import { crewTerms, ioRows } from './buildMenu';
 import { $, el, setHtml, tipRow } from './dom';
 import { icon } from './icons';
 
@@ -56,7 +56,7 @@ export class InfoPanel {
     if (!b) return;
     const def = BUILDINGS[b.type];
     const rows = ioRows(def.consumes, def.produces, def.sells);
-    if (def.workers) rows.push(`<div class="tip-row"><span>Workers</span><span class="crew-n"></span></div>`);
+    if (def.workers) rows.push(`<div class="tip-row"><span>${crewTerms(b.type).name}</span><span class="crew-n"></span></div>`);
     if (def.popCap) rows.push(tipRow('Houses', `${icon('people')} ${def.popCap}`));
     const pause = this.game.canPause(b) ? '<button class="btn" data-action="pause"></button>' : '';
     const demolish = b.type !== 'hall' ? `<button class="btn danger" data-action="demolish">Demolish ${icon('gold')} ${DEMOLISH_COST.building}</button>` : '';
@@ -108,7 +108,7 @@ export class InfoPanel {
       setHtml(pause, label);
     }
     const crew = this.root.querySelector('.crew-n');
-    if (crew) setHtml(crew, `${icon('worker')} ${b.assigned} / ${def.workers}`);
+    if (crew) setHtml(crew, `${icon(crewTerms(b.type).icon)} ${b.assigned} / ${def.workers}`);
     statusEl.className = `status ${cls}`;
     setHtml(statusEl, s);
   }
@@ -128,7 +128,7 @@ export class InfoPanel {
       case 'paused':
         return [`${icon('pause')} Paused: its workers help elsewhere and it uses no materials.`, 'paused'];
       case 'noWorkers':
-        return [`${icon('sleep')} Not enough workers. Build cottages and keep people fed.`, 'bad'];
+        return [`${icon('sleep')} Not enough ${crewTerms(b.type).name.toLowerCase()}. Build cottages and keep people fed.`, 'bad'];
       case 'noNodes':
         if (def.needsAdjacent) return [`${icon('warning')} No ${NODES[def.needsAdjacent].plural} left next to it: it cannot work. Move it or demolish it.`, 'bad'];
         break;
@@ -145,8 +145,6 @@ export class InfoPanel {
     let s = '';
     if (def.needsAdjacent && b.type !== 'hall')
       s += `<br><small>${NODES[def.needsAdjacent].name}s nearby: ${g.adjacentNodes(b.x, b.y, def.needsAdjacent)} / ${MAX_ADJACENT_NODES}</small>`;
-    if (b.type === 'barracks')
-      s += `<br><small>${icon('shield')} Island garrison: ${g.soldiers()} hoplites, strength ${+g.garrisonStrength().toFixed(1)}</small>`;
     if (def.workers && !def.depot && b.haul >= 0 && !b.paused) {
       const loss = Math.round(g.haulLoss(b) * 100);
       const way = TRANSPORT_TIERS[g.bonuses.transportTier].name.toLowerCase();
