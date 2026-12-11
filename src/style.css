@@ -978,3 +978,135 @@ kbd {
 .status.paused {
   background: var(--paper-2);
 }
+
+/* Goods button and drop-down panel */
+.goods-btn {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  font-size: 14px;
+  padding-right: 10px;
+  transition: background 0.15s;
+}
+.goods-btn:hover,
+.goods-btn.open {
+  background: var(--paper-2);
+}
+.goods-btn .caret {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  transition: transform 0.2s;
+}
+.goods-btn.open .caret {
+  transform: rotate(180deg);
+}
+.goods-btn .dot {
+  display: none;
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--bad);
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.goods-btn.alert .dot {
+  display: block;
+}
+.goods-panel {
+  position: fixed;
+  z-index: 30;
+  width: 330px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+  padding: 8px 12px 10px;
+}
+.goods-group {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin: 8px 0 2px;
+}
+.goods-row {
+  display: grid;
+  grid-template-columns: 26px 1fr 48px 52px 58px 28px;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 0;
+  border-top: 1px dashed var(--paper-3);
+  font-size: 13px;
+}
+.goods-row.hidden {
+  display: none;
+}
+.g-ic {
+  width: 22px;
+  height: 22px;
+}
+.g-name {
+  font-weight: 700;
+}
+.g-amt {
+  font-weight: 800;
+  text-align: right;
+}
+.g-rate {
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+}
+.g-rate.pos {
+  color: var(--ok);
+}
+.g-rate.neg {
+  color: var(--bad);
+}
+.g-sell,
+.g-pin {
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--muted);
+  background: transparent;
+  border: var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 6px;
+  opacity: 0.75;
+  transition: background 0.15s, opacity 0.15s;
+}
+.g-sell .icon,
+.g-pin .icon {
+  width: 14px;
+  height: 14px;
+}
+.g-sell:hover,
+.g-pin:hover {
+  opacity: 1;
+  background: var(--paper-2);
+}
+.g-sell.on {
+  opacity: 1;
+  color: #7a5a12;
+  background: #ffe7a8;
+}
+.g-pin {
+  padding: 0;
+}
+.g-pin:not(.on) .icon {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.g-pin.on {
+  opacity: 1;
+  background: #f8e1da;
+}

@@ -20,7 +20,8 @@ npm run build    # production build in dist/
 - Carriers haul goods along the roads to the Agora or a Storehouse. Far from a depot, output drops; transport technologies upgrade porters to donkeys, ox carts and horse carts.
 - Production chains: olives → olive oil; wood → planks; marble → terracotta; copper ore + wood → bronze; papyrus + oil → scrolls.
 - Schools and the Academy read scrolls and produce wisdom, needed for advanced technologies and to become a Polis.
-- Harbors, built on the coast, sell every resource you mark with the coin button for drachmae.
+- Harbors, built on the coast, sell every resource you mark for sale for drachmae.
+- The top bar shows drachmae, food and wisdom. Every other good is in the Goods panel, grouped, where you can mark it for sale or pin it to the bar.
 - Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks new buildings.
 - Technologies (T): 34 discoveries in six branches (crafts, farming, sea & trade, transport, civic life, learning). They cost drachmae, goods and wisdom, and give permanent bonuses.
 - Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.

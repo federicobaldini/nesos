@@ -5,6 +5,7 @@ import {
   BUILDINGS,
   BUILD_ORDER,
   NODES,
+  RESOURCE_GROUPS,
   RESOURCE_IDS,
   RESOURCES,
   STAGES,
@@ -25,6 +26,10 @@ export interface Controller {
   reset(): void;
   openTech(): void;
 }
+
+const PIN_KEY = 'nesos-pinned';
+/** Order of the always-visible resources in the top bar. */
+const CORE_ORDER: ResourceId[] = ['gold', 'food', 'wisdom'];
 
 export function fmt(n: number): string {
   if (n < 1000) return Math.floor(n + 1e-6).toString();
@@ -95,6 +100,11 @@ function ioHtml(c: Cost) {
 
 export class Hud {
   private chips = new Map<ResourceId, { root: HTMLElement; amt: HTMLElement; rate: HTMLElement; sell?: HTMLButtonElement }>();
+  private goodsBtn!: HTMLButtonElement;
+  private goodsPanel!: HTMLElement;
+  private goodsRows = new Map<ResourceId, { root: HTMLElement; amt: HTMLElement; rate: HTMLElement; sell?: HTMLElement; pin: HTMLElement }>();
+  /** Goods the player pinned to the top bar (a UI preference, kept outside the save). */
+  private pinned = new Set<ResourceId>(JSON.parse(localStorage.getItem(PIN_KEY) ?? '[]'));
   private cards = new Map<Tool, { root: HTMLButtonElement; costEl: HTMLElement; costKey: string }>();
   private tabs: HTMLButtonElement[] = [];
   private tab = 0;
@@ -124,7 +134,8 @@ export class Hud {
   // ---------- construction ----------
   private buildTopBar() {
     const bar = $('resources');
-    for (const r of RESOURCE_IDS) {
+    const order = [...CORE_ORDER, ...RESOURCE_IDS.filter((r) => !CORE_ORDER.includes(r))];
+    for (const r of order) {
       const def = RESOURCES[r];
       const chip = el('div', 'chip res');
       chip.title = def.price ? `${def.name} · sells for ${def.price} drachmae each` : def.name;
@@ -147,6 +158,7 @@ export class Hud {
       bar.appendChild(chip);
       this.chips.set(r, { root: chip, amt, rate, sell });
     }
+    this.buildGoodsPanel(bar);
     const music = $('btn-music');
     const label = () => (music.innerHTML = icon(audio.musicVolume > 0 ? 'music' : 'musicOff'));
     label();
@@ -154,6 +166,69 @@ export class Hud {
       audio.setMusicVolume(audio.musicVolume > 0 ? 0 : 0.5);
       label();
     });
+  }
+
+  /** The Goods button and its drop-down: every non-core resource, grouped, with sell and pin toggles. */
+  private buildGoodsPanel(bar: HTMLElement) {
+    this.goodsBtn = el('button', 'chip goods-btn', `<span class="ic">${icon('storehouse')}</span><b>Goods</b>${icon('caret', 'caret')}<span class="dot"></span>`);
+    this.goodsBtn.title = 'All goods: amounts, selling and pinning to the bar';
+    bar.appendChild(this.goodsBtn);
+    const panel = el('div', 'panel goods-panel hidden');
+    this.goodsPanel = panel;
+    for (const g of RESOURCE_GROUPS) {
+      panel.appendChild(el('div', 'goods-group', g.name));
+      for (const r of RESOURCE_IDS.filter((id) => RESOURCES[id].group === g.id)) {
+        const def = RESOURCES[r];
+        const row = el('div', 'goods-row');
+        row.dataset.group = g.id;
+        const amt = el('span', 'g-amt');
+        const rate = el('span', 'g-rate');
+        row.append(el('span', 'g-ic', icon(r)), el('span', 'g-name', def.name), amt, rate);
+        let sell: HTMLElement | undefined;
+        if (def.price > 0) {
+          sell = el('button', 'g-sell', `${icon('sell')}<span>Sell</span>`);
+          sell.title = `Sell at harbors for ${def.price} drachmae each`;
+          sell.addEventListener('click', () => {
+            this.game.sell[r] = !this.game.sell[r];
+            this.update();
+          });
+          row.appendChild(sell);
+        } else row.appendChild(el('span'));
+        const pin = el('button', 'g-pin', icon('pin'));
+        pin.title = 'Pin to the top bar';
+        pin.addEventListener('click', () => {
+          if (this.pinned.has(r)) this.pinned.delete(r);
+          else this.pinned.add(r);
+          localStorage.setItem(PIN_KEY, JSON.stringify([...this.pinned]));
+          this.update();
+        });
+        row.appendChild(pin);
+        panel.appendChild(row);
+        this.goodsRows.set(r, { root: row, amt, rate, sell, pin });
+      }
+    }
+    document.body.appendChild(panel);
+    const place = () => {
+      const r = this.goodsBtn.getBoundingClientRect();
+      panel.style.top = `${r.bottom + 8}px`;
+      panel.style.left = `${Math.max(8, Math.min(window.innerWidth - panel.offsetWidth - 8, r.left + r.width / 2 - panel.offsetWidth / 2))}px`;
+    };
+    this.goodsBtn.addEventListener('click', () => {
+      panel.classList.toggle('hidden');
+      this.goodsBtn.classList.toggle('open', !panel.classList.contains('hidden'));
+      this.update();
+      place();
+    });
+    const close = () => {
+      panel.classList.add('hidden');
+      this.goodsBtn.classList.remove('open');
+    };
+    window.addEventListener('pointerdown', (e) => {
+      const t = e.target as Node;
+      if (!panel.contains(t) && !this.goodsBtn.contains(t)) close();
+    });
+    window.addEventListener('keydown', (e) => e.key === 'Escape' && close());
+    window.addEventListener('resize', () => !panel.classList.contains('hidden') && place());
   }
 
   private buildMenu() {
@@ -362,15 +437,43 @@ export class Hud {
   update() {
     const g = this.game;
     let shown = 0;
-    for (const [r, c] of this.chips) {
+    const unlocked = (r: ResourceId) => {
       const unlock = RESOURCES[r].stage;
-      c.root.classList.toggle('hidden', unlock !== undefined && g.stage < unlock && g.res[r] < 1);
+      return unlock === undefined || g.stage >= unlock || g.res[r] >= 1;
+    };
+    for (const [r, c] of this.chips) {
+      c.root.classList.toggle('hidden', !unlocked(r) || (RESOURCES[r].group !== 'core' && !this.pinned.has(r)));
       if (!c.root.classList.contains('hidden')) shown++;
       c.amt.textContent = fmt(g.res[r]);
       c.rate.textContent = fmtRate(g.rates[r]);
       c.rate.className = 'rate ' + (g.rates[r] < 0 ? 'neg' : 'pos');
       c.sell?.classList.toggle('on', g.sell[r]);
     }
+    // Goods panel rows, and a warning dot on the button when a good is running out
+    let short = false;
+    const open = !this.goodsPanel.classList.contains('hidden');
+    for (const [r, row] of this.goodsRows) {
+      const on = unlocked(r);
+      row.root.classList.toggle('hidden', !on);
+      if (on && g.rates[r] < -0.01 && g.res[r] < 30) short = true;
+      if (!open || !on) continue;
+      row.amt.textContent = fmt(g.res[r]);
+      row.rate.textContent = fmtRate(g.rates[r]);
+      row.rate.className = 'g-rate ' + (g.rates[r] < -0.01 ? 'neg' : 'pos');
+      row.sell?.classList.toggle('on', g.sell[r]);
+      row.pin.classList.toggle('on', this.pinned.has(r));
+    }
+    if (open)
+      this.goodsPanel.querySelectorAll<HTMLElement>('.goods-group').forEach((h) => {
+        let n = h.nextElementSibling;
+        let any = false;
+        while (n && n.classList.contains('goods-row')) {
+          if (!n.classList.contains('hidden')) any = true;
+          n = n.nextElementSibling;
+        }
+        h.classList.toggle('hidden', !any);
+      });
+    this.goodsBtn.classList.toggle('alert', short);
     const many = shown > 9;
     $('resources').classList.toggle('many', many);
     document.querySelector('.brand')?.classList.toggle('crowded', many);
