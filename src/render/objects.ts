@@ -15,6 +15,8 @@ const WOBBLE_TIME = 0.5;
 const POP_TIME = 0.35;
 /** Most workers drawn in front of one building. */
 const MAX_SHOWN_WORKERS = 4;
+/** Buildings whose art already shows their crew (hoplites drilling in the yard), so no workers stand in front. */
+const CREW_IN_ART = new Set<BuildingId>(['barracks']);
 /** Opacity of what is not picked out while building types are highlighted. */
 const FADED_NODE = 0.45;
 const FADED_BUILDING = 0.3;
@@ -137,7 +139,7 @@ export class ObjectLayer {
   /** Workers busy in front of their building. */
   private workerItems(b: Building, gy: number, t: number): DrawItem[] {
     const n = Math.min(MAX_SHOWN_WORKERS, b.assigned);
-    if (!n || b.status !== 'ok' || BUILDINGS[b.type].depot) return [];
+    if (!n || b.status !== 'ok' || BUILDINGS[b.type].depot || CREW_IN_ART.has(b.type)) return [];
     const p = iso(b.x, b.y);
     return Array.from({ length: n }, (_, i) => ({
       d: b.x + b.y + 0.4,
