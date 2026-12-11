@@ -2,7 +2,7 @@
 
 A cozy island builder set in ancient Greece (*nesos* is ancient Greek for "island"). Grow a camp into a marble polis, trade with the ports of the Mediterranean, win the favour of the gods and hold your own against rival islands. It runs in the browser, and everything you see and hear is made in code: there are no image or audio files.
 
-**[Play it in your browser](https://federicobaldini.github.io/island-game/)**
+**[Play it in your browser](https://federicobaldini.github.io/nesos/)**
 
 ![A polis at its border with a rival island, while 60 hoplites sail to attack another](docs/screenshots/polis.jpg)
 
