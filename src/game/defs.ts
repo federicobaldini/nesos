@@ -645,23 +645,21 @@ export const RIVAL = {
   /** Names the rival islands are given from, and the colours of their flags. */
   names: ['Melanthos', 'Korythos', 'Argyra', 'Pelagia', 'Skotia', 'Drakonis'],
   colors: ['#b8402f', '#6d4a8f', '#2f6f73'],
-  /** Distance of each rival's centre from the player's island centre, in tiles: beyond the reach of its land. */
-  distance: 33,
+  /** Distance of each rival's centre from the player's island centre, in tiles: two islands' full reach apart, and a little more. */
+  distance: 46,
   /** Stages each rival stays below the strongest one: the first is the strongest. */
   offsets: [0, -1, -1],
   /** Seconds a rival takes to grow one stage at Normal difficulty, while it is below its cap. */
   stageTime: 300,
-  /** Radius of a rival's land at each stage, in tiles. */
-  radius: [2, 2.5, 3, 3.5, 4, 4.8, 5.6],
   /**
    * From this stage a rival raises a land bridge toward the player's island, halfway at first;
    * from the next one the bridge reaches the player's shore and the two islands share a walled border.
    */
   bridgeStage: 4,
   /** Half the width of the land bridge, in tiles, before the noise widens it. */
-  bridgeWidth: 2.4,
-  /** Buildings standing at the start of each stage; more go up as the rival grows toward the next. */
-  buildings: [2, 4, 7, 10, 14, 18, 22],
+  bridgeWidth: 2.8,
+  /** Buildings standing at the start of each stage, besides its agora and harbor; more go up as the rival grows toward the next. */
+  buildings: [4, 12, 26, 44, 68, 96, 130],
   /** Seconds of growth a rival gains when its raiders carry off all they came for, and loses when every raider falls. */
   lootGain: 120,
   defeatLoss: 240,
@@ -731,27 +729,6 @@ export const RIVAL_LOOT: Cost[] = [
   { gold: 700, terracotta: 40, bronze: 15 },
   { gold: 1200, bronze: 30, scrolls: 20 },
   { gold: 2000, bronze: 50, scrolls: 30 },
-];
-
-/** What a rival island builds, and from which of its stages. */
-export const RIVAL_BUILDINGS: [BuildingId, number][] = [
-  ['house', 0],
-  ['garden', 0],
-  ['woodcutter', 0],
-  ['house', 0],
-  ['olivegrove', 1],
-  ['vineyard', 1],
-  ['fold', 1],
-  ['barracks', 2],
-  ['storehouse', 2],
-  ['winery', 2],
-  ['kiln', 3],
-  ['foundry', 3],
-  ['school', 4],
-  ['scriptorium', 4],
-  ['shrine', 5],
-  ['statue', 5],
-  ['academy', 6],
 ];
 
 // ---------------- technology tree ----------------
