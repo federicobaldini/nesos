@@ -1,4 +1,4 @@
-# Isolotto
+# Nesos
 
 A cozy island builder set in ancient Greece, running in the browser. Built with TypeScript, Vite and Canvas 2D, with no image assets: all art is drawn in code.
 
