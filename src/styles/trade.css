@@ -1,0 +1,169 @@
+/* Trade window: ports with their routes, and the order for each good. */
+.trade-card {
+  width: min(980px, calc(100vw / var(--ui-scale) - 40px));
+}
+.trade-sub,
+.trade-hint {
+  margin: 4px 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.trade-cols {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 18px;
+  max-height: calc(100vh / var(--ui-scale) - 190px);
+}
+.trade-cols section {
+  overflow: auto;
+  min-height: 0;
+  padding-right: 4px;
+}
+.trade-cols h3 {
+  margin-top: 4px;
+}
+.ports {
+  display: grid;
+  gap: 8px;
+}
+.port {
+  border: var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: var(--paper);
+  opacity: 0.85;
+}
+.port.is-open {
+  opacity: 1;
+  background: #fff6dc;
+  border-color: #d9a83a;
+}
+.port p {
+  margin: 2px 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.port-goods {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  align-items: center;
+  font-size: 12px;
+  margin-bottom: 3px;
+}
+.port-goods > span {
+  font-weight: 800;
+  color: var(--muted);
+}
+.port-goods .good {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 8px;
+  font-weight: 800;
+}
+.port .icon {
+  width: 16px;
+  height: 16px;
+}
+.port .btn {
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.port .open,
+.port .locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.port .locked {
+  color: var(--muted);
+}
+.orders {
+  display: grid;
+  gap: 4px;
+}
+.order {
+  display: grid;
+  grid-template-columns: 22px 92px 46px auto 112px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.order:nth-child(odd) {
+  background: var(--paper);
+}
+.order .icon {
+  width: 18px;
+  height: 18px;
+}
+.o-name {
+  font-weight: 700;
+}
+.o-stock {
+  text-align: right;
+  font-weight: 800;
+}
+.order .segmented button {
+  padding: 2px 9px;
+}
+.order .segmented button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.o-step {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.o-step button {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--paper);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.o-limit {
+  flex: 1;
+  text-align: center;
+}
+.order[data-mode='hold'] .o-step {
+  visibility: hidden;
+}
+.o-deal {
+  font-size: 12px;
+  font-weight: 700;
+}
+.o-deal .icon {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.o-deal .none,
+.trade-now .none {
+  color: var(--muted);
+  font-weight: 600;
+}
+.trade-now {
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+.trade-now .icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+}
+.goods-trade {
+  width: 100%;
+  margin-top: 8px;
+}

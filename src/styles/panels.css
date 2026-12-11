@@ -210,31 +210,6 @@ button.rival-row:hover {
   color: var(--muted);
   margin-bottom: 4px;
 }
-.sale {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  border: var(--border);
-  background: var(--paper);
-  border-radius: 10px;
-  padding: 4px 8px;
-  margin-top: 4px;
-  font-weight: 700;
-  font-size: 13px;
-  cursor: pointer;
-  opacity: 0.6;
-}
-.sale small {
-  margin-left: auto;
-  font-weight: 800;
-}
-.sale.on {
-  opacity: 1;
-  background: #fbe9b7;
-  border-color: #d9a83a;
-}
-
 .status .neg {
   color: var(--bad);
 }

@@ -1,4 +1,4 @@
-// HUD: wires the DOM overlay components (resource bar, citizens, build menu, stage, info, war and rival panels, raid banner) and shows toasts.
+// HUD: wires the DOM overlay components (resource bar, citizens, build menu, stage, info, war and rival panels, trade window, raid banner) and shows toasts.
 import type { BuildingId, Tool } from '../game/defs';
 import type { Game } from '../game/game';
 import type { Rival } from '../game/rivals';
@@ -12,6 +12,7 @@ import { RaidBanner } from './raidBanner';
 import { RivalPanel } from './rivalPanel';
 import { ResourceBar } from './resourceBar';
 import { StagePanel } from './stagePanel';
+import { TradePanel } from './tradePanel';
 import { WarPanel } from './warPanel';
 
 export interface Controller {
@@ -42,15 +43,18 @@ export class Hud {
   private raid: RaidBanner;
   private rival: RivalPanel;
   private war: WarPanel;
+  private trade: TradePanel;
   private toastsEl = $('toasts');
 
   constructor(game: Game, ctrl: Controller) {
     const refresh = () => this.update();
-    this.resources = new ResourceBar(game, refresh);
+    this.resources = new ResourceBar(game, refresh, () => this.trade.show(true));
     this.menu = new BuildMenu(game, ctrl);
     this.citizens = new CitizensPanel(game, ctrl.highlight, refresh);
     this.stage = new StagePanel(game, () => ctrl.openTech(), refresh);
-    this.info = new InfoPanel(game, ctrl, (id) => this.citizens.toggleHighlight(id), refresh);
+    this.trade = new TradePanel(game, refresh);
+    const openTrade = () => this.trade.show(true);
+    this.info = new InfoPanel(game, ctrl, (id) => this.citizens.toggleHighlight(id), openTrade, refresh);
     this.raid = new RaidBanner(game);
     this.rival = new RivalPanel(game);
     this.war = new WarPanel(game, (r) => {
@@ -58,6 +62,7 @@ export class Hud {
       ctrl.lookAt(r.x, r.y);
     });
     $('btn-war').addEventListener('click', () => this.toggleWar());
+    $('btn-trade').addEventListener('click', () => this.trade.show(!this.trade.isOpen));
   }
 
   /** Open or close the war panel; it shares its side of the screen with the building and rival panels. */
@@ -65,6 +70,9 @@ export class Hud {
     const open = !this.war.isOpen;
     if (open) this.showRival(null);
     this.war.show(open);
+  }
+  get tradeOpen() {
+    return this.trade.isOpen;
   }
   get warOpen() {
     return this.war.isOpen;
@@ -104,5 +112,6 @@ export class Hud {
     this.raid.update();
     this.rival.update();
     this.war.update();
+    this.trade.update();
   }
 }

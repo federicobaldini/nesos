@@ -74,7 +74,7 @@ export class StagePanel {
     const track = el('div', 'track');
     const bar = el('div', 'fill');
     track.appendChild(bar);
-    const hint = el('div', 'req-hint hidden', 'Earn drachmae by building a Harbor on the coast and marking goods for sale.');
+    const hint = el('div', 'req-hint hidden', 'Earn drachmae by building a Harbor on the coast and choosing goods to sell in the Trade window.');
     row.append(head, track, hint);
     parent.appendChild(row);
     return { r, need, val, bar, row, hint };

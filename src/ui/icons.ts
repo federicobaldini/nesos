@@ -16,6 +16,7 @@ type UiIcon =
   | 'download'
   | 'upload'
   | 'sell'
+  | 'buy'
   | 'lock'
   | 'warning'
   | 'sleep'
@@ -114,6 +115,7 @@ const BODIES: Record<IconId, string> = {
   upload: '<path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" fill="#f4e7cf"/><path d="M12 14V3M7.5 7.5L12 3l4.5 4.5"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   sell: '<circle cx="10" cy="13" r="6.5" fill="#e8b84a"/><path d="M10 10v6M14.5 6h6.5M18 3l3 3-3 3"/>',
+  buy: '<circle cx="14" cy="13" r="6.5" fill="#e8b84a"/><path d="M14 10v6M9.5 6H3M6 3L3 6l3 3"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2" fill="#dcc79f"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   warning: '<path d="M12 3l10 18H2z" fill="#f2c14e"/><path d="M12 10v5M12 18v.4"/>',
   sleep: '<path d="M5 6h6l-6 7h6M13 12h6l-6 7h6"/>',

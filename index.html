@@ -14,6 +14,7 @@
       <div id="resources"></div>
       <div class="top-right">
         <div id="pop" class="chip" title="Population / max · idle workers"></div>
+        <button id="btn-trade" class="round" title="Trade: ports, and what your harbors sell and buy"></button>
         <button id="btn-war" class="round" title="War: your army and the rival islands"></button>
         <button id="btn-tech" class="round" title="Technologies (T)"></button>
         <button id="btn-music" class="round" title="Toggle music"></button>
@@ -100,6 +101,24 @@
         <div class="modal-head"><h2>Technologies</h2><button class="x" data-action="close"></button></div>
         <p class="tech-sub">Spend drachmae and goods on discoveries. Each one improves your polis for good.</p>
         <div class="tree-scroll"><div class="tree"></div></div>
+      </div>
+    </div>
+
+    <div id="trade" class="modal hidden">
+      <div class="modal-card panel trade-card">
+        <div class="modal-head"><h2>Trade</h2><button class="x" data-action="close"></button></div>
+        <p class="trade-sub"></p>
+        <div class="trade-cols">
+          <section>
+            <h3>Ports</h3>
+            <div class="ports"></div>
+          </section>
+          <section>
+            <h3>Orders</h3>
+            <p class="trade-hint">Sell ships what is above the stock you keep. Buy fills the stock up to the limit, while you have the drachmae.</p>
+            <div class="orders"></div>
+          </section>
+        </div>
       </div>
     </div>
 

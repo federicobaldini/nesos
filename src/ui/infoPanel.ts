@@ -1,8 +1,9 @@
-// Info panel for the selected building: what it does, its live status, and pause, demolish, highlight and market controls.
+// Info panel for the selected building: what it does, its live status, and pause, demolish, highlight and trade controls.
 import { audio } from '../audio/audio';
-import { BUILDINGS, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, RESOURCE_IDS, RESOURCES, TRANSPORT_TIERS, type BuildingId, type ResourceId } from '../game/defs';
+import { BUILDINGS, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, TRANSPORT_TIERS, type BuildingId } from '../game/defs';
 import type { Game } from '../game/game';
 import type { Building } from '../game/types';
+import { TRADED } from '../game/trade';
 import { crewTerms, ioRows } from './buildMenu';
 import { $, el, setHtml, tipRow } from './dom';
 import { icon } from './icons';
@@ -23,6 +24,7 @@ export class InfoPanel {
     private game: Game,
     private sel: Selection,
     private toggleHighlight: (id: BuildingId) => void,
+    private openTrade: () => void,
     private refresh: () => void,
   ) {
     this.root.addEventListener('click', (e) => this.onClick(e));
@@ -33,11 +35,8 @@ export class InfoPanel {
     const a = target.closest<HTMLElement>('[data-action]')?.dataset.action;
     const b = this.sel.selected;
     if (a === 'close') this.sel.select(null);
-    else if (a === 'sell') {
-      const r = target.closest<HTMLElement>('[data-r]')!.dataset.r as ResourceId;
-      this.game.sell[r] = !this.game.sell[r];
-      this.refresh();
-    } else if (a === 'highlight' && b) this.toggleHighlight(b.type);
+    else if (a === 'trade') this.openTrade();
+    else if (a === 'highlight' && b) this.toggleHighlight(b.type);
     else if (a === 'pause' && b) {
       this.game.togglePause(b);
       audio.play('click');
@@ -69,30 +68,27 @@ export class InfoPanel {
     if (def.sells) this.statusEl!.after(this.buildMarket());
   }
 
-  /** Market controls: choose which goods this island exports for drachmae. */
+  /** Harbor: what it ships now, and the way to the Trade window. */
   private buildMarket() {
-    const market = el('div', 'market', `<div class="market-title">Goods for sale</div>`);
-    for (const r of RESOURCE_IDS) {
-      if (!RESOURCES[r].price) continue;
-      market.insertAdjacentHTML(
-        'beforeend',
-        `<button class="sale" data-action="sell" data-r="${r}">${icon(r)}<span>${RESOURCES[r].name}</span><small class="price" data-r="${r}">${RESOURCES[r].price} ${icon('gold')}</small></button>`,
-      );
-    }
-    return market;
+    return el('div', 'market', `<div class="market-title">Trade</div><div class="trade-now"></div>
+      <button class="btn" data-action="trade">${icon('harbor')} Ports and orders</button>`);
+  }
+
+  /** Goods on sell and buy orders, as icons. */
+  private tradeNow() {
+    const t = this.game.trade;
+    const list = (mode: string) => TRADED.filter((r) => t.orders[r].mode === mode).map((r) => icon(r)).join('');
+    const sells = list('sell');
+    const buys = list('buy');
+    if (!sells && !buys) return '<span class="none">Nothing on order: choose goods to sell or buy.</span>';
+    return (sells ? `<div>${icon('sell')} ${sells}</div>` : '') + (buys ? `<div>${icon('buy')} ${buys}</div>` : '');
   }
 
   update() {
-    const g = this.game;
     if (this.rendered !== this.sel.selected) this.render(this.sel.selected);
     this.root.querySelector('[data-action="highlight"]')?.classList.toggle('on', !!this.rendered && this.sel.highlight.has(this.rendered.type));
-    this.root.querySelectorAll<HTMLElement>('.sale').forEach((b) => b.classList.toggle('on', g.sell[b.dataset.r as ResourceId]));
-    this.root.querySelectorAll<HTMLElement>('.sale .price').forEach((p) => {
-      const v = String(+g.bonuses.price(p.dataset.r as ResourceId).toFixed(1));
-      if (p.dataset.v === v) return;
-      p.dataset.v = v;
-      setHtml(p, `${v} ${icon('gold')}`);
-    });
+    const now = this.root.querySelector('.trade-now');
+    if (now) setHtml(now, this.tradeNow());
     const b = this.rendered;
     if (b && this.statusEl) this.updateStatus(b, this.statusEl);
   }

@@ -1,9 +1,10 @@
-// Top bar resources: core chips, goods pinned by the player, the Goods drop-down with sell and pin toggles, and the music button.
+// Top bar resources: core chips, goods pinned by the player, the Goods drop-down with trade-order and pin toggles, and the music button.
 import { audio } from '../audio/audio';
 import { EDIBLES, RESOURCE_GROUPS, RESOURCE_IDS, RESOURCES, type ResourceId } from '../game/defs';
 import type { Game } from '../game/game';
-import { $, Dropdown, el, fitX, fmt, fmtRate, setText } from './dom';
+import { $, Dropdown, el, fitX, fmt, fmtRate, setHtml, setText } from './dom';
 import { icon } from './icons';
+import { tradable } from '../game/trade';
 
 const PIN_KEY = 'nesos-pinned';
 /** Order of the always-visible resources in the top bar; the food chip (every edible good together) follows the first. */
@@ -34,6 +35,7 @@ export class ResourceBar {
   constructor(
     private game: Game,
     private refresh: () => void,
+    private openTrade: () => void,
   ) {
     const bar = $('resources');
     const order = [...CORE_ORDER, ...RESOURCE_IDS.filter((r) => !CORE_ORDER.includes(r))];
@@ -41,31 +43,32 @@ export class ResourceBar {
     this.food = this.buildFoodChip();
     bar.children[0].after(this.food.root);
     const btn = el('button', 'chip goods-btn', `<span class="ic">${icon('storehouse')}</span><b>Goods</b>${icon('caret', 'caret')}<span class="dot"></span>`);
-    btn.title = 'All goods: amounts, selling and pinning to the bar';
+    btn.title = 'All goods: amounts, trade orders and pinning to the bar';
     bar.appendChild(btn);
     this.goods = new Dropdown(btn, this.buildGoodsPanel(), (r, w) => fitX(r.left + r.width / 2 - w / 2, w), refresh);
     this.setupMusicButton();
   }
 
-  private toggleSell(r: ResourceId) {
-    this.game.sell[r] = !this.game.sell[r];
+  /** Hold, sell, buy: the full order with its stock limit is set in the Trade window. */
+  private cycleOrder(r: ResourceId) {
+    this.game.trade.cycle(r);
     this.refresh();
   }
 
   private buildChip(r: ResourceId) {
     const def = RESOURCES[r];
     const chip = el('div', 'chip res');
-    chip.title = def.price ? `${def.name} · sells for ${def.price} drachmae each` : def.name;
+    chip.title = def.price ? `${def.name} · worth ${def.price} drachmae each` : def.name;
     const amt = el('span', 'amt', '0');
     const rate = el('span', 'rate');
     const nums = el('span', 'nums');
     nums.append(amt, rate);
     chip.append(el('span', 'ic', icon(r)), nums);
     let sell: HTMLElement | undefined;
-    if (def.price > 0) {
+    if (tradable(r)) {
       sell = el('button', 'sell', icon('sell'));
-      sell.title = `Sell ${def.name.toLowerCase()} at harbors for ${def.price} drachmae each`;
-      sell.addEventListener('click', () => this.toggleSell(r));
+      sell.title = `Trade order for ${def.name.toLowerCase()}: hold, sell or buy at harbors`;
+      sell.addEventListener('click', () => this.cycleOrder(r));
       chip.appendChild(sell);
     }
     this.chips.set(r, { root: chip, amt, rate, sell });
@@ -91,6 +94,9 @@ export class ResourceBar {
       panel.appendChild(el('div', 'goods-group', g.name));
       for (const r of RESOURCE_IDS.filter((id) => RESOURCES[id].group === g.id)) panel.appendChild(this.buildGoodsRow(r, g.id));
     }
+    const trade = el('button', 'btn goods-trade', `${icon('harbor')} Trade window`);
+    trade.addEventListener('click', () => this.openTrade());
+    panel.appendChild(trade);
     return panel;
   }
 
@@ -102,10 +108,10 @@ export class ResourceBar {
     const rate = el('span', 'g-rate');
     row.append(el('span', 'g-ic', icon(r)), el('span', 'g-name', def.name), amt, rate);
     let sell: HTMLElement | undefined;
-    if (def.price > 0) {
-      sell = el('button', 'g-sell', `${icon('sell')}<span>Sell</span>`);
-      sell.title = `Sell at harbors for ${def.price} drachmae each`;
-      sell.addEventListener('click', () => this.toggleSell(r));
+    if (tradable(r)) {
+      sell = el('button', 'g-sell');
+      sell.title = 'Hold, sell or buy at harbors: set the stock to keep in the Trade window';
+      sell.addEventListener('click', () => this.cycleOrder(r));
       row.appendChild(sell);
     } else row.appendChild(el('span'));
     const pin = el('button', 'g-pin', icon('pin'));
@@ -149,7 +155,7 @@ export class ResourceBar {
       setText(c.amt, fmt(g.res[r]));
       setText(c.rate, fmtRate(g.rates[r]));
       c.rate.className = 'rate ' + (g.rates[r] < 0 ? 'neg' : 'pos');
-      c.sell?.classList.toggle('on', g.sell[r]);
+      if (c.sell) this.showOrder(r, c.sell, false);
     }
     shown++;
     const foodRate = EDIBLES.reduce((n, r) => n + g.rates[r], 0);
@@ -176,11 +182,18 @@ export class ResourceBar {
       setText(row.amt, fmt(g.res[r]));
       setText(row.rate, fmtRate(g.rates[r]));
       row.rate.className = 'g-rate ' + (g.rates[r] < -0.01 ? 'neg' : 'pos');
-      row.sell?.classList.toggle('on', g.sell[r]);
+      if (row.sell) this.showOrder(r, row.sell, true);
       row.pin.classList.toggle('on', this.pinned.has(r));
     }
     if (open) this.hideEmptyGroups();
     this.goods.button.classList.toggle('alert', short);
+  }
+
+  private showOrder(r: ResourceId, btn: HTMLElement, label: boolean) {
+    const mode = this.game.trade.orders[r].mode;
+    btn.classList.toggle('on', mode !== 'hold');
+    const name = mode === 'buy' ? 'Buy' : mode === 'sell' ? 'Sell' : 'Hold';
+    setHtml(btn, icon(mode === 'buy' ? 'buy' : 'sell') + (label ? `<span>${name}</span>` : ''));
   }
 
   /** Group headings with no visible goods under them are hidden. */
