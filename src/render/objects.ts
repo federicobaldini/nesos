@@ -6,6 +6,8 @@ import { SIZE, type Tile } from '../game/island';
 import { artFps, artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
 import { drawNode } from './art/nodes';
 import { flag } from './art/primitives';
+import { borderWall } from './art/walls';
+import { hash2 } from '../game/island';
 import { boatItem } from './boats';
 import { raidItems } from './raiders';
 import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache } from './sprites';
@@ -33,6 +35,10 @@ const GHOST_ALPHA = 0.6;
 const RIVAL_PINES = 0.25;
 /** The rival's flag flies beside its Agora: offset from the Agora's anchor and pole height, in pixels. */
 const RIVAL_FLAG = { x: 22, y: 4, h: 40 };
+/** Half a border wall's thickness, as a share of a tile. */
+const WALL_THICK = 0.1;
+/** Share of the border's stretches that carry a tower. */
+const WALL_TOWERS = 0.18;
 /** How far sprites reach around their ground point, in world pixels, for skipping those off screen. */
 const SPRITE_REACH = { above: 150, below: 30, side: 100 };
 
@@ -76,7 +82,7 @@ export class ObjectLayer {
     if (ghost) items.push(ghost);
     for (const it of this.traffic.items(t)) if (this.visible(it.px, it.py)) items.push(it);
     for (const it of raidItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
-    for (const r of game.rivals.list) items.push(...this.rivalItems(r, t));
+    for (const r of game.rivals.list) items.push(...this.rivalItems(r, t), ...this.wallItems(r));
     items.sort((a, b) => a.d - b.d || a.x - b.x);
     for (const it of items) it.fn();
   }
@@ -145,6 +151,22 @@ export class ObjectLayer {
     if (motion === 'still') this.sprites.draw(ctx, artKey(type, opts), 0, 0, zoom, (c) => drawBuilding(c, type, 0, 0, 0, opts));
     else if (motion === 'shared') this.moving.draw(ctx, artKey(type, opts), 0, 0, t, artFps(type), zoom, (c, ft) => drawBuilding(c, type, 0, 0, ft, opts));
     else drawBuilding(ctx, type, 0, 0, t, opts);
+  }
+
+  /** The wall along a rival's border with the island: one stretch per shared tile edge. */
+  private wallItems(r: Rival): DrawItem[] {
+    const items: DrawItem[] = [];
+    for (const e of r.border) {
+      const [mx, my] = [e.x + e.dx / 2, e.y + e.dy / 2];
+      const a = iso(mx + e.dy / 2, my - e.dx / 2);
+      const b = iso(mx - e.dy / 2, my + e.dx / 2);
+      [a.y, b.y] = [a.y - LAND_H, b.y - LAND_H];
+      if (!this.visible((a.x + b.x) / 2, a.y)) continue;
+      const th = iso(e.dx * WALL_THICK, e.dy * WALL_THICK);
+      const tower = hash2(e.x * 2 + e.dx, e.y * 2 + e.dy, 41) < WALL_TOWERS;
+      items.push({ d: mx + my + 0.01, x: mx, fn: () => borderWall(this.s.ctx, a, b, th, e.dx ? 0.9 : 0.76, tower) });
+    }
+    return items;
   }
 
   /** A rival island's buildings, its flag and the pines on its free land. */
