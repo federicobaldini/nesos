@@ -100,5 +100,6 @@
   cursor: default;
 }
 .btn.glow {
-  box-shadow: 0 3px 0 var(--paper-3), 0 0 0 2px var(--terracotta);
+  /* the ring wraps the 3px ledge too, so its bottom edge is not hidden under the ledge */
+  box-shadow: 0 3px 0 var(--paper-3), 0 0 0 2px var(--terracotta), 0 3px 0 2px var(--terracotta);
 }
