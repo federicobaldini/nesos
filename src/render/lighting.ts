@@ -2,7 +2,7 @@
 import type { BuildingId } from '../game/defs';
 import { SIZE } from '../game/island';
 import type { Light } from './daylight';
-import { iso, type Scene } from './view';
+import { inView, iso, type Scene } from './view';
 
 /** Where lamps, windows and fires glow at night: height above the ground point, radius and strength. */
 const LAMPS: Partial<Record<BuildingId, { h: number; r: number; a: number; whenWorking?: boolean }>> = {
@@ -54,19 +54,37 @@ function drawLamps(s: Scene, l: Light, t: number) {
     const [ox, oy] = b.type === 'hall' && game.stage === 0 ? CAMPFIRE_OFFSET : [0, src.h];
     const x = p.x + ox;
     const y = p.y - s.lift[b.y * SIZE + b.x] + oy;
+    if (!inView(s, x, y, src.r, src.r)) continue;
     const flicker = 1 + Math.sin(t * 7 + b.id * 1.7) * 0.06 + Math.sin(t * 13 + b.id) * 0.04;
     glow(ctx, x, y, src.r * flicker, src.a * l.lamps);
   }
   ctx.globalCompositeOperation = 'source-over';
 }
 
-function glow(ctx: CanvasRenderingContext2D, x: number, y: number, rad: number, a: number) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-  g.addColorStop(0, `rgba(255,190,100,${a})`);
-  g.addColorStop(0.2, `rgba(255,160,70,${a * 0.4})`);
+/** Resolution of the shared glow image: enough for the biggest lamp at full zoom. */
+const GLOW_SIZE = 256;
+let glowImage: HTMLCanvasElement | null = null;
+
+/** One warm glow painted once and stamped for every lamp, instead of a new gradient per lamp each frame. */
+function glowSprite() {
+  if (glowImage) return glowImage;
+  glowImage = document.createElement('canvas');
+  glowImage.width = glowImage.height = GLOW_SIZE;
+  const c = glowImage.getContext('2d')!;
+  const r = GLOW_SIZE / 2;
+  const g = c.createRadialGradient(r, r, 0, r, r, r);
+  g.addColorStop(0, 'rgba(255,190,100,1)');
+  g.addColorStop(0.2, 'rgba(255,160,70,0.4)');
   g.addColorStop(1, 'rgba(255,140,50,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  c.fillStyle = g;
+  c.fillRect(0, 0, GLOW_SIZE, GLOW_SIZE);
+  return glowImage;
+}
+
+function glow(ctx: CanvasRenderingContext2D, x: number, y: number, rad: number, a: number) {
+  ctx.globalAlpha = a;
+  ctx.drawImage(glowSprite(), x - rad, y - rad, rad * 2, rad * 2);
+  ctx.globalAlpha = 1;
 }
 
 /** Screen-space finishing pass: sunlight for the time of day and a soft vignette. */

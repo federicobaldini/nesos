@@ -11,6 +11,7 @@ import { drawSunAndVignette, drawTimeOfDay } from './lighting';
 import { ObjectLayer } from './objects';
 import { Overlays } from './overlays';
 import { Terrain } from './terrain';
+import { Water } from './water';
 import { LAND_H, clamp, iso, type Scene } from './view';
 
 /** Clickable area of a tall sprite (tree, building) around its tile, in world pixels. */
@@ -28,8 +29,11 @@ export class Renderer implements Scene {
   w = 0;
   h = 0;
   dpr = 1;
+  readonly view = { x0: 0, y0: 0, x1: 0, y1: 0 };
 
+  private water: Water;
   private terrain: Terrain;
+  private seaGradient: { h: number; fill: CanvasGradient } | null = null;
   private objects: ObjectLayer;
   private overlays: Overlays;
 
@@ -43,6 +47,7 @@ export class Renderer implements Scene {
     this.cam.y = c.y;
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    this.water = new Water(this);
     this.terrain = new Terrain(this);
     this.objects = new ObjectLayer(this);
     this.overlays = new Overlays(this);
@@ -68,6 +73,7 @@ export class Renderer implements Scene {
   }
   onStageUp(from: number) {
     this.terrain.onStageUp(from);
+    this.water.computeShallow();
   }
 
   // ---------- coordinates ----------
@@ -121,8 +127,9 @@ export class Renderer implements Scene {
     const light = daylight.sample();
     this.drawSeaBackground();
     this.applyCamera();
-    this.terrain.drawWater(t, light.night);
-    this.terrain.drawLand(t);
+    this.updateView();
+    this.water.draw(t, light.night);
+    this.terrain.draw(t);
     drawCursor(this);
     this.objects.draw(t);
     drawTimeOfDay(this, light, t);
@@ -134,11 +141,20 @@ export class Renderer implements Scene {
   private drawSeaBackground() {
     const { ctx } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    const bg = ctx.createLinearGradient(0, 0, 0, this.h);
-    bg.addColorStop(0, '#2f9bcc');
-    bg.addColorStop(1, '#1f78ad');
-    ctx.fillStyle = bg;
+    if (this.seaGradient?.h !== this.h) {
+      const fill = ctx.createLinearGradient(0, 0, 0, this.h);
+      fill.addColorStop(0, '#2f9bcc');
+      fill.addColorStop(1, '#1f78ad');
+      this.seaGradient = { h: this.h, fill };
+    }
+    ctx.fillStyle = this.seaGradient.fill;
     ctx.fillRect(0, 0, this.w, this.h);
+  }
+
+  private updateView() {
+    const a = this.screenToWorld(0, 0);
+    const b = this.screenToWorld(this.w, this.h);
+    Object.assign(this.view, { x0: a.x, y0: a.y, x1: b.x, y1: b.y });
   }
 
   private applyCamera() {

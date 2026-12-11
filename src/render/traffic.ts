@@ -72,13 +72,13 @@ export class Traffic {
   constructor(private s: Scene) {}
 
   /** Advance everyone on the roads and return them as depth-sorted draw items. */
-  items(t: number): DrawItem[] {
+  items(t: number): (DrawItem & { px: number; py: number })[] {
     this.updateWalkers(t);
     this.updateCarriers(t);
     return [...this.walkers.map((w) => this.walkerItem(w, t)), ...this.carriers.map((c) => this.carrierItem(c, t))];
   }
 
-  private walkerItem(w: Walker, t: number): DrawItem {
+  private walkerItem(w: Walker, t: number) {
     const k = clamp((t - w.start) / w.dur, 0, 1);
     const [fx, fy] = tileCoords(w.from);
     const [tx, ty] = tileCoords(w.to);
@@ -87,10 +87,10 @@ export class Traffic {
     const p = iso(wx, wy);
     // keep to one side of the road so people don't overlap head-on
     const side = (w.variant % 2 ? 1 : -1) * 4;
-    return { d: wx + wy + 0.2, x: wx, fn: () => drawPerson(this.s.ctx, p.x + side, p.y - LAND_H + 2, t, w.variant, 'walk') };
+    return { d: wx + wy + 0.2, x: wx, px: p.x, py: p.y - LAND_H, fn: () => drawPerson(this.s.ctx, p.x + side, p.y - LAND_H + 2, t, w.variant, 'walk') };
   }
 
-  private carrierItem(c: Carrier, t: number): DrawItem {
+  private carrierItem(c: Carrier, t: number) {
     const k = (t - c.start) / c.pace;
     const seg = Math.min(c.path.length - 2, Math.floor(k));
     const f = clamp(k - seg, 0, 1);
@@ -109,6 +109,8 @@ export class Traffic {
     return {
       d: wx + wy + 0.25,
       x: wx,
+      px: p.x,
+      py: p.y - LAND_H,
       fn: () => drawCarrier(this.s.ctx, p.x + side, p.y - LAND_H + 2, t, c.tier, c.variant, flip, img.complete ? img : null),
     };
   }

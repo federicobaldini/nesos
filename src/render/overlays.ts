@@ -1,7 +1,7 @@
 // Overlays drawn above everything in the world: building status badges and floating gain particles.
 import type { Building } from '../game/types';
 import { iconImage, type IconId } from '../ui/icons';
-import { LAND_H, iso, type Scene } from './view';
+import { LAND_H, inView, iso, type Scene } from './view';
 
 interface Particle {
   icon?: IconId;
@@ -15,6 +15,8 @@ interface Particle {
 const PARTICLE_LIFE = 1;
 /** How far a particle rises over its life, in pixels. */
 const PARTICLE_RISE = 28;
+/** Radius of a status badge. */
+const BADGE_R = 8;
 
 const STATUS_ICON: Record<Exclude<Building['status'], 'ok'>, IconId> = {
   noRoad: 'noroad',
@@ -40,8 +42,9 @@ export class Overlays {
       if (b.status === 'ok') continue;
       const p = iso(b.x, b.y);
       const y = p.y - LAND_H - 46 + Math.sin(t * 3 + b.id) * 2;
+      if (!inView(this.s, p.x, y, BADGE_R, BADGE_R)) continue;
       ctx.beginPath();
-      ctx.arc(p.x, y, 8, 0, Math.PI * 2);
+      ctx.arc(p.x, y, BADGE_R, 0, Math.PI * 2);
       ctx.fillStyle = '#fff8ec';
       ctx.fill();
       ctx.strokeStyle = 'rgba(58,44,37,0.5)';

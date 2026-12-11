@@ -1,26 +1,33 @@
-// Terrain layer: the sea with its shallows and foam, the island's tiles, and the roads on them.
-import { CENTER, SIZE, hash2 } from '../game/island';
-import { HH, HW, diamond, diamondPath, poly, shade } from './art/primitives';
-import { LAND_H, clamp, easeOutBack, iso, type Scene } from './view';
+// Land layer: the island's tiles and the roads on them, cached as one screen-sized image while nothing changes.
+import { CENTER, SIZE } from '../game/island';
+import { HH, HW, diamond, diamondPath, poly, shade, type Ctx } from './art/primitives';
+import { LAND_H, clamp, easeOutBack, inView, iso, type Scene } from './view';
 
 const GRASS = ['#a5c46a', '#9bbb62'];
 const SAND = ['#f5e4bb', '#efdbad'];
-/** Water shades by depth: 1-2 = shallows, 3 = submerged future land. */
-const SHALLOW = ['', '#2f9fcf', '#4cc0da', '#3aaad3'];
-/** Sea tiles drawn beyond the map edge so the water reaches the screen border. */
-const SEA_MARGIN = 10;
 /** Seconds a newly risen tile takes to come up out of the sea. */
 const RISE_TIME = 0.9;
 /** Height below the sea at which rising land starts (and is not yet drawn). */
 const SUNKEN = -4;
 
+/** Room around a tile's centre for its sides and road, in world pixels. */
+const TILE_REACH = HH + LAND_H;
+
+/**
+ * Land changes only when the map or the camera does, so it is drawn once into an offscreen
+ * canvas and copied each frame: one draw call instead of thousands.
+ */
 export class Terrain {
-  private shallow = new Uint8Array(SIZE * SIZE);
   /** Tiles still rising after an expansion: the time each one starts. */
   private rising = new Map<number, number>();
+  private cache = document.createElement('canvas');
+  private cacheCtx = this.cache.getContext('2d')!;
+  private cacheKey = '';
+  /** Where tiles are drawn: the screen while land rises, else the cache. */
+  private ctx: Ctx;
 
   constructor(private s: Scene) {
-    this.computeShallow();
+    this.ctx = s.ctx;
   }
 
   /** New land rises from the sea in a ripple from the centre. */
@@ -29,65 +36,41 @@ export class Terrain {
     for (const t of game.tiles)
       if (game.isActive(t.x, t.y) && !game.activeFor(from, t.x, t.y))
         this.rising.set(t.y * SIZE + t.x, now + Math.hypot(t.x - CENTER, t.y - CENTER) * 0.05);
-    this.computeShallow();
   }
 
-  private computeShallow() {
-    const g = this.s.game;
-    for (const t of g.tiles) {
-      const i = t.y * SIZE + t.x;
-      if (g.isActive(t.x, t.y)) this.shallow[i] = 0;
-      else if (t.land) this.shallow[i] = 3;
-      else this.shallow[i] = this.shoreDepth(t.x, t.y);
+  draw(t: number) {
+    if (this.rising.size) {
+      this.cacheKey = '';
+      this.ctx = this.s.ctx;
+      this.drawLand(t);
+      return;
     }
+    const { ctx, game, cam, ghost, w, h, dpr } = this.s;
+    const key = `${game.mapRevision}|${ghost}|${cam.x}|${cam.y}|${cam.zoom}|${w}|${h}|${dpr}`;
+    if (key !== this.cacheKey) this.redrawCache(key, ctx.getTransform(), t);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.cache, 0, 0);
+    ctx.restore();
   }
 
-  /** 2 right next to the island, 1 two tiles out, 0 in open water. */
-  private shoreDepth(x: number, y: number) {
-    let best = 0;
-    for (let dy = -2; dy <= 2; dy++)
-      for (let dx = -2; dx <= 2; dx++)
-        if (this.s.game.isActive(x + dx, y + dy)) best = Math.max(best, Math.max(Math.abs(dx), Math.abs(dy)) === 1 ? 2 : 1);
-    return best;
-  }
-
-  drawWater(t: number, night: number) {
-    const { ctx, game } = this.s;
-    for (let y = -SEA_MARGIN; y < SIZE + SEA_MARGIN; y++)
-      for (let x = -SEA_MARGIN; x < SIZE + SEA_MARGIN; x++) {
-        const p = iso(x, y);
-        const s = game.inBounds(x, y) ? this.shallow[y * SIZE + x] : 0;
-        const wave = Math.sin(t * 1.1 + x * 0.8 + y * 0.45) * 0.5 + 0.5;
-        if (s > 0) {
-          diamond(ctx, p.x, p.y, 1.02, shade(SHALLOW[s], 0.96 + wave * 0.08));
-        } else if (night > 0.05 && hash2(x, y, 7) < 0.05) {
-          // starlight glinting on the dark sea
-          const tw = Math.sin(t * (1.5 + hash2(x, y, 9) * 2) + hash2(x, y, 11) * 6) * 0.5 + 0.5;
-          ctx.fillStyle = `rgba(255,250,225,${night * tw * 0.9})`;
-          ctx.fillRect(p.x - 0.75 + (hash2(x, y, 13) - 0.5) * 20, p.y - 0.75 + (hash2(x, y, 15) - 0.5) * 8, 1.5, 1.5);
-        } else if (wave > 0.75) {
-          ctx.fillStyle = `rgba(255,255,255,${(wave - 0.75) * 0.22})`;
-          diamondPath(ctx, p.x, p.y, 0.9);
-          ctx.fill();
-        }
-      }
-    this.drawFoam(t);
-  }
-
-  /** Foam ring hugging the coast. */
-  private drawFoam(t: number) {
-    const { ctx, game } = this.s;
-    ctx.fillStyle = `rgba(255,255,255,${0.25 + Math.sin(t * 2) * 0.08})`;
-    for (const tile of game.tiles) {
-      if (!game.isCoast(tile.x, tile.y)) continue;
-      const p = iso(tile.x, tile.y);
-      diamondPath(ctx, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
-      ctx.fill();
+  private redrawCache(key: string, world: DOMMatrix, t: number) {
+    const { canvas } = this.s.ctx;
+    this.cacheKey = key;
+    if (this.cache.width !== canvas.width || this.cache.height !== canvas.height) {
+      this.cache.width = canvas.width;
+      this.cache.height = canvas.height;
     }
+    const c = this.cacheCtx;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, this.cache.width, this.cache.height);
+    c.setTransform(world);
+    this.ctx = c;
+    this.drawLand(t);
   }
 
   /** Land tiles back to front (by diagonal), updating each tile's lift as it rises. */
-  drawLand(t: number) {
+  private drawLand(t: number) {
     const { game } = this.s;
     for (let d = 0; d < SIZE * 2; d++)
       for (let x = 0; x < SIZE; x++) {
@@ -96,7 +79,7 @@ export class Terrain {
         const i = y * SIZE + x;
         const lift = this.liftAt(i, t);
         this.s.lift[i] = lift;
-        if (lift > SUNKEN) this.drawTile(x, y, lift);
+        if (lift > SUNKEN && inView(this.s, (x - y) * HW, (x + y) * HH, TILE_REACH, TILE_REACH, HW)) this.drawTile(x, y, lift);
       }
   }
 
@@ -109,7 +92,8 @@ export class Terrain {
   }
 
   private drawTile(x: number, y: number, lift: number) {
-    const { ctx, game } = this.s;
+    const { ctx } = this;
+    const { game } = this.s;
     const i = y * SIZE + x;
     const tile = game.tiles[i];
     const p = iso(x, y);
@@ -137,7 +121,8 @@ export class Terrain {
 
   /** Cobblestone path with arms toward linked neighbours (roads, buildings). */
   private drawRoad(x: number, y: number, cx: number, cy: number, rnd: number) {
-    const { ctx, game, ghost } = this.s;
+    const { ctx } = this;
+    const { game, ghost } = this.s;
     const r = 0.2;
     const P = (u: number, v: number) => [cx + (u - v) * HW, cy + (u + v) * HH];
     const quad = (u0: number, u1: number, v0: number, v1: number, c: string) =>

@@ -45,6 +45,8 @@ export class Game {
   workersFree = 0;
   /** Share of the food the population needed that it got (0-1). */
   fed = 1;
+  /** Bumped whenever tiles, roads or buildings change, so views can cache what they drew from the map. */
+  mapRevision = 0;
 
   readonly map: IslandMap;
   readonly network: RoadNetwork;
@@ -233,6 +235,7 @@ export class Game {
 
   private addBuilding(type: BuildingId, x: number, y: number, paused = false) {
     this.buildings.push({ id: this.nextId++, type, x, y, status: 'ok', eff: 0, paused, assigned: 0, haul: -1 });
+    this.mapRevision++;
   }
 
   canPause(b: Building) {
@@ -248,6 +251,7 @@ export class Game {
   demolish(b: Building): boolean {
     if (b.type === 'hall' || !this.payDemolish(DEMOLISH_COST.building)) return false;
     this.buildings = this.buildings.filter((o) => o !== b);
+    this.mapRevision++;
     // refund half of what the last one of this type cost
     this.refund(this.costOf(b.type), 0.5);
     return true;
@@ -279,6 +283,7 @@ export class Game {
     }
     this.pay(ROAD_COST);
     this.network.add(tileIndex(x, y));
+    this.mapRevision++;
     return true;
   }
 
@@ -289,12 +294,14 @@ export class Game {
       this.res[NODES[t.node].gives] += CLEAR_NODE_YIELD;
       t.node = null;
       this.cleared.add(tileIndex(x, y));
-        return 'node';
+      this.mapRevision++;
+      return 'node';
     }
     if (this.isRoad(x, y)) {
       if (!this.payDemolish(DEMOLISH_COST.road)) return null;
       this.network.remove(tileIndex(x, y));
-        return 'road';
+      this.mapRevision++;
+      return 'road';
     }
     const b = this.buildingAt(x, y);
     if (b && b.type !== 'hall') return this.demolish(b) ? 'building' : null;
@@ -346,6 +353,7 @@ export class Game {
     this.map.digStraightChannels(seaward);
     // harbors whose channel ran into a new lake get it dug on through to the open sea
     this.openSeaChannels();
+    this.mapRevision++;
     this.emit({ type: 'stage', from, to: this.stage });
     this.refundStranded();
   }
@@ -363,7 +371,8 @@ export class Game {
       return def.placement === 'coast' && (!this.isCoast(b.x, b.y) || (def.openSea && !this.touchesSea(b.x, b.y)));
     });
     for (const b of stranded) {
-        this.buildings = this.buildings.filter((o) => o !== b);
+      this.mapRevision++;
+      this.buildings = this.buildings.filter((o) => o !== b);
       this.refund(this.costOf(b.type));
     }
     if (stranded.length) this.toast(`${stranded.length} coastal building(s) ended up inland and were refunded. Rebuild them on the new coast!`);

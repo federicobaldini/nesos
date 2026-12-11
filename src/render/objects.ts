@@ -4,10 +4,10 @@ import type { Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
 import { drawBuilding } from './art/buildings';
 import { drawNode } from './art/nodes';
-import { drawPerson } from './art/people';
 import { boatItem } from './boats';
+import { drawPerson } from './art/people';
 import { Traffic } from './traffic';
-import { LAND_H, clamp, easeOutBack, iso, type DrawItem, type Scene } from './view';
+import { LAND_H, clamp, easeOutBack, inView, iso, type DrawItem, type Scene } from './view';
 
 /** Seconds a clicked node wobbles. */
 const WOBBLE_TIME = 0.5;
@@ -19,6 +19,8 @@ const MAX_SHOWN_WORKERS = 4;
 const FADED_NODE = 0.45;
 const FADED_BUILDING = 0.3;
 const GHOST_ALPHA = 0.6;
+/** How far sprites reach around their ground point, in world pixels, for skipping those off screen. */
+const SPRITE_REACH = { above: 150, below: 30, side: 100 };
 
 export class ObjectLayer {
   /** Tiles whose node was just clicked: the time of the click. */
@@ -46,16 +48,22 @@ export class ObjectLayer {
       if (it) items.push(it);
     }
     for (const b of game.buildings) {
-      const gy = iso(b.x, b.y).y - this.s.lift[b.y * SIZE + b.x];
+      const p = iso(b.x, b.y);
+      const gy = p.y - this.s.lift[b.y * SIZE + b.x];
+      if (!this.visible(p.x, gy)) continue;
       items.push(this.buildingItem(b, gy, t), ...this.workerItems(b, gy, t));
       const boat = boatItem(this.s, b, gy, t);
       if (boat) items.push(boat);
     }
     const ghost = this.ghostItem(t);
     if (ghost) items.push(ghost);
-    items.push(...this.traffic.items(t));
+    for (const it of this.traffic.items(t)) if (this.visible(it.px, it.py)) items.push(it);
     items.sort((a, b) => a.d - b.d || a.x - b.x);
     for (const it of items) it.fn();
+  }
+
+  private visible(x: number, y: number) {
+    return inView(this.s, x, y, SPRITE_REACH.above, SPRITE_REACH.below, SPRITE_REACH.side);
   }
 
   private nodeItem(tile: Tile, t: number): DrawItem | null {
@@ -66,6 +74,7 @@ export class ObjectLayer {
     if (this.s.lift[i] <= -4) return null;
     const p = iso(tile.x, tile.y);
     const gy = p.y - this.s.lift[i];
+    if (!this.visible(p.x, gy)) return null;
     const wob = this.wobbleOffset(i, t);
     const fade = this.s.highlight.size > 0;
     return {
