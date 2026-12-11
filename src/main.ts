@@ -88,6 +88,7 @@ setupTitleScreen({
     else if (!save) {
       hud.toast('Click pines, marble rocks and fig trees to gather resources.');
       setTimeout(() => hud.toast('Build from the menu below, then link buildings to the Agora with roads (R).'), 2500);
+      setTimeout(() => hud.toast('Earn drachmae with a Harbor: it sells the goods you mark for sale.'), 5500);
     }
   },
   onNewIsland: () => ctrl.reset(),

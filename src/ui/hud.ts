@@ -100,7 +100,7 @@ export class Hud {
   private infoEl = $('info-panel');
   private tooltipEl = $('build-tooltip');
   private toastsEl = $('toasts');
-  private stageRows: { r: ResourceId; need: number; val: HTMLElement; bar: HTMLElement; row: HTMLElement }[] = [];
+  private stageRows: { r: ResourceId; need: number; val: HTMLElement; bar: HTMLElement; row: HTMLElement; hint: HTMLElement }[] = [];
   private stageBtn: HTMLButtonElement | null = null;
   private toolBtn!: HTMLButtonElement;
   private renderedStage = -1;
@@ -264,9 +264,10 @@ export class Hud {
         const track = el('div', 'track');
         const bar = el('div', 'fill');
         track.appendChild(bar);
-        row.append(head, track);
+        const hint = el('div', 'req-hint hidden', 'Earn drachmae by building a Harbor on the coast and marking goods for sale.');
+        row.append(head, track, hint);
         reqs.appendChild(row);
-        this.stageRows.push({ r, need, val, bar, row });
+        this.stageRows.push({ r, need, val, bar, row, hint });
       }
     }
     this.stageBtn = this.stageEl.querySelector('[data-action="stage"]');
@@ -289,6 +290,18 @@ export class Hud {
       <p class="desc">${def.desc}</p>${rows.join('')}<div class="status"></div>
       ${b.type !== 'hall' ? '<button class="btn danger" data-action="demolish">Demolish (50% refund)</button>' : ''}`;
     this.infoStatus = this.infoEl.querySelector('.status');
+    if (def.sells) {
+      // Market controls: choose which goods this island exports for drachmae.
+      const market = el('div', 'market', `<div class="market-title">Goods for sale</div>`);
+      for (const r of RESOURCE_IDS) {
+        if (!RESOURCES[r].price) continue;
+        market.insertAdjacentHTML(
+          'beforeend',
+          `<button class="sale" data-action="sell" data-r="${r}">${icon(r)}<span>${RESOURCES[r].name}</span><small>${RESOURCES[r].price} ${icon('gold')}</small></button>`,
+        );
+      }
+      this.infoStatus!.after(market);
+    }
   }
 
   // ---------- events ----------
@@ -309,7 +322,11 @@ export class Hud {
   private onInfoClick(e: MouseEvent) {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
     if (a === 'close') this.ctrl.select(null);
-    else if (a === 'demolish' && this.ctrl.selected) {
+    else if (a === 'sell') {
+      const r = (e.target as HTMLElement).closest<HTMLElement>('[data-r]')!.dataset.r as ResourceId;
+      this.game.sell[r] = !this.game.sell[r];
+      this.update();
+    } else if (a === 'demolish' && this.ctrl.selected) {
       this.game.demolish(this.ctrl.selected);
       audio.play('demolish');
       this.ctrl.select(null);
@@ -374,6 +391,7 @@ export class Hud {
       row.val.textContent = `${fmt(have)} / ${fmt(row.need)}`;
       row.bar.style.width = `${(have / row.need) * 100}%`;
       row.row.classList.toggle('done', g.res[row.r] >= row.need);
+      if (row.r === 'gold') row.hint.classList.toggle('hidden', g.count('harbor') > 0 || g.res.gold >= row.need);
     }
     const sc = STAGES[g.stage].cost;
     if (this.stageBtn) this.stageBtn.disabled = !sc || !g.canAfford(sc);
@@ -389,6 +407,7 @@ export class Hud {
     this.toolBtn.disabled = !tc || !g.canAfford(tc);
 
     if (this.renderedInfo !== this.ctrl.selected) this.renderInfo(this.ctrl.selected);
+    this.infoEl.querySelectorAll<HTMLElement>('.sale').forEach((b) => b.classList.toggle('on', g.sell[b.dataset.r as ResourceId]));
     const b = this.renderedInfo;
     if (b && this.infoStatus) {
       const def = BUILDINGS[b.type];
