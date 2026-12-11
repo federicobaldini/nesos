@@ -16,27 +16,26 @@ export type BuildingId =
   | 'harbor'
   | 'lighthouse';
 export type Cost = Partial<Record<ResourceId, number>>;
-/** What the player can place: a building, a road, or the bulldozer. */
-export type Tool = BuildingId | 'road' | 'bulldoze';
+/** What the player can place: a building, a road, or the demolish tool. */
+export type Tool = BuildingId | 'road' | 'demolish';
 
 export const RESOURCE_IDS: ResourceId[] = ['wood', 'stone', 'food', 'olives', 'oil', 'planks', 'terracotta', 'gold'];
 
 export interface ResourceDef {
   name: string;
-  icon: string;
-  /** Gold earned per unit when sold at a harbor (0 = not sellable). */
+  /** Drachmae earned per unit when sold at a harbor (0 = not sellable). */
   price: number;
 }
 
 export const RESOURCES: Record<ResourceId, ResourceDef> = {
-  wood: { name: 'Wood', icon: '🪵', price: 1 },
-  stone: { name: 'Marble', icon: '🪨', price: 1.5 },
-  food: { name: 'Food', icon: '🐟', price: 1 },
-  olives: { name: 'Olives', icon: '🫒', price: 2 },
-  oil: { name: 'Olive oil', icon: '🏺', price: 10 },
-  planks: { name: 'Planks', icon: '🪜', price: 4 },
-  terracotta: { name: 'Terracotta', icon: '🧱', price: 6 },
-  gold: { name: 'Drachmae', icon: '🪙', price: 0 },
+  wood: { name: 'Wood', price: 1 },
+  stone: { name: 'Marble', price: 1.5 },
+  food: { name: 'Food', price: 1 },
+  olives: { name: 'Olives', price: 2 },
+  oil: { name: 'Olive oil', price: 10 },
+  planks: { name: 'Planks', price: 4 },
+  terracotta: { name: 'Terracotta', price: 6 },
+  gold: { name: 'Drachmae', price: 0 },
 };
 
 export const NODES: Record<NodeType, { name: string; plural: string; gives: ResourceId }> = {
@@ -49,7 +48,6 @@ export type Placement = 'land' | 'grass' | 'coast';
 
 export interface BuildingDef {
   name: string;
-  icon: string;
   desc: string;
   /** Island stage (0-based) that unlocks this building. */
   stage: number;
@@ -70,7 +68,6 @@ export interface BuildingDef {
 export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   hall: {
     name: 'Agora',
-    icon: '🏛️',
     desc: 'The heart of your polis. From a camp to a marble temple, it grows with every stage.',
     stage: 0,
     cost: {},
@@ -80,7 +77,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   house: {
     name: 'Cottage',
-    icon: '🏠',
     desc: '+4 max population.',
     stage: 0,
     cost: { wood: 12 },
@@ -91,7 +87,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   woodcutter: {
     name: 'Woodcutter',
-    icon: '🪓',
     desc: 'Chops wood. Faster for each adjacent pine (max 3).',
     stage: 0,
     cost: { wood: 10 },
@@ -103,7 +98,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   quarry: {
     name: 'Quarry',
-    icon: '⛏️',
     desc: 'Cuts marble. Faster for each adjacent marble rock (max 3).',
     stage: 0,
     cost: { wood: 20 },
@@ -115,7 +109,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   garden: {
     name: 'Barley Field',
-    icon: '🌾',
     desc: 'Grows barley for bread to feed your people. Needs grass.',
     stage: 0,
     cost: { wood: 15, stone: 5 },
@@ -126,7 +119,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   fishery: {
     name: 'Fishing Hut',
-    icon: '🎣',
     desc: 'Catches fish. Build on the coast.',
     stage: 0,
     cost: { wood: 18 },
@@ -137,7 +129,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   olivegrove: {
     name: 'Olive Grove',
-    icon: '🫒',
     desc: 'Grows olives, the pride of the island. Needs grass.',
     stage: 0,
     cost: { wood: 20, stone: 10 },
@@ -148,7 +139,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   oilpress: {
     name: 'Oil Press',
-    icon: '🏺',
     desc: 'Presses olives into precious olive oil.',
     stage: 1,
     cost: { wood: 30, stone: 40 },
@@ -160,7 +150,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   sawmill: {
     name: 'Carpenter',
-    icon: '🪚',
     desc: 'Saws logs into planks by hand.',
     stage: 1,
     cost: { wood: 40, stone: 25 },
@@ -172,7 +161,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   kiln: {
     name: 'Kiln',
-    icon: '🔥',
     desc: 'Fires clay into terracotta roof tiles and pottery.',
     stage: 2,
     cost: { planks: 30, stone: 50 },
@@ -184,8 +172,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   harbor: {
     name: 'Harbor',
-    icon: '⚓',
-    desc: 'Ships goods marked with 💰 for gold. Build on the coast.',
+    desc: 'Ships goods marked for sale to other cities for drachmae. Build on the coast.',
     stage: 0,
     cost: { wood: 25, stone: 10 },
     workers: 2,
@@ -195,7 +182,6 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   lighthouse: {
     name: 'Beacon Tower',
-    icon: '🗼',
     desc: 'Its fire guides merchant ships: harbors sell 50% faster. Build on the coast. Only one.',
     stage: 3,
     cost: { terracotta: 60, planks: 60, gold: 500 },

@@ -1,5 +1,6 @@
 // DOM overlay: resource bar, categorized build menu with tooltips, stage panel, building info and toasts.
 import { audio } from '../audio/audio';
+import { icon, type IconId } from './icons';
 import {
   BUILDINGS,
   BUILD_ORDER,
@@ -43,37 +44,35 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''):
 
 const $ = (id: string) => document.getElementById(id)!;
 
-const STAGE_ICONS = ['⛺', '🏘️', '🏺', '🏛️'];
+const STAGE_ICONS: IconId[] = ['tent', 'megaron', 'stoa', 'hall'];
 
 /** Resources that only appear in the top bar once they become relevant. */
 const RESOURCE_UNLOCK: Partial<Record<ResourceId, number>> = { oil: 1, planks: 1, terracotta: 2 };
 
 interface Category {
   name: string;
-  icon: string;
+  icon: IconId;
   items: Tool[];
 }
 const CATEGORIES: Category[] = [
-  { name: 'Roads', icon: '🛤️', items: ['road', 'bulldoze'] },
-  { name: 'Homes', icon: '🏠', items: ['house'] },
-  { name: 'Food', icon: '🐟', items: ['garden', 'fishery'] },
-  { name: 'Resources', icon: '🪓', items: ['woodcutter', 'quarry', 'olivegrove'] },
-  { name: 'Workshops', icon: '🏺', items: ['oilpress', 'sawmill', 'kiln'] },
-  { name: 'Trade', icon: '⚓', items: ['harbor', 'lighthouse'] },
+  { name: 'Roads', icon: 'road', items: ['road', 'demolish'] },
+  { name: 'Homes', icon: 'house', items: ['house'] },
+  { name: 'Food', icon: 'food', items: ['garden', 'fishery'] },
+  { name: 'Resources', icon: 'woodcutter', items: ['woodcutter', 'quarry', 'olivegrove'] },
+  { name: 'Workshops', icon: 'oil', items: ['oilpress', 'sawmill', 'kiln'] },
+  { name: 'Trade', icon: 'harbor', items: ['harbor', 'lighthouse'] },
 ];
 
-const TOOL_INFO: Record<'road' | 'bulldoze', { name: string; icon: string; key: string; desc: string }> = {
+const TOOL_INFO: Record<'road' | 'demolish', { name: string; key: string; desc: string }> = {
   road: {
     name: 'Road',
-    icon: '🛤️',
     key: 'R',
     desc: 'Every building must touch a road linked to the Agora to work. Click and drag to paint.',
   },
-  bulldoze: {
-    name: 'Bulldozer',
-    icon: '🚜',
+  demolish: {
+    name: 'Demolish',
     key: 'X',
-    desc: 'Removes roads and buildings (50% refund). Also clears pines and rocks (+5 resources). Drag to clear.',
+    desc: 'Workers tear down roads and buildings (50% refund) and clear pines and rocks (+5 resources). Drag to clear.',
   },
 };
 
@@ -81,13 +80,13 @@ const PLACEMENT_TEXT = { land: 'Anywhere on land', grass: 'On grass (not sand)',
 
 function costHtml(game: Game, cost: Cost) {
   return costEntries(cost)
-    .map(([r, v]) => `<span class="cost ${game.res[r] < v ? 'short' : ''}">${RESOURCES[r].icon}${fmt(v)}</span>`)
+    .map(([r, v]) => `<span class="cost ${game.res[r] < v ? 'short' : ''}">${icon(r)}${fmt(v)}</span>`)
     .join('');
 }
 
 function ioHtml(c: Cost) {
   return costEntries(c)
-    .map(([r, v]) => `${RESOURCES[r].icon} ${v}`)
+    .map(([r, v]) => `${icon(r)} ${v}`)
     .join(' + ');
 }
 
@@ -125,8 +124,8 @@ export class Hud {
     for (const r of RESOURCE_IDS) {
       const def = RESOURCES[r];
       const chip = el('div', 'chip res');
-      chip.title = def.price ? `${def.name} · sells for ${def.price} 🪙 each` : def.name;
-      chip.appendChild(el('span', 'ic', def.icon));
+      chip.title = def.price ? `${def.name} · sells for ${def.price} drachmae each` : def.name;
+      chip.appendChild(el('span', 'ic', icon(r)));
       const amt = el('span', 'amt', '0');
       const rate = el('span', 'rate');
       const nums = el('span', 'nums');
@@ -134,8 +133,8 @@ export class Hud {
       chip.appendChild(nums);
       let sell: HTMLButtonElement | undefined;
       if (def.price > 0) {
-        sell = el('button', 'sell', '💰');
-        sell.title = `Sell ${def.name.toLowerCase()} at harbors`;
+        sell = el('button', 'sell', icon('sell'));
+        sell.title = `Sell ${def.name.toLowerCase()} at harbors for ${def.price} drachmae each`;
         sell.addEventListener('click', () => {
           this.game.sell[r] = !this.game.sell[r];
           this.update();
@@ -146,7 +145,7 @@ export class Hud {
       this.chips.set(r, { root: chip, amt, rate, sell });
     }
     const music = $('btn-music');
-    const label = () => (music.textContent = audio.musicVolume > 0 ? '🎵' : '🔇');
+    const label = () => (music.innerHTML = icon(audio.musicVolume > 0 ? 'music' : 'musicOff'));
     label();
     music.addEventListener('click', () => {
       audio.setMusicVolume(audio.musicVolume > 0 ? 0 : 0.5);
@@ -157,7 +156,7 @@ export class Hud {
   private buildMenu() {
     const tabsEl = $('build-tabs');
     CATEGORIES.forEach((c, i) => {
-      const t = el('button', 'tab', `<span>${c.icon}</span> ${c.name}`);
+      const t = el('button', 'tab', `${icon(c.icon)} ${c.name}`);
       t.addEventListener('click', () => this.showTab(i));
       tabsEl.appendChild(t);
       this.tabs.push(t);
@@ -165,11 +164,11 @@ export class Hud {
     const bar = $('buildbar');
     for (const c of CATEGORIES)
       for (const id of c.items) {
-        const info = id === 'road' || id === 'bulldoze' ? TOOL_INFO[id] : null;
+        const info = id === 'road' || id === 'demolish' ? TOOL_INFO[id] : null;
         const def = info ? null : BUILDINGS[id as BuildingId];
         const key = info ? info.key : String(BUILD_ORDER.indexOf(id as BuildingId) + 1);
         const root = el('button', 'card');
-        root.innerHTML = `<span class="key">${key}</span><span class="big">${info?.icon ?? def!.icon}</span><span class="name">${info?.name ?? def!.name}</span>`;
+        root.innerHTML = `<span class="key">${key}</span><span class="big">${icon(id)}</span><span class="name">${info?.name ?? def!.name}</span>`;
         const costEl = el('span', 'costs');
         root.appendChild(costEl);
         root.addEventListener('click', () => {
@@ -208,24 +207,24 @@ export class Hud {
     const g = this.game;
     const tip = this.tooltipEl;
     let html: string;
-    if (id === 'road' || id === 'bulldoze') {
+    if (id === 'road' || id === 'demolish') {
       const info = TOOL_INFO[id];
-      html = `<div class="tip-head"><span class="big">${info.icon}</span><b>${info.name}</b><kbd>${info.key}</kbd></div>
+      html = `<div class="tip-head"><span class="big">${icon(id)}</span><b>${info.name}</b><kbd>${info.key}</kbd></div>
         <p>${info.desc}</p>${id === 'road' ? `<div class="tip-row"><span>Cost per tile</span><span>${costHtml(g, ROAD_COST)}</span></div>` : ''}`;
     } else {
       const def = BUILDINGS[id];
       const locked = g.stage < def.stage;
       const rows: string[] = [];
       rows.push(`<div class="tip-row"><span>Cost</span><span>${costHtml(g, g.costOf(id))}</span></div>`);
-      if (def.workers) rows.push(`<div class="tip-row"><span>Workers</span><span>👷 ${def.workers}</span></div>`);
-      if (def.popCap) rows.push(`<div class="tip-row"><span>Houses</span><span>👥 +${def.popCap}</span></div>`);
+      if (def.workers) rows.push(`<div class="tip-row"><span>Workers</span><span>${icon('worker')} ${def.workers}</span></div>`);
+      if (def.popCap) rows.push(`<div class="tip-row"><span>Houses</span><span>${icon('people')} +${def.popCap}</span></div>`);
       if (def.consumes) rows.push(`<div class="tip-row"><span>Uses</span><span>${ioHtml(def.consumes)} /s</span></div>`);
       if (def.produces) rows.push(`<div class="tip-row"><span>Makes</span><span>${ioHtml(def.produces)} /s</span></div>`);
       if (def.sells) rows.push(`<div class="tip-row"><span>Ships</span><span>${def.sells} goods/s</span></div>`);
       rows.push(`<div class="tip-row"><span>Place</span><span>${PLACEMENT_TEXT[def.placement]} · by a road</span></div>`);
       if (def.needsAdjacent) rows.push(`<div class="tip-row"><span>Bonus</span><span>×1 per adjacent ${NODES[def.needsAdjacent].name.toLowerCase()} (max 3)</span></div>`);
-      html = `<div class="tip-head"><span class="big">${def.icon}</span><b>${def.name}</b><kbd>${BUILD_ORDER.indexOf(id) + 1}</kbd></div>
-        <p>${def.desc}</p>${rows.join('')}${locked ? `<div class="tip-lock">🔒 Unlocks when your island becomes a ${STAGES[def.stage].name}</div>` : ''}`;
+      html = `<div class="tip-head"><span class="big">${icon(id)}</span><b>${def.name}</b><kbd>${BUILD_ORDER.indexOf(id) + 1}</kbd></div>
+        <p>${def.desc}</p>${rows.join('')}${locked ? `<div class="tip-lock">${icon('lock')} Unlocks when your island becomes a ${STAGES[def.stage].name}</div>` : ''}`;
     }
     tip.innerHTML = html;
     tip.classList.remove('hidden');
@@ -240,16 +239,16 @@ export class Hud {
     const next = STAGES[g.stage + 1];
     this.renderedStage = g.stage;
     const dots = STAGES.map((_, i) => `<span class="dot ${i <= g.stage ? 'on' : ''}"></span>`).join('');
-    let html = `<div class="stage-title"><span class="emblem">${STAGE_ICONS[g.stage]}</span>
+    let html = `<div class="stage-title"><span class="emblem">${icon(STAGE_ICONS[g.stage])}</span>
         <div><div class="name">${st.name}</div><div class="lv">Stage ${g.stage + 1} of ${STAGES.length}</div></div>
         <button class="x collapse" data-action="collapse" title="Collapse">▾</button></div>
       <div class="dots">${dots}</div><div class="stage-body">`;
     if (st.cost && next) {
       html += `<div class="req-title">Grow into a <b>${next.name}</b></div><div class="reqs"></div>
-        <div class="unlocks">✨ Unlocks: ${next.unlocks}</div>
+        <div class="unlocks">${icon('star')} Unlocks: ${next.unlocks}</div>
         <button class="btn primary" data-action="stage">Expand the island</button>`;
     } else {
-      html += `<div class="unlocks">🎉 Your island is complete. This is the end of the demo, but you can keep building!</div>`;
+      html += `<div class="unlocks">${icon('star')} Your island is complete. This is the end of the demo, but you can keep building!</div>`;
     }
     html += `<button class="btn" data-action="tools"></button></div>`;
     this.stageEl.innerHTML = html;
@@ -261,7 +260,7 @@ export class Hud {
         const row = el('div', 'req');
         const val = el('span', 'v');
         const head = el('div', 'req-head');
-        head.append(el('span', '', `${RESOURCES[r].icon} ${RESOURCES[r].name}`), val);
+        head.append(el('span', '', `${icon(r)} ${RESOURCES[r].name}`), val);
         const track = el('div', 'track');
         const bar = el('div', 'fill');
         track.appendChild(bar);
@@ -283,10 +282,10 @@ export class Hud {
     if (def.consumes) rows.push(`<div class="tip-row"><span>Uses</span><span>${ioHtml(def.consumes)} /s</span></div>`);
     if (def.produces) rows.push(`<div class="tip-row"><span>Makes</span><span>${ioHtml(def.produces)} /s</span></div>`);
     if (def.sells) rows.push(`<div class="tip-row"><span>Ships</span><span>${def.sells} goods/s</span></div>`);
-    if (def.workers) rows.push(`<div class="tip-row"><span>Workers</span><span>👷 ${def.workers}</span></div>`);
-    if (def.popCap) rows.push(`<div class="tip-row"><span>Houses</span><span>👥 ${def.popCap}</span></div>`);
-    this.infoEl.innerHTML = `<div class="info-head"><span class="big">${def.icon}</span><b>${def.name}</b>
-        <button class="x" data-action="close">✕</button></div>
+    if (def.workers) rows.push(`<div class="tip-row"><span>Workers</span><span>${icon('worker')} ${def.workers}</span></div>`);
+    if (def.popCap) rows.push(`<div class="tip-row"><span>Houses</span><span>${icon('people')} ${def.popCap}</span></div>`);
+    this.infoEl.innerHTML = `<div class="info-head"><span class="big">${icon(b.type)}</span><b>${def.name}</b>
+        <button class="x" data-action="close">${icon('close')}</button></div>
       <p class="desc">${def.desc}</p>${rows.join('')}<div class="status"></div>
       ${b.type !== 'hall' ? '<button class="btn danger" data-action="demolish">Demolish (50% refund)</button>' : ''}`;
     this.infoStatus = this.infoEl.querySelector('.status');
@@ -318,8 +317,8 @@ export class Hud {
   }
 
   toast(text: string, kind: ToastKind = 'info') {
-    const icon = kind === 'error' ? '⚠️' : kind === 'good' ? '✨' : '💡';
-    const t = el('div', `toast ${kind}`, `<span>${icon}</span><span>${text}</span>`);
+    const ic: IconId = kind === 'error' ? 'warning' : kind === 'good' ? 'star' : 'info';
+    const t = el('div', `toast ${kind}`, `${icon(ic)}<span>${text}</span>`);
     this.toastsEl.appendChild(t);
     setTimeout(() => t.classList.add('out'), 3200);
     setTimeout(() => t.remove(), 3600);
@@ -338,17 +337,17 @@ export class Hud {
       c.sell?.classList.toggle('on', g.sell[r]);
     }
     const hungry = g.fed < 0.99 && g.pop > 0;
-    $('pop').innerHTML = `<span class="ic">👥</span><span class="nums"><span class="amt">${Math.floor(g.pop)}/${g.popCap()}</span><span class="rate ${hungry ? 'neg' : ''}">${hungry ? 'hungry!' : `${g.workersFree} idle`}</span></span>`;
+    $('pop').innerHTML = `<span class="ic">${icon('people')}</span><span class="nums"><span class="amt">${Math.floor(g.pop)}/${g.popCap()}</span><span class="rate ${hungry ? 'neg' : ''}">${hungry ? 'hungry!' : `${g.workersFree} idle`}</span></span>`;
 
     for (const [id, c] of this.cards) {
       let cost: Cost = {};
       let locked = false;
       if (id === 'road') cost = ROAD_COST;
-      else if (id !== 'bulldoze') {
+      else if (id !== 'demolish') {
         const def = BUILDINGS[id];
         cost = g.costOf(id);
         locked = g.stage < def.stage || (!!def.maxCount && g.count(id) >= def.maxCount);
-        const lockText = def.maxCount && g.count(id) >= def.maxCount ? 'Built' : `🔒 ${STAGES[def.stage].name}`;
+        const lockText = def.maxCount && g.count(id) >= def.maxCount ? 'Built' : `${icon('lock')} ${STAGES[def.stage].name}`;
         const key = locked ? lockText : JSON.stringify(cost) + JSON.stringify(costEntries(cost).map(([r, v]) => g.res[r] >= v));
         if (key !== c.costKey) {
           c.costKey = key;
@@ -364,7 +363,7 @@ export class Hud {
       c.root.classList.toggle('active', this.ctrl.buildType === id);
     }
     this.tabs.forEach((t, i) => {
-      const anyOpen = CATEGORIES[i].items.some((id) => id === 'road' || id === 'bulldoze' || g.stage >= BUILDINGS[id].stage);
+      const anyOpen = CATEGORIES[i].items.some((id) => id === 'road' || id === 'demolish' || g.stage >= BUILDINGS[id].stage);
       t.classList.toggle('dim', !anyOpen);
     });
     if (this.hovered) this.renderTooltip();
@@ -380,8 +379,8 @@ export class Hud {
     if (this.stageBtn) this.stageBtn.disabled = !sc || !g.canAfford(sc);
     const tc = g.toolCost();
     const toolHtml = tc
-      ? `⚒️ Better tools <small>×${g.clickPower * 2} per click</small> <span class="price">🪙${fmt(tc.gold!)}</span>`
-      : '⚒️ Tools maxed out';
+      ? `${icon('tools')} Better tools <small>×${g.clickPower * 2} per click</small> <span class="price">${icon('gold')}${fmt(tc.gold!)}</span>`
+      : `${icon('tools')} Tools maxed out`;
     // Only touch the DOM when it changes, so clicks on the button are never lost.
     if (this.toolBtn.dataset.html !== toolHtml) {
       this.toolBtn.dataset.html = toolHtml;
@@ -395,18 +394,18 @@ export class Hud {
       const def = BUILDINGS[b.type];
       let s = '';
       let cls = 'ok';
-      if (b.type === 'hall') s = `👥 Houses ${g.popCap() - g.buildings.filter((o) => o.status !== 'noRoad').reduce((n, o) => n + (BUILDINGS[o.type].popCap ?? 0), 0)} people. Expand the island from the panel on the left.`;
+      if (b.type === 'hall') s = `${icon('people')} Houses ${g.popCap() - g.buildings.filter((o) => o.status !== 'noRoad').reduce((n, o) => n + (BUILDINGS[o.type].popCap ?? 0), 0)} people. Expand the island from the panel on the left.`;
       else if (b.status === 'noRoad') {
-        s = '🚧 Not connected. Build a road (R) from here to the Agora.';
+        s = `${icon('noroad')} Not connected. Build a road (R) from here to the Agora.`;
         cls = 'bad';
       } else if (b.status === 'noWorkers') {
-        s = '💤 Not enough workers. Build cottages and keep people fed.';
+        s = `${icon('sleep')} Not enough workers. Build cottages and keep people fed.`;
         cls = 'bad';
       } else if (b.status === 'noInput') {
-        s = '❗ Missing input materials.';
+        s = `${icon('warning')} Missing input materials.`;
         cls = 'bad';
-      } else if (def.workers || def.sells) s = `✅ Working at ${Math.round(b.eff * 100)}%`;
-      else s = '✅ Connected';
+      } else if (def.workers || def.sells) s = `${icon('check')} Working at ${Math.round(b.eff * 100)}%`;
+      else s = `${icon('check')} Connected`;
       if (def.needsAdjacent && b.type !== 'hall')
         s += `<br><small>${NODES[def.needsAdjacent].name}s nearby: ${g.adjacentNodes(b.x, b.y, def.needsAdjacent)} / 3</small>`;
       this.infoStatus.className = `status ${cls}`;

@@ -1,4 +1,4 @@
-/* Isolotto UI. Design tokens first, so art-style variants can override them. */
+/* Nesos UI. Design tokens first. */
 :root {
   --paper: #fff8ec;
   --paper-2: #f4e7cf;
@@ -42,6 +42,17 @@ button {
   color: inherit;
 }
 
+.icon {
+  display: inline-flex;
+  width: 1.3em;
+  height: 1.3em;
+  vertical-align: -0.3em;
+  flex-shrink: 0;
+}
+.icon svg {
+  width: 100%;
+  height: 100%;
+}
 .hidden {
   display: none !important;
 }
@@ -81,7 +92,7 @@ button {
   height: 40px;
 }
 .chip .ic {
-  font-size: 20px;
+  font-size: 18px;
   width: 28px;
   height: 28px;
   display: grid;

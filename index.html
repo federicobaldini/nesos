@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Nesos</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏝️</text></svg>" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232f6fa8'/><path d='M14 70c12-26 60-26 72 0z' fill='%23f5e4bb'/><path d='M30 58l20-16 20 16z' fill='%23cf6a43'/><path d='M34 58h32v8H34z' fill='%23f3efe6'/></svg>" />
   </head>
   <body>
     <canvas id="game"></canvas>
@@ -15,7 +15,7 @@
       <div class="top-right">
         <div id="pop" class="chip" title="Population / max · idle workers"></div>
         <button id="btn-music" class="round" title="Toggle music"></button>
-        <button id="btn-settings" class="round" title="Settings">⚙️</button>
+        <button id="btn-settings" class="round" title="Settings"></button>
       </div>
     </header>
 
@@ -32,9 +32,9 @@
 
     <div id="settings" class="modal hidden">
       <div class="modal-card panel">
-        <div class="modal-head"><h2>Settings</h2><button class="x" data-action="close">✕</button></div>
-        <label class="row">🎵 Music <input id="vol-music" type="range" min="0" max="1" step="0.05" /></label>
-        <label class="row">🔊 Effects <input id="vol-sfx" type="range" min="0" max="1" step="0.05" /></label>
+        <div class="modal-head"><h2>Settings</h2><button class="x" data-action="close"></button></div>
+        <label class="row"><span data-icon="music">Music</span> <input id="vol-music" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="row"><span data-icon="sound">Effects</span> <input id="vol-sfx" type="range" min="0" max="1" step="0.05" /></label>
         <h3>Controls</h3>
         <table class="controls">
           <tr><td>Left click</td><td>Gather · select · build</td></tr>
@@ -57,7 +57,7 @@
           <button class="btn primary big" data-action="play">Play</button>
           <button class="btn" data-action="new">New island</button>
         </div>
-        <p class="fineprint">🎧 Music and sounds are generated live in your browser.</p>
+        <p class="fineprint">Music and sounds are generated live in your browser.</p>
       </div>
     </div>
 

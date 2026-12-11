@@ -34,7 +34,7 @@ export interface SaveData {
   toolLevel: number;
   buildings: { type: BuildingId; x: number; y: number }[];
   roads?: number[];
-  /** Tiles whose tree/rock was cleared with the bulldozer. */
+  /** Tiles whose tree/rock was cleared with the demolish tool. */
   cleared?: number[];
   savedAt: number;
 }
@@ -224,7 +224,7 @@ export class Game {
     this.networkDirty = true;
     return true;
   }
-  /** Bulldozer: removes a road, a building (not the Agora) or a tree/rock (giving a few resources). */
+  /** Demolish tool: removes a road, a building (not the Agora) or a tree/rock (giving a few resources). */
   clearTile(x: number, y: number): 'road' | 'building' | 'node' | null {
     const t = this.tileAt(x, y);
     if (t?.node && this.isActive(x, y)) {
@@ -292,7 +292,7 @@ export class Game {
     this.addBuilding(type, x, y);
     if (!this.isLinked({ x, y })) this.toast('Connect it to the Agora with a road (R) so it can work.');
     if (type === 'harbor' && this.count('harbor') === 1)
-      this.toast('Tip: toggle 💰 on the resources at the top to choose what your harbors sell.');
+      this.toast('Your harbor sells the goods marked for sale: use the coin buttons on the resources at the top.');
     return true;
   }
 

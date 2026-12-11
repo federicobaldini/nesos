@@ -2,6 +2,7 @@
 import { BUILDINGS, type BuildingId, type Tool } from '../game/defs';
 import type { Building, Game } from '../game/game';
 import { CENTER, SIZE } from '../game/island';
+import { iconImage, type IconId } from '../ui/icons';
 import { HH, HW, diamond, diamondPath, drawBuilding, drawNode, poly, shade } from './art';
 
 export const LAND_H = 10;
@@ -11,6 +12,7 @@ export function iso(x: number, y: number) {
 }
 
 interface Particle {
+  icon?: IconId;
   x: number;
   y: number;
   text: string;
@@ -64,9 +66,9 @@ export class Renderer {
   }
 
   // ---------- effects ----------
-  addParticle(tx: number, ty: number, text: string) {
+  addParticle(tx: number, ty: number, text: string, icon?: IconId) {
     const p = iso(tx, ty);
-    this.particles.push({ x: p.x + (Math.random() - 0.5) * 16, y: p.y - LAND_H - 30, text, born: this.now });
+    this.particles.push({ x: p.x + (Math.random() - 0.5) * 16, y: p.y - LAND_H - 30, text, icon, born: this.now });
   }
   wobbleTile(tx: number, ty: number) {
     this.wobble.set(ty * SIZE + tx, this.now);
@@ -284,7 +286,7 @@ export class Renderer {
       if (dy === 1) links.push([-r, r, r, 0.5]);
       if (dy === -1) links.push([-r, r, -0.5, -r]);
     }
-    const warn = (this.ghost === 'road' || this.ghost === 'bulldoze') && !game.isConnectedRoad(x, y);
+    const warn = (this.ghost === 'road' || this.ghost === 'demolish') && !game.isConnectedRoad(x, y);
     const edge = warn ? '#c98b72' : '#c9b48c';
     const fill = warn ? '#efc9b3' : '#e8dabb';
     const e = 0.05;
@@ -312,7 +314,7 @@ export class Renderer {
     const h = this.hover;
     if (!h || !game.isActive(h.x, h.y)) return;
     const p = iso(h.x, h.y);
-    if (this.ghost === 'bulldoze') {
+    if (this.ghost === 'demolish') {
       const target =
         game.isRoad(h.x, h.y) || !!game.tileAt(h.x, h.y)!.node || (game.buildingAt(h.x, h.y) && game.buildingAt(h.x, h.y)!.type !== 'hall');
       ctx.fillStyle = target ? 'rgba(255,80,60,0.45)' : 'rgba(255,255,255,0.15)';
@@ -405,7 +407,7 @@ export class Renderer {
 
     const h = this.hover;
     const g = this.ghost;
-    if (g && g !== 'road' && g !== 'bulldoze' && h && game.isActive(h.x, h.y) && !game.tileAt(h.x, h.y)!.node && !game.buildingAt(h.x, h.y) && !game.isRoad(h.x, h.y)) {
+    if (g && g !== 'road' && g !== 'demolish' && h && game.isActive(h.x, h.y) && !game.tileAt(h.x, h.y)!.node && !game.buildingAt(h.x, h.y) && !game.isRoad(h.x, h.y)) {
       const type: BuildingId = g;
       const p = iso(h.x, h.y);
       const wd = BUILDINGS[type].placement === 'coast' ? game.waterDir(h.x, h.y) : null;
@@ -431,14 +433,19 @@ export class Renderer {
 
   private drawStatusIcons(t: number) {
     const { ctx, game } = this;
-    ctx.font = '14px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-    ctx.textAlign = 'center';
     for (const b of game.buildings) {
       if (b.status === 'ok') continue;
       const p = iso(b.x, b.y);
-      const bob = Math.sin(t * 3 + b.id) * 2;
-      const icon = b.status === 'noRoad' ? '🚧' : b.status === 'noWorkers' ? '💤' : '❗';
-      ctx.fillText(icon, p.x, p.y - LAND_H - 44 + bob);
+      const y = p.y - LAND_H - 46 + Math.sin(t * 3 + b.id) * 2;
+      ctx.beginPath();
+      ctx.arc(p.x, y, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff8ec';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(58,44,37,0.5)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      const img = iconImage(b.status === 'noRoad' ? 'noroad' : b.status === 'noWorkers' ? 'sleep' : 'warning');
+      if (img.complete) ctx.drawImage(img, p.x - 6, y - 6, 12, 12);
     }
   }
 
@@ -446,16 +453,24 @@ export class Renderer {
     const { ctx } = this;
     this.particles = this.particles.filter((p) => t - p.born < 1);
     ctx.textAlign = 'center';
-    ctx.font = 'bold 13px ui-rounded, system-ui, "Apple Color Emoji", sans-serif';
+    ctx.font = 'bold 13px ui-rounded, system-ui, sans-serif';
     for (const p of this.particles) {
       const k = (t - p.born) / 1;
       ctx.globalAlpha = 1 - k * k;
       const y = p.y - k * 28;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(40,30,20,0.6)';
-      ctx.strokeText(p.text, p.x, y);
-      ctx.fillStyle = '#fffbe8';
-      ctx.fillText(p.text, p.x, y);
+      const tw = p.text ? ctx.measureText(p.text).width : 0;
+      const x = p.icon ? p.x - 7 : p.x;
+      if (p.text) {
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(40,30,20,0.6)';
+        ctx.strokeText(p.text, x, y);
+        ctx.fillStyle = '#fffbe8';
+        ctx.fillText(p.text, x, y);
+      }
+      if (p.icon) {
+        const img = iconImage(p.icon);
+        if (img.complete) ctx.drawImage(img, x + tw / 2 + 1, y - 12, 15, 15);
+      }
     }
     ctx.globalAlpha = 1;
   }

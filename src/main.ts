@@ -1,10 +1,11 @@
 import './style.css';
-import { BUILD_ORDER, NODES, RESOURCES, STAGES, type Tool } from './game/defs';
+import { BUILD_ORDER, STAGES, type Tool } from './game/defs';
 import { Game, type Building, type SaveData } from './game/game';
 import { audio, type Sfx } from './audio/audio';
+import type { IconId } from './ui/icons';
 import { Renderer } from './render/renderer';
 import { Hud, fmt, type Controller } from './ui/hud';
-import { setupSettings, setupTitleScreen } from './ui/menus';
+import { fillStaticIcons, setupSettings, setupTitleScreen } from './ui/menus';
 
 const SAVE_KEY = 'isolotto-save-v2';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
@@ -61,10 +62,11 @@ game.on((e) => {
     audio.play('stage');
     renderer.onStageUp(e.from);
     if (ctrl.selected && !game.buildings.includes(ctrl.selected)) ctrl.select(null);
-    hud.toast(`🎉 Your island is now a ${STAGES[e.to].name}! New land has risen from the sea.`, 'good');
+    hud.toast(`Your island is now a ${STAGES[e.to].name}! New land has risen from the sea.`, 'good');
   }
 });
 
+fillStaticIcons();
 const settings = setupSettings(() => ctrl.reset());
 
 // ---------- offline progress ----------
@@ -75,7 +77,7 @@ if (save) {
     const before = game.res.gold;
     for (let s = 0; s < elapsed; s++) game.tick(1);
     const earned = game.res.gold - before;
-    welcome = `Welcome back! ${Math.round(elapsed / 60)} min passed${earned >= 1 ? `, your harbors earned 🪙${fmt(earned)}` : ''}.`;
+    welcome = `Welcome back! ${Math.round(elapsed / 60)} min passed${earned >= 1 ? `, your harbors earned ${fmt(earned)} drachmae` : ''}.`;
   }
 }
 
@@ -84,7 +86,7 @@ setupTitleScreen({
   onPlay() {
     if (welcome) hud.toast(welcome, 'good');
     else if (!save) {
-      hud.toast('Click pines 🌲, marble rocks 🪨 and fig trees 🌳 to gather resources.');
+      hud.toast('Click pines, marble rocks and fig trees to gather resources.');
       setTimeout(() => hud.toast('Build from the menu below, then link buildings to the Agora with roads (R).'), 2500);
     }
   },
@@ -101,10 +103,10 @@ window.addEventListener('beforeunload', persist);
 document.addEventListener('visibilitychange', () => document.hidden && persist());
 
 // ---------- input ----------
-// Left button: click / paint roads / bulldoze. Right or middle drag: pan. Right click: cancel tool.
+// Left button: click / paint roads / demolish. Right or middle drag: pan. Right click: cancel tool.
 let drag: { x: number; y: number; camX: number; camY: number; moved: boolean; pan: boolean } | null = null;
 let lastPainted = -1;
-const painting = () => ctrl.buildType === 'road' || ctrl.buildType === 'bulldoze';
+const painting = () => ctrl.buildType === 'road' || ctrl.buildType === 'demolish';
 
 function paintAt(sx: number, sy: number, first: boolean) {
   const t = renderer.pickTile(sx, sy);
@@ -113,14 +115,14 @@ function paintAt(sx: number, sy: number, first: boolean) {
   lastPainted = key;
   if (ctrl.buildType === 'road') {
     if (game.placeRoad(t.x, t.y, !first)) {
-      renderer.addParticle(t.x, t.y, '🪨');
+      renderer.addParticle(t.x, t.y, '', 'road');
       audio.play('road');
     }
-  } else if (ctrl.buildType === 'bulldoze') {
+  } else if (ctrl.buildType === 'demolish') {
     const b = game.buildingAt(t.x, t.y);
     const what = game.clearTile(t.x, t.y);
     if (what) {
-      renderer.addParticle(t.x, t.y, what === 'node' ? '🪓' : '💥');
+      renderer.addParticle(t.x, t.y, '', what === 'node' ? 'woodcutter' : 'demolish');
       audio.play(what === 'node' ? 'chop' : 'demolish');
     }
     if (b && b === ctrl.selected) ctrl.select(null);
@@ -189,7 +191,7 @@ window.addEventListener('keydown', (e) => {
     ctrl.setBuild(null);
     ctrl.select(null);
   } else if (k === 'r') ctrl.setBuild(ctrl.buildType === 'road' ? null : 'road');
-  else if (k === 'x') ctrl.setBuild(ctrl.buildType === 'bulldoze' ? null : 'bulldoze');
+  else if (k === 'x') ctrl.setBuild(ctrl.buildType === 'demolish' ? null : 'demolish');
   const n = parseInt(k, 10);
   if (n >= 1 && n <= 9) {
     const id = BUILD_ORDER[n - 1];
@@ -215,11 +217,11 @@ function panWithKeys(dt: number) {
 
 function handleClick(sx: number, sy: number) {
   const tool = ctrl.buildType;
-  if (tool && tool !== 'road' && tool !== 'bulldoze') {
+  if (tool && tool !== 'road' && tool !== 'demolish') {
     const t = renderer.pickTile(sx, sy);
     if (game.place(tool, t.x, t.y)) {
       renderer.popBuilding(game.buildingAt(t.x, t.y)!);
-      renderer.addParticle(t.x, t.y, '🔨');
+      renderer.addParticle(t.x, t.y, '', 'demolish');
       audio.play('build');
     }
     return;
@@ -233,7 +235,7 @@ function handleClick(sx: number, sy: number) {
   const node = game.tileAt(t.x, t.y)?.node;
   const got = game.gather(t.x, t.y);
   if (got && node) {
-    renderer.addParticle(t.x, t.y, `+${got.amount} ${RESOURCES[NODES[node].gives].icon}`);
+    renderer.addParticle(t.x, t.y, `+${got.amount}`, (node === 'bush' ? 'fig' : got.res) as IconId);
     renderer.wobbleTile(t.x, t.y);
     const sounds: Record<string, Sfx> = { wood: 'chop', stone: 'stone', food: 'rustle' };
     audio.play(sounds[got.res] ?? 'click');

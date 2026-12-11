@@ -1,5 +1,6 @@
 // Title screen and settings modal.
 import { audio } from '../audio/audio';
+import { icon, type IconId } from './icons';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -7,6 +8,13 @@ export interface MenuHandlers {
   hasSave: boolean;
   onPlay(): void;
   onNewIsland(): void;
+}
+
+/** Fill the static icons declared in index.html. */
+export function fillStaticIcons() {
+  $('btn-settings').innerHTML = icon('settings');
+  document.querySelectorAll<HTMLElement>('.modal-head .x').forEach((b) => (b.innerHTML = icon('close')));
+  document.querySelectorAll<HTMLElement>('[data-icon]').forEach((e) => e.insertAdjacentHTML('afterbegin', icon(e.dataset.icon as IconId) + ' '));
 }
 
 export function setupTitleScreen(h: MenuHandlers) {
@@ -37,7 +45,7 @@ export function setupSettings(onReset: () => void) {
   $('btn-settings').addEventListener('click', open);
   music.addEventListener('input', () => {
     audio.setMusicVolume(+music.value);
-    $('btn-music').textContent = audio.musicVolume > 0 ? '🎵' : '🔇';
+    $('btn-music').innerHTML = icon(audio.musicVolume > 0 ? 'music' : 'musicOff');
   });
   sfx.addEventListener('input', () => audio.setSfxVolume(+sfx.value));
   sfx.addEventListener('change', () => audio.play('coin'));
