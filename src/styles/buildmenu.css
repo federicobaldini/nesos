@@ -65,10 +65,13 @@
 .tab.dim:not(.on) {
   opacity: 0.45;
 }
+/* the scroller clips its overflow: a little padding keeps the hover lift inside it */
 #buildbar {
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  padding: 3px 1px 1px;
+  margin: -3px -1px -1px;
 }
 .card {
   position: relative;
@@ -76,8 +79,9 @@
   background: var(--paper-2);
   border-radius: var(--radius-s);
   width: 96px;
+  height: 104px;
   flex: none;
-  padding: 8px 6px 7px;
+  padding: 8px 6px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -89,18 +93,31 @@
   background: var(--paper);
   transform: translateY(-2px);
 }
+/* drawn inside the card, so the scrolling bar never clips it */
 .card.active {
   background: var(--paper);
-  outline: 2.5px solid var(--terracotta);
+  border-color: var(--terracotta);
+  box-shadow: inset 0 0 0 1.5px var(--terracotta);
 }
 .card .big .icon {
   width: 44px;
   height: 44px;
 }
+.card .big {
+  flex: none;
+  height: 44px;
+}
+/* every card keeps room for two lines of name and one status line, so heights match */
 .card .name {
   font-weight: 800;
   font-size: 12px;
+  line-height: 14px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
+  overflow: hidden;
 }
 .card .key {
   position: absolute;
@@ -118,8 +135,18 @@
   font-size: 12px;
   font-weight: 800;
 }
-.costs:empty {
-  display: none;
+#buildbar .costs {
+  height: 15px;
+  line-height: 15px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  font-size: 11px;
+}
+#buildbar .costs .icon {
+  width: 12px;
+  height: 12px;
+  vertical-align: -2px;
 }
 .cost.short {
   color: var(--bad);
