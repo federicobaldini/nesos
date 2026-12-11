@@ -1,4 +1,4 @@
-import './style.css';
+import './styles/index.css';
 import { BUILD_ORDER, STAGES, type Tool } from './game/defs';
 import { Game } from './game/game';
 import type { Building, SaveData } from './game/types';

@@ -1,0 +1,120 @@
+/* Top bar: brand, resource chips with sell toggles, and their compact and narrow-screen layouts. */
+#topbar {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+#topbar > * {
+  pointer-events: auto;
+}
+.brand {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 24px;
+  color: #fff;
+  text-shadow: 0 2px 0 var(--terracotta-d), 0 4px 12px rgba(0, 0, 0, 0.25);
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+#resources {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 2px 8px;
+  margin-bottom: -8px;
+  justify-content: safe center;
+  gap: 6px;
+}
+.top-right {
+  display: flex;
+  gap: 6px;
+}
+/* Sell toggle: a small badge on the resource icon, so chips stay narrow. */
+.sell {
+  position: absolute;
+  left: 22px;
+  bottom: 1px;
+  width: 17px;
+  height: 17px;
+  padding: 1px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(90, 60, 30, 0.25);
+  background: var(--paper);
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 9px;
+}
+.sell .icon {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.sell.on .icon {
+  opacity: 1;
+  filter: none;
+}
+.sell.on {
+  background: #ffe7a8;
+}
+
+/* Compact resource chips once the island has more than a dozen goods. */
+#resources.many {
+  gap: 4px;
+}
+#resources.many .chip {
+  gap: 4px;
+  padding-left: 4px;
+  padding-right: 7px;
+  height: 36px;
+}
+#resources.many .ic {
+  width: 24px;
+  height: 24px;
+}
+#resources.many .nums {
+  min-width: 0;
+}
+#resources.many .amt {
+  font-size: 14px;
+}
+#resources.many .sell {
+  left: 17px;
+}
+@media (max-width: 1500px) {
+  .brand.crowded {
+    display: none;
+  }
+}
+@media (max-width: 1200px) {
+  .brand {
+    display: none;
+  }
+}
+@media (max-width: 1300px) {
+  #resources.many .rate {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  #resources .rate {
+    display: none;
+  }
+  #resources .chip {
+    padding-right: 7px;
+  }
+  .chip {
+    padding-right: 9px;
+  }
+  .top-right {
+    gap: 6px;
+  }
+}

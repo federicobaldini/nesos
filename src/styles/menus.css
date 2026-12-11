@@ -1,0 +1,136 @@
+/* Settings modal and title screen. */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 40, 50, 0.35);
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(2px);
+}
+.modal-card {
+  width: 360px;
+  padding: 18px 20px 20px;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+}
+.modal h2 {
+  font-family: var(--font-title);
+  margin: 0;
+  font-size: 22px;
+}
+.modal h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  margin: 16px 0 6px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  margin-top: 12px;
+  gap: 12px;
+}
+.row input[type='range'] {
+  width: 170px;
+  accent-color: var(--terracotta);
+}
+.row select {
+  font: inherit;
+  font-weight: 700;
+  border-radius: 8px;
+  border: var(--border);
+  background: var(--paper-2);
+  padding: 4px 8px;
+}
+.controls {
+  width: 100%;
+  font-size: 12.5px;
+  border-collapse: collapse;
+}
+.controls td {
+  padding: 3px 0;
+  border-top: 1px dashed var(--paper-3);
+}
+.controls td:first-child {
+  font-weight: 800;
+  width: 46%;
+}
+
+#title-screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 40%, rgba(255, 236, 200, 0.35), rgba(20, 70, 110, 0.55));
+  backdrop-filter: blur(3px);
+  transition: opacity 0.6s;
+}
+#title-screen.out {
+  opacity: 0;
+  pointer-events: none;
+}
+.title-card {
+  position: relative;
+  text-align: center;
+  padding: 40px 56px 28px;
+}
+.sun {
+  position: absolute;
+  left: 50%;
+  top: -10px;
+  width: 120px;
+  height: 120px;
+  margin-left: -60px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd36b 40%, rgba(255, 211, 107, 0) 70%);
+  z-index: -1;
+  animation: glow 4s ease-in-out infinite;
+}
+@keyframes glow {
+  50% {
+    transform: scale(1.08);
+  }
+}
+.logo {
+  margin: 0;
+  font-family: var(--font-title);
+  font-style: italic;
+  font-weight: 900;
+  font-size: 92px;
+  letter-spacing: -0.02em;
+  color: #fff8ec;
+  text-shadow:
+    0 4px 0 var(--terracotta),
+    0 8px 0 var(--terracotta-d),
+    0 18px 30px rgba(0, 0, 0, 0.3);
+}
+.tagline {
+  margin: 18px 0 26px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.title-buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.title-buttons .btn {
+  width: 220px;
+}
+.btn.big {
+  font-size: 18px;
+  padding: 14px;
+}
+.fineprint {
+  margin-top: 22px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
+}

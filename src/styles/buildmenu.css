@@ -1,0 +1,170 @@
+/* Build menu: category tabs, building cards and the hover tooltip. */
+#build {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100vw - 24px);
+}
+#build-tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--paper);
+  border: var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  padding: 4px;
+}
+.tab {
+  border: 0;
+  background: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-weight: 800;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tab:hover {
+  background: var(--paper-2);
+}
+.tab.on {
+  background: var(--terracotta);
+  color: #fff;
+}
+.tab.dim:not(.on) {
+  opacity: 0.45;
+}
+#buildbar {
+  display: flex;
+  gap: 8px;
+  padding: 2px;
+}
+.card {
+  position: relative;
+  border: var(--border);
+  background: var(--paper);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  width: 104px;
+  padding: 10px 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.card:hover {
+  transform: translateY(-3px);
+}
+.card.active {
+  outline: 3px solid var(--terracotta);
+  transform: translateY(-4px);
+}
+.card .big {
+  font-size: 28px;
+  line-height: 1.1;
+}
+.card .name {
+  font-weight: 800;
+  font-size: 12px;
+  text-align: center;
+}
+.card .key {
+  position: absolute;
+  top: 6px;
+  left: 9px;
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
+}
+.costs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  min-height: 15px;
+}
+.cost.short {
+  color: var(--bad);
+}
+.lock {
+  color: var(--muted);
+}
+.card.locked {
+  cursor: default;
+}
+.card.locked .big,
+.card.locked .name {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.card.poor .big {
+  opacity: 0.6;
+}
+
+#build-tooltip {
+  position: fixed;
+  bottom: 168px;
+  width: 270px;
+  padding: 12px 14px;
+  pointer-events: none;
+  font-size: 13px;
+}
+#build-tooltip p {
+  margin: 6px 0 8px;
+  color: #5a4a40;
+}
+.tip-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-title);
+  font-size: 16px;
+}
+.tip-head .big {
+  font-size: 22px;
+}
+kbd {
+  margin-left: auto;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--paper-2);
+  border: var(--border);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.tip-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px dashed var(--paper-3);
+  font-weight: 700;
+}
+.tip-row > span:first-child {
+  color: var(--muted);
+  font-weight: 600;
+}
+.tip-row .cost {
+  margin-left: 6px;
+}
+.tip-lock {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--paper-2);
+  font-weight: 700;
+}
+
+.card .key:empty {
+  display: none;
+}
