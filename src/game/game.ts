@@ -21,6 +21,7 @@ import {
 } from './defs';
 import { CENTER, generateIsland, type Tile } from './island';
 import { IslandMap } from './islandMap';
+import { Raids } from './raids';
 import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
 import { TechBonuses } from './techBonuses';
@@ -51,6 +52,7 @@ export class Game {
 
   readonly map: IslandMap;
   readonly network: RoadNetwork;
+  readonly raids = new Raids(this, (e) => this.emit(e));
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   private cleared = new Set<number>();
   private nextId = 1;
@@ -76,6 +78,7 @@ export class Game {
     this.pop = save.pop;
     for (const id of save.techs ?? []) this.techs.add(id);
     for (const i of save.inlets ?? []) this.map.inlets.add(i);
+    this.raids.load(save.raid);
     this.map.refresh();
     for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b.paused);
     for (const i of save.roads ?? []) this.network.add(i);
@@ -103,12 +106,18 @@ export class Game {
       roads: [...this.roads],
       cleared: [...this.cleared],
       inlets: [...this.map.inlets],
+      raid: this.raids.toSave(),
       savedAt: Date.now(),
     };
   }
 
   tick(dt: number) {
     simulate(this, dt);
+    this.raids.tick(dt);
+  }
+  /** Time away from the game: the economy runs on, but no raiders come while nobody can watch the coast. */
+  catchUp(seconds: number) {
+    for (let s = 0; s < seconds; s++) simulate(this, 1);
   }
 
   // ---------- events ----------
@@ -255,11 +264,15 @@ export class Game {
 
   demolish(b: Building): boolean {
     if (b.type === 'hall' || !this.payDemolish(DEMOLISH_COST.building)) return false;
-    this.buildings = this.buildings.filter((o) => o !== b);
-    this.mapRevision++;
+    this.removeBuilding(b);
     // refund half of what the last one of this type cost
     this.refund(this.costOf(b.type), 0.5);
     return true;
+  }
+
+  removeBuilding(b: Building) {
+    this.buildings = this.buildings.filter((o) => o !== b);
+    this.mapRevision++;
   }
 
   private payDemolish(gold: number) {
@@ -376,8 +389,7 @@ export class Game {
       return def.placement === 'coast' && (!this.isCoast(b.x, b.y) || (def.openSea && !this.touchesSea(b.x, b.y)));
     });
     for (const b of stranded) {
-      this.mapRevision++;
-      this.buildings = this.buildings.filter((o) => o !== b);
+      this.removeBuilding(b);
       this.refund(this.costOf(b.type));
     }
     if (stranded.length) this.toast(`${stranded.length} coastal building(s) ended up inland and were refunded. Rebuild them on the new coast!`);

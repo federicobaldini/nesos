@@ -1,6 +1,7 @@
 // Shared simulation types and small helpers: buildings, save format, events, resource maps and tile directions.
 import { RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type ResourceId } from './defs';
 import { SIZE } from './island';
+import type { RaidState } from './raids';
 
 export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'noNodes' | 'paused';
 
@@ -34,6 +35,8 @@ export interface SaveData {
   cleared?: number[];
   /** Tiles kept as sea so coastal buildings stay on the water after the island grows. */
   inlets?: number[];
+  /** The next raid's countdown, or the raid under way. */
+  raid?: RaidState;
   savedAt: number;
 }
 
@@ -71,7 +74,10 @@ export function parseSave(raw: string): SaveData | undefined {
 }
 
 export type ToastKind = 'info' | 'error' | 'good';
-export type GameEvent = { type: 'toast'; text: string; kind: ToastKind } | { type: 'stage'; from: number; to: number };
+export type GameEvent =
+  | { type: 'toast'; text: string; kind: ToastKind }
+  | { type: 'stage'; from: number; to: number }
+  | { type: 'raid'; what: 'sighted' | 'landed' | 'burned' | 'over'; x?: number; y?: number };
 
 export const zeroRes = (): Record<ResourceId, number> => Object.fromEntries(RESOURCE_IDS.map((r) => [r, 0])) as Record<ResourceId, number>;
 

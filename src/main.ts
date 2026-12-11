@@ -94,7 +94,7 @@ if (save) {
   const elapsed = Math.min(MAX_OFFLINE_SECONDS, (Date.now() - save.savedAt) / 1000);
   if (elapsed > 10) {
     const before = game.res.gold;
-    for (let s = 0; s < elapsed; s++) game.tick(1);
+    game.catchUp(elapsed);
     const earned = game.res.gold - before;
     welcome = `Welcome back! ${Math.round(elapsed / 60)} min passed${earned >= 1 ? `, your harbors earned ${fmt(earned)} drachmae` : ''}.`;
   }

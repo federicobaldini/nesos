@@ -2,6 +2,7 @@
 import { BUILD_ORDER, RESOURCE_IDS, STAGES, TECHS } from '../src/game/defs';
 import { Game } from '../src/game/game';
 import { CENTER, SIZE } from '../src/game/island';
+import { idleRaid } from '../src/game/raids';
 import type { SaveData } from '../src/game/types';
 
 const SEED = 424242;
@@ -9,6 +10,8 @@ const SEED = 424242;
 const WARMUP_SECONDS = 600;
 /** A road every few rows and columns; buildings fill the blocks between them. */
 const ROAD_SPACING = 3;
+/** Seconds until the first raid: longer than any run. */
+const NO_RAID = 1e9;
 
 const plenty = () => Object.fromEntries(RESOURCE_IDS.map((r) => [r, 1e7])) as SaveData['res'];
 
@@ -22,6 +25,8 @@ function blankSave(stage: number): SaveData {
     pop: 0,
     techs: [],
     buildings: [{ type: 'hall', x: CENTER, y: CENTER }],
+    // no raiders during a measurement: they would burn buildings and make runs differ
+    raid: idleRaid(NO_RAID),
     savedAt: Date.now(),
   };
 }

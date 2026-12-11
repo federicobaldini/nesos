@@ -50,6 +50,12 @@ export class TechBonuses {
   get soldierStrength() {
     return this.mult((e) => (e.kind === 'soldierStrength' ? e.mult : undefined));
   }
+  get raidLootMult() {
+    return this.mult((e) => (e.kind === 'raidLoot' ? e.mult : undefined));
+  }
+  get raidIntervalMult() {
+    return this.mult((e) => (e.kind === 'raidInterval' ? e.mult : undefined));
+  }
   /** Drachmae paid by harbors for one unit of a good. */
   price(r: ResourceId) {
     return RESOURCES[r].price * this.mult((e) => (e.kind === 'price' && e.res === r ? e.mult : undefined));

@@ -563,11 +563,53 @@ export type AgoraLook = 'camp' | 'megaron' | 'stoa' | 'temple';
 export const STAGES: StageDef[] = [
   { name: 'Camp', radius: 5.3, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '', agora: 'camp' },
   { name: 'Hamlet', radius: 6.3, cost: { planks: 40, oil: 10, wool: 15, gold: 150 }, unlocks: 'Oil Press, Carpenter, Vineyard, Sheepfold, more land', agora: 'megaron' },
-  { name: 'Village', radius: 7.2, cost: { planks: 80, paper: 30, cloth: 20, wine: 20, gold: 400 }, unlocks: 'Storehouse, Barracks, Copper Mine, Papyrus Workshop, Winery, Weaver, Fountain, more land', agora: 'megaron' },
+  { name: 'Village', radius: 7.2, cost: { planks: 80, paper: 30, cloth: 20, wine: 20, gold: 400 }, unlocks: 'Storehouse, Barracks (raiders start to come by sea), Copper Mine, Papyrus Workshop, Winery, Weaver, Fountain, more land', agora: 'megaron' },
   { name: 'Market Town', radius: 8.5, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, Bronze Statue, more land', agora: 'stoa' },
   { name: 'Town', radius: 9.8, cost: { bronze: 50, scrolls: 30, wisdom: 25, gold: 2000 }, unlocks: 'Scriptorium, School, more land', agora: 'stoa' },
   { name: 'City', radius: 11.5, cost: { terracotta: 150, bronze: 80, wisdom: 60, gold: 4000 }, unlocks: 'Beacon Tower, more land', agora: 'stoa' },
   { name: 'Polis', radius: 99, cost: null, unlocks: 'Academy, a marble temple, the whole island', agora: 'temple' },
+];
+
+// ---------------- raids ----------------
+
+/** Sea raiders start to come once the island is a Village, when the Barracks unlock. */
+export const RAID_START_STAGE = 2;
+
+export const RAID = {
+  /** Seconds of peace after reaching the first raided stage, to build a barracks. */
+  firstDelay: 300,
+  /** Seconds between one raid leaving and the next, picked at random in this range. */
+  interval: [360, 600],
+  /** Seconds between the sails being sighted and the landing. */
+  warning: 20,
+  /** Longest a raid stays ashore, in seconds, whatever it has achieved. */
+  shoreTime: 90,
+  /** Tiles per second raiders march inland and back. */
+  speed: 0.8,
+  /** Seconds the raiders' ships take to sail in from the horizon, and away again. */
+  sailTime: 6,
+  /** Share of the enemy's strength that falls each second of fighting (one hoplite has strength 1). */
+  killRate: 0.12,
+  /** Fighting strength of one raider. */
+  raiderStrength: 0.6,
+  /** Hoplites short of bread fight at this share of their strength. */
+  hungryStrength: 0.5,
+  /** Share of every stored good a full band carries off per second while pillaging, and at most in all. */
+  plunderRate: 0.01,
+  plunderGoal: 0.15,
+  /** Seconds a band takes to set alight the building it reached. */
+  burnTime: 10,
+};
+
+/** Raiders landing, the bands they split into and the buildings each band means to burn, by island stage. */
+export const RAID_SIZE: { raiders: number; fronts: number; burns: number }[] = [
+  { raiders: 0, fronts: 0, burns: 0 },
+  { raiders: 0, fronts: 0, burns: 0 },
+  { raiders: 4, fronts: 1, burns: 1 },
+  { raiders: 7, fronts: 2, burns: 1 },
+  { raiders: 11, fronts: 2, burns: 1 },
+  { raiders: 15, fronts: 3, burns: 2 },
+  { raiders: 20, fronts: 3, burns: 2 },
 ];
 
 // ---------------- technology tree ----------------
@@ -590,7 +632,11 @@ export type TechEffect =
   /** Cost of every building. */
   | { kind: 'buildCost'; mult: number }
   /** Fighting strength of each hoplite. */
-  | { kind: 'soldierStrength'; mult: number };
+  | { kind: 'soldierStrength'; mult: number }
+  /** Goods raiders carry off. */
+  | { kind: 'raidLoot'; mult: number }
+  /** Time between raids. */
+  | { kind: 'raidInterval'; mult: number };
 
 export type TechBranch = 'crafts' | 'farming' | 'sea' | 'transport' | 'civic' | 'learning' | 'household' | 'war';
 export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
@@ -678,8 +724,10 @@ export const TECHS: TechDef[] = [
   { id: 'symposium', name: 'Symposium', desc: 'Wine, songs and debate: wine sells for 50% more and vineyards grow 30% more.', branch: 'household', tier: 4, cost: { gold: 1400, wine: 110, wisdom: 30 }, requires: ['warpLoom'], stage: 4, effects: [{ kind: 'price', res: 'wine', mult: 1.5 }, { kind: 'production', building: 'vineyard', mult: 1.3 }] },
   { id: 'purpleDye', name: 'Purple Dye', desc: 'Dye from sea snails, worth its weight in silver: cloth sells for 60% more.', branch: 'household', tier: 5, cost: { gold: 2450, cloth: 140, wisdom: 70 }, requires: ['symposium'], stage: 5, effects: [{ kind: 'price', res: 'cloth', mult: 1.6 }] },
 
-  // Warfare: hoplites in the barracks
+  // Warfare: hoplites in the barracks and the raiders from the sea
+  { id: 'hiddenStores', name: 'Hidden Storerooms', desc: 'Goods kept in cellars and hillside caves: raiders carry off 40% less.', branch: 'war', tier: 1, cost: { gold: 220, stone: 90 }, requires: [], stage: 2, effects: [{ kind: 'raidLoot', mult: 0.6 }] },
   { id: 'phalanx', name: 'Phalanx', desc: 'Hoplites drill shoulder to shoulder behind locked shields: soldiers fight 50% stronger.', branch: 'war', tier: 2, cost: { gold: 380, bread: 60 }, requires: [], stage: 2, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
   { id: 'bronzeArmor', name: 'Bronze Armor', desc: 'Crested helmets, cuirasses and greaves: soldiers fight 50% stronger.', branch: 'war', tier: 3, cost: { gold: 900, bronze: 40 }, requires: ['phalanx'], stage: 3, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
   { id: 'strategoi', name: 'Strategoi', desc: 'Elected generals lead the army with a plan: soldiers fight 30% stronger.', branch: 'war', tier: 4, cost: { gold: 1500, wisdom: 40 }, requires: ['bronzeArmor', 'philosophy'], stage: 4, effects: [{ kind: 'soldierStrength', mult: 1.3 }] },
+  { id: 'triremes', name: 'Trireme Patrols', desc: 'Warships with bronze rams guard the coast: raids come half as often.', branch: 'war', tier: 5, cost: { gold: 2600, planks: 300, bronze: 90 }, requires: ['strategoi'], stage: 5, effects: [{ kind: 'raidInterval', mult: 2 }] },
 ];

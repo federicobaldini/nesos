@@ -1,0 +1,309 @@
+// Sea raids: raiders sighted, landing in bands, the hoplites sent against each band, pillage and fire, and the report when they sail off.
+import { BUILDINGS, RAID, RAID_SIZE, RAID_START_STAGE, RESOURCE_IDS, RESOURCES } from './defs';
+import type { Game } from './game';
+import { CENTER } from './island';
+import type { Building, GameEvent } from './types';
+
+export type FrontPhase = 'approaching' | 'ashore' | 'retreating' | 'sailing';
+
+/** One band of raiders and its ship. */
+export interface RaidFront {
+  /** Coast tile where the band lands, and the direction of the open sea from it. */
+  landX: number;
+  landY: number;
+  dx: number;
+  dy: number;
+  /** Where the band stands, in tile coordinates. */
+  x: number;
+  y: number;
+  phase: FrontPhase;
+  /** Raiders still standing, out of those landed (fractions are the wounded). */
+  raiders: number;
+  landed: number;
+  /** Hoplites fighting this band this step. */
+  defenders: number;
+  /** Share of the island's goods carried off so far. */
+  plunder: number;
+  burned: number;
+  burnGoal: number;
+  /** Building the band is heading for or setting alight, and seconds spent at it. */
+  target: number | null;
+  fire: number;
+  /** Seconds since the ship cast off. */
+  sailed: number;
+}
+
+export interface RaidState {
+  /** Seconds until the next sails are sighted. */
+  next: number;
+  /** Seconds since the bands landed: negative while their ships are still sailing in. */
+  time: number;
+  fronts: RaidFront[];
+  /** Hoplites mustered at the landing, the strength of each, and how many have fallen. */
+  mustered: number;
+  strength: number;
+  fallen: number;
+  /** Part of a hoplite's life lost but not yet a whole one. */
+  wounds: number;
+  /** Goods and drachmae carried off and buildings burned, for the report when they leave. */
+  stolen: number;
+  gold: number;
+  burned: number;
+}
+
+/** A band this close to where it is going has arrived, in tiles. */
+const ARRIVED = 0.05;
+
+export const idleRaid = (next: number): RaidState => ({ next, time: 0, fronts: [], mustered: 0, strength: 0, fallen: 0, wounds: 0, stolen: 0, gold: 0, burned: 0 });
+
+export class Raids {
+  private state = idleRaid(RAID.firstDelay);
+
+  constructor(
+    private game: Game,
+    private notify: (e: GameEvent) => void,
+  ) {}
+
+  get fronts(): readonly RaidFront[] {
+    return this.state.fronts;
+  }
+  /** Seconds until the sighted ships land; 0 when none are on their way. */
+  get landingIn() {
+    return this.state.fronts.length && this.state.time < 0 ? -this.state.time : 0;
+  }
+  /** Raiders are on the island. */
+  get ashore() {
+    return this.state.fronts.length > 0 && this.state.time >= 0;
+  }
+  /** Hoplites still able to fight in the current raid. */
+  get hoplites() {
+    return Math.max(0, this.state.mustered - this.state.fallen);
+  }
+  get raiders() {
+    return this.state.fronts.reduce((n, f) => n + (f.phase === 'ashore' ? Math.ceil(f.raiders) : 0), 0);
+  }
+  /** Seconds until the raiders must leave, whatever they have achieved. */
+  get timeLeft() {
+    return Math.max(0, RAID.shoreTime - this.state.time);
+  }
+
+  load(saved: RaidState | undefined) {
+    if (saved) this.state = { ...saved, fronts: saved.fronts.map((f) => ({ ...f, target: null, fire: 0 })) };
+  }
+  toSave(): RaidState {
+    return { ...this.state, fronts: this.state.fronts.map((f) => ({ ...f })) };
+  }
+
+  tick(dt: number) {
+    const s = this.state;
+    if (this.game.stage < RAID_START_STAGE) return;
+    if (!s.fronts.length) {
+      s.next -= dt;
+      if (s.next <= 0) this.sight();
+      return;
+    }
+    const before = s.time;
+    s.time += dt;
+    if (before < 0 && s.time >= 0) this.land();
+    if (s.time < 0) return;
+    this.deploy();
+    for (const f of s.fronts) this.step(f, dt);
+    this.bleed();
+    if (s.fronts.every((f) => f.phase === 'sailing' && f.sailed >= RAID.sailTime)) this.end();
+  }
+
+  // ---------- arrival ----------
+  private sight() {
+    const s = this.state;
+    const size = RAID_SIZE[this.game.stage];
+    const sites = landingSites(this.game, size.fronts);
+    if (!sites.length) {
+      s.next = this.interval();
+      return;
+    }
+    const band = Math.max(1, Math.round(size.raiders / sites.length));
+    s.fronts = sites.map(([x, y, dx, dy]) => newFront(x, y, dx, dy, band, size.burns));
+    s.time = -RAID.warning;
+    const where = sites.length > 1 ? `${sites.length} ships` : 'A ship';
+    const hint = this.game.count('barracks') ? '' : ' Build a Barracks to defend the island!';
+    this.notify({ type: 'toast', text: `Black sails on the horizon! ${where} of raiders will land in ${RAID.warning} seconds.${hint}`, kind: 'error' });
+    this.notify({ type: 'raid', what: 'sighted' });
+  }
+
+  private land() {
+    const s = this.state;
+    const g = this.garrison();
+    s.mustered = g.count;
+    s.strength = g.strength;
+    for (const f of s.fronts) f.phase = 'ashore';
+    const text = g.count
+      ? `The raiders have landed! ${g.count} hoplites march out to meet them.`
+      : 'The raiders have landed, and no hoplites stand in their way: they will pillage and burn.';
+    this.notify({ type: 'toast', text, kind: 'error' });
+    this.notify({ type: 'raid', what: 'landed' });
+  }
+
+  /** Soldiers on duty in the barracks and the strength of each; those short of bread fight weaker. */
+  private garrison() {
+    let count = 0;
+    let power = 0;
+    for (const b of this.game.buildings) {
+      if (b.type !== 'barracks' || !b.assigned) continue;
+      count += b.assigned;
+      power += b.assigned * (b.status === 'noInput' ? RAID.hungryStrength : 1);
+    }
+    return { count, strength: count ? (power / count) * this.game.bonuses.soldierStrength : 0 };
+  }
+
+  /** The hoplites still standing split evenly among the bands still fighting; the larger bands get any left over. */
+  private deploy() {
+    const fighting = this.state.fronts.filter((f) => f.phase === 'ashore' && f.raiders > 0).sort((a, b) => b.raiders - a.raiders);
+    for (const f of this.state.fronts) f.defenders = 0;
+    const n = this.hoplites;
+    const k = fighting.length;
+    fighting.forEach((f, i) => (f.defenders = Math.floor(n / k) + (i < n % k ? 1 : 0)));
+  }
+
+  // ---------- each band ----------
+  private step(f: RaidFront, dt: number) {
+    if (f.phase === 'sailing') f.sailed += dt;
+    else if (f.phase === 'retreating') {
+      if (this.march(f, f.landX, f.landY, dt)) f.phase = 'sailing';
+    } else if (f.phase === 'ashore') {
+      if (f.defenders > 0) this.fight(f, dt);
+      else this.pillage(f, dt);
+      if (f.raiders <= 0) {
+        f.raiders = 0;
+        f.phase = 'sailing';
+      } else if (this.state.time >= RAID.shoreTime || (f.plunder >= RAID.plunderGoal && f.burned >= f.burnGoal)) f.phase = 'retreating';
+    }
+  }
+
+  /** Both sides lose men in proportion to the other's strength. */
+  private fight(f: RaidFront, dt: number) {
+    const s = this.state;
+    const hit = RAID.killRate * dt;
+    const theirs = f.raiders * RAID.raiderStrength;
+    f.raiders = Math.max(0, f.raiders - f.defenders * s.strength * hit);
+    s.wounds += Math.min(f.defenders, theirs * hit);
+  }
+
+  /** Each hoplite who falls was a citizen. */
+  private bleed() {
+    const s = this.state;
+    while (s.wounds >= 1 && s.fallen < s.mustered) {
+      s.wounds--;
+      s.fallen++;
+      this.game.pop = Math.max(0, this.game.pop - 1);
+    }
+  }
+
+  private pillage(f: RaidFront, dt: number) {
+    this.plunder(f, dt);
+    const b = this.target(f);
+    if (!b) {
+      f.burned = f.burnGoal;
+      return;
+    }
+    if (!this.march(f, b.x, b.y, dt)) return;
+    f.fire += dt;
+    if (f.fire >= RAID.burnTime) this.burn(f, b);
+  }
+
+  /** Carry off a share of every stored good, less as the band thins out. */
+  private plunder(f: RaidFront, dt: number) {
+    const s = this.state;
+    const share = Math.min(RAID.plunderGoal - f.plunder, RAID.plunderRate * dt * (f.raiders / f.landed));
+    if (share <= 0) return;
+    f.plunder += share;
+    const k = share * this.game.bonuses.raidLootMult;
+    for (const r of RESOURCE_IDS) {
+      if (RESOURCES[r].intangible) continue;
+      const take = this.game.res[r] * k;
+      this.game.res[r] -= take;
+      if (r === 'gold') s.gold += take;
+      else s.stolen += take;
+    }
+  }
+
+  /** The building the band means to burn: the nearest one standing (never the Agora). */
+  private target(f: RaidFront): Building | null {
+    if (f.burned >= f.burnGoal) return null;
+    const current = f.target === null ? undefined : this.game.buildings.find((b) => b.id === f.target);
+    if (current) return current;
+    let best: Building | null = null;
+    let bestDist = Infinity;
+    for (const b of this.game.buildings) {
+      const d = (b.x - f.x) ** 2 + (b.y - f.y) ** 2;
+      if (b.type !== 'hall' && d < bestDist) [best, bestDist] = [b, d];
+    }
+    f.target = best?.id ?? null;
+    f.fire = 0;
+    return best;
+  }
+
+  private burn(f: RaidFront, b: Building) {
+    this.game.removeBuilding(b);
+    f.burned++;
+    f.target = null;
+    f.fire = 0;
+    this.state.burned++;
+    this.notify({ type: 'toast', text: `Raiders burned down a ${BUILDINGS[b.type].name}!`, kind: 'error' });
+    this.notify({ type: 'raid', what: 'burned', x: b.x, y: b.y });
+  }
+
+  /** Walk the band toward a tile; true once it is there. */
+  private march(f: RaidFront, tx: number, ty: number, dt: number) {
+    const ddx = tx - f.x;
+    const ddy = ty - f.y;
+    const dist = Math.hypot(ddx, ddy);
+    if (dist < ARRIVED) return true;
+    const k = Math.min(1, (RAID.speed * dt) / dist);
+    f.x += ddx * k;
+    f.y += ddy * k;
+    return false;
+  }
+
+  // ---------- departure ----------
+  private end() {
+    this.notify({ type: 'toast', ...this.report() });
+    this.notify({ type: 'raid', what: 'over' });
+    this.state = idleRaid(this.interval());
+  }
+
+  private report(): { text: string; kind: 'good' | 'error' } {
+    const s = this.state;
+    const fell = s.fallen ? ` ${s.fallen} hoplite${s.fallen > 1 ? 's' : ''} fell in battle.` : '';
+    if (s.burned === 0 && s.stolen + s.gold < 1) return { text: `The raiders were driven back into the sea!${fell}`, kind: 'good' };
+    const loot = [s.stolen >= 1 ? `${Math.round(s.stolen)} goods` : '', s.gold >= 1 ? `${Math.round(s.gold)} drachmae` : ''].filter(Boolean).join(' and ');
+    const fires = s.burned ? `${loot ? ', and ' : ''}burned ${s.burned} building${s.burned > 1 ? 's' : ''}` : '';
+    return { text: `The raiders sailed off${loot ? ` with ${loot}` : ''}${fires}.${fell}`, kind: 'error' };
+  }
+
+  private interval() {
+    const [lo, hi] = RAID.interval;
+    return (lo + Math.random() * (hi - lo)) * this.game.bonuses.raidIntervalMult;
+  }
+}
+
+function newFront(x: number, y: number, dx: number, dy: number, raiders: number, burnGoal: number): RaidFront {
+  return { landX: x, landY: y, dx, dy, x, y, phase: 'approaching', raiders, landed: raiders, defenders: 0, plunder: 0, burned: 0, burnGoal, target: null, fire: 0, sailed: 0 };
+}
+
+/** Up to `n` beaches facing the open sea, spread around the island: each one as far as possible from those already chosen. */
+function landingSites(game: Game, n: number): [number, number, number, number][] {
+  const beaches: [number, number, number, number][] = [];
+  for (const t of game.tiles) {
+    if (!game.isCoast(t.x, t.y) || !game.touchesSea(t.x, t.y)) continue;
+    const dir = game.waterDir(t.x, t.y);
+    // the ship must come in from open water, away from the island's middle
+    if (dir && dir[0] * (t.x - CENTER) + dir[1] * (t.y - CENTER) > 0) beaches.push([t.x, t.y, dir[0], dir[1]]);
+  }
+  if (!beaches.length) return [];
+  const chosen = [beaches[Math.floor(Math.random() * beaches.length)]];
+  while (chosen.length < Math.min(n, beaches.length)) {
+    const gap = (b: number[]) => Math.min(...chosen.map((c) => (c[0] - b[0]) ** 2 + (c[1] - b[1]) ** 2));
+    chosen.push(beaches.reduce((best, b) => (gap(b) > gap(best) ? b : best)));
+  }
+  return chosen;
+}

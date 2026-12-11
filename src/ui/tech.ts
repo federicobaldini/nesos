@@ -24,6 +24,9 @@ function techIcon(t: TechDef): IconId {
   if (e.kind === 'growth') return 'people';
   if (e.kind === 'haulFree') return 'road';
   if (e.kind === 'buildCost') return 'tools';
+  if (e.kind === 'soldierStrength') return 'shield';
+  if (e.kind === 'raidLoot') return 'storehouse';
+  if (e.kind === 'raidInterval') return 'harbor';
   return 'scroll';
 }
 
