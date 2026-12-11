@@ -1,9 +1,8 @@
 // Title screen and settings modal.
 import { audio } from '../audio/audio';
 import { DAY_MODES, daylight, type DayMode } from '../render/daylight';
+import { $ } from './dom';
 import { icon, type IconId } from './icons';
-
-const $ = (id: string) => document.getElementById(id)!;
 
 export interface MenuHandlers {
   hasSave: boolean;

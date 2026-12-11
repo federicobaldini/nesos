@@ -1,0 +1,197 @@
+// Build menu: category tabs, a card per tool or building with its live cost, and the hover tooltip.
+import { BUILDINGS, BUILD_ORDER, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, ROAD_COST, STAGES, type BuildingId, type Cost, type Tool } from '../game/defs';
+import type { Game } from '../game/game';
+import { costEntries } from '../game/types';
+import { $, costHtml, el, fitX, ioHtml, tipRow } from './dom';
+import { icon, type IconId } from './icons';
+
+interface Category {
+  name: string;
+  icon: IconId;
+  items: Tool[];
+}
+const CATEGORIES: Category[] = [
+  { name: 'Roads', icon: 'road', items: ['road', 'demolish'] },
+  { name: 'Homes', icon: 'house', items: ['house'] },
+  { name: 'Food', icon: 'food', items: ['garden', 'fishery'] },
+  { name: 'Resources', icon: 'woodcutter', items: ['woodcutter', 'quarry', 'olivegrove', 'mine', 'papermaker'] },
+  { name: 'Workshops', icon: 'oil', items: ['oilpress', 'sawmill', 'kiln', 'foundry', 'scriptorium'] },
+  { name: 'Learning', icon: 'wisdom', items: ['school', 'academy'] },
+  { name: 'Trade', icon: 'harbor', items: ['harbor', 'storehouse', 'lighthouse'] },
+];
+
+type ToolOnly = 'road' | 'demolish';
+const TOOL_INFO: Record<ToolOnly, { name: string; key: string; desc: string }> = {
+  road: {
+    name: 'Road',
+    key: 'R',
+    desc: 'Every building must touch a road linked to the Agora to work. Click and drag to paint.',
+  },
+  demolish: {
+    name: 'Demolish',
+    key: 'X',
+    desc: 'Hired workers tear down roads and buildings (50% of the materials back) and clear pines and rocks for free (+5 resources). Drag to clear.',
+  },
+};
+const isToolOnly = (id: Tool): id is ToolOnly => id === 'road' || id === 'demolish';
+
+const PLACEMENT_TEXT = { land: 'Anywhere on land', grass: 'On grass (not sand)', coast: 'On the coast' };
+
+/** Number key for one of the first nine buildings, or '' for the rest. */
+function hotkey(id: Tool) {
+  if (isToolOnly(id)) return TOOL_INFO[id].key;
+  const n = BUILD_ORDER.indexOf(id) + 1;
+  return n <= 9 ? String(n) : '';
+}
+
+interface Card {
+  root: HTMLButtonElement;
+  costEl: HTMLElement;
+  /** Last rendered cost state, to touch the DOM only when it changes. */
+  costKey: string;
+}
+
+/** What the build menu needs from the input controller. */
+export interface BuildPicker {
+  readonly buildType: Tool | null;
+  setBuild(id: Tool | null): void;
+}
+
+export class BuildMenu {
+  private cards = new Map<Tool, Card>();
+  private tabs: HTMLButtonElement[] = [];
+  private tab = 0;
+  private hovered: Tool | null = null;
+  private tooltipEl = $('build-tooltip');
+
+  constructor(
+    private game: Game,
+    private picker: BuildPicker,
+  ) {
+    const tabsEl = $('build-tabs');
+    CATEGORIES.forEach((c, i) => {
+      const t = el('button', 'tab', `${icon(c.icon)} ${c.name}`);
+      t.addEventListener('click', () => this.showTab(i));
+      tabsEl.appendChild(t);
+      this.tabs.push(t);
+    });
+    const bar = $('buildbar');
+    for (const c of CATEGORIES) for (const id of c.items) bar.appendChild(this.buildCard(id));
+    this.showTab(0);
+  }
+
+  private buildCard(id: Tool) {
+    const name = isToolOnly(id) ? TOOL_INFO[id].name : BUILDINGS[id].name;
+    const root = el('button', 'card', `<span class="key">${hotkey(id)}</span><span class="big">${icon(id)}</span><span class="name">${name}</span>`);
+    const costEl = el('span', 'costs');
+    root.appendChild(costEl);
+    root.addEventListener('click', () => {
+      if (!root.classList.contains('locked')) this.picker.setBuild(this.picker.buildType === id ? null : id);
+    });
+    root.addEventListener('mouseenter', () => {
+      this.hovered = id;
+      this.renderTooltip();
+    });
+    root.addEventListener('mouseleave', () => {
+      this.hovered = null;
+      this.tooltipEl.classList.add('hidden');
+    });
+    this.cards.set(id, { root, costEl, costKey: '' });
+    return root;
+  }
+
+  showTab(i: number) {
+    this.tab = i;
+    this.tabs.forEach((t, j) => t.classList.toggle('on', j === i));
+    for (const [id, c] of this.cards) c.root.classList.toggle('hidden', !CATEGORIES[i].items.includes(id));
+  }
+
+  /** Called when a tool is chosen by keyboard: jump to its tab. */
+  revealTool(id: Tool) {
+    const i = CATEGORIES.findIndex((c) => c.items.includes(id));
+    if (i >= 0 && i !== this.tab) this.showTab(i);
+  }
+
+  update() {
+    const g = this.game;
+    for (const [id, c] of this.cards) {
+      const { cost, locked } = isToolOnly(id) ? this.updateToolCard(id, c) : this.updateBuildingCard(id, c);
+      c.root.classList.toggle('locked', locked);
+      c.root.classList.toggle('poor', !locked && !g.canAfford(cost));
+      c.root.classList.toggle('active', this.picker.buildType === id);
+    }
+    this.tabs.forEach((t, i) => {
+      const anyOpen = CATEGORIES[i].items.some((id) => isToolOnly(id) || g.stage >= BUILDINGS[id].stage);
+      t.classList.toggle('dim', !anyOpen);
+    });
+    if (this.hovered) this.renderTooltip();
+  }
+
+  private updateToolCard(id: ToolOnly, c: Card) {
+    const cost = id === 'road' ? ROAD_COST : {};
+    if (id === 'road' && !c.costKey) {
+      c.costKey = 'road';
+      c.costEl.innerHTML = costHtml(this.game, ROAD_COST);
+    }
+    return { cost, locked: false };
+  }
+
+  private updateBuildingCard(id: BuildingId, c: Card) {
+    const g = this.game;
+    const def = BUILDINGS[id];
+    const cost = g.costOf(id);
+    const maxed = !!def.maxCount && g.count(id) >= def.maxCount;
+    const locked = g.stage < def.stage || maxed;
+    const lockText = maxed ? 'Built' : `${icon('lock')} ${STAGES[def.stage].name}`;
+    const key = locked ? lockText : JSON.stringify(cost) + JSON.stringify(costEntries(cost).map(([r, v]) => g.res[r] >= v));
+    if (key !== c.costKey) {
+      c.costKey = key;
+      c.costEl.innerHTML = locked ? `<span class="lock">${lockText}</span>` : costHtml(g, cost);
+    }
+    return { cost, locked };
+  }
+
+  private renderTooltip() {
+    const id = this.hovered;
+    if (!id) return;
+    const tip = this.tooltipEl;
+    tip.innerHTML = isToolOnly(id) ? this.toolTip(id) : this.buildingTip(id);
+    tip.classList.remove('hidden');
+    const card = this.cards.get(id)!.root.getBoundingClientRect();
+    tip.style.left = `${fitX(card.left + card.width / 2 - tip.offsetWidth / 2, tip.offsetWidth)}px`;
+  }
+
+  private toolTip(id: ToolOnly) {
+    const g = this.game;
+    const info = TOOL_INFO[id];
+    const costs =
+      id === 'road'
+        ? tipRow('Cost per tile', costHtml(g, ROAD_COST))
+        : tipRow('Road', costHtml(g, { gold: DEMOLISH_COST.road })) + tipRow('Building', costHtml(g, { gold: DEMOLISH_COST.building }));
+    return `<div class="tip-head"><span class="big">${icon(id)}</span><b>${info.name}</b><kbd>${info.key}</kbd></div><p>${info.desc}</p>${costs}`;
+  }
+
+  private buildingTip(id: BuildingId) {
+    const g = this.game;
+    const def = BUILDINGS[id];
+    const rows: string[] = [tipRow('Cost', costHtml(g, g.costOf(id)))];
+    if (def.workers) rows.push(tipRow('Workers', `${icon('worker')} up to ${def.workers}`));
+    if (def.popCap) rows.push(tipRow('Houses', `${icon('people')} +${def.popCap}`));
+    rows.push(...ioRows(def.consumes, def.produces, def.sells));
+    rows.push(tipRow('Place', `${PLACEMENT_TEXT[def.placement]} · by a road`));
+    if (def.needsAdjacent) rows.push(tipRow('Bonus', `×1 per adjacent ${NODES[def.needsAdjacent].name.toLowerCase()} (max ${MAX_ADJACENT_NODES})`));
+    const key = hotkey(id);
+    const lock = g.stage < def.stage ? `<div class="tip-lock">${icon('lock')} Unlocks when your island becomes a ${STAGES[def.stage].name}</div>` : '';
+    return `<div class="tip-head"><span class="big">${icon(id)}</span><b>${def.name}</b>${key ? `<kbd>${key}</kbd>` : ''}</div>
+      <p>${def.desc}</p>${rows.join('')}${lock}`;
+  }
+}
+
+/** Uses / Makes / Ships rows for a building's inputs, outputs and selling. */
+export function ioRows(consumes?: Cost, produces?: Cost, sells?: number) {
+  const rows: string[] = [];
+  if (consumes) rows.push(tipRow('Uses', `${ioHtml(consumes)} /s`));
+  if (produces) rows.push(tipRow('Makes', `${ioHtml(produces)} /s`));
+  if (sells) rows.push(tipRow('Ships', `${sells} goods/s`));
+  return rows;
+}

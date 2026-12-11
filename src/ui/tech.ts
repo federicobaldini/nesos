@@ -5,7 +5,7 @@ import type { Game } from '../game/game';
 import { costEntries } from '../game/types';
 import { STAGES } from '../game/defs';
 import { icon, type IconId } from './icons';
-import { fmt } from './hud';
+import { fmt } from './dom';
 
 const NODE_W = 180;
 const NODE_H = 104;
