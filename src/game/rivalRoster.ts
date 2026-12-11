@@ -7,9 +7,14 @@ import { Rival, type RivalSave } from './rivals';
 import { DIRS4, tileIndex, type GameEvent } from './types';
 
 const LAST_STAGE = STAGES.length - 1;
+/** Seconds a rival's town is stepped by at least: coarser than the player's own steps (as when time away is caught up), and the rivals take turns, so several towns stay cheap. */
+const RIVAL_STEP = 0.5;
 
 export class Rivals {
   list: Rival[] = [];
+  /** Seconds each rival has yet to be stepped through, and whose turn it is. */
+  private pending = new Map<Rival, number>();
+  private turn = 0;
 
   constructor(
     private game: Game,
@@ -28,6 +33,7 @@ export class Rivals {
     const centres = islandCentres(seed).slice(1);
     const world = { isGround: (x: number, y: number) => this.game.isGround(x, y), touchesSea: (x: number, y: number) => this.game.touchesSea(x, y) };
     const output = () => difficulty.spec.output * this.game.bonuses.rivalOutputMult;
+    this.pending.clear();
     this.list = RIVAL.colors.slice(0, count).map((color, i) => new Rival(i, names[i], color, centres[i][0], centres[i][1], seed, world, output));
   }
 
@@ -61,12 +67,17 @@ export class Rivals {
   }
 
   tick(dt: number) {
-    for (const r of this.free) {
-      if (!r.tick(dt, this.cap(r))) continue;
-      this.onLand();
-      r.refundStranded();
-      this.notify({ type: 'toast', text: `${r.name}, a rival island, has grown into a ${STAGES[r.stage].name}.`, kind: 'info' });
-    }
+    const free = this.free;
+    if (!free.length) return;
+    for (const r of free) this.pending.set(r, (this.pending.get(r) ?? 0) + dt);
+    const r = free[this.turn++ % free.length];
+    const step = this.pending.get(r)!;
+    if (step < RIVAL_STEP) return;
+    this.pending.set(r, 0);
+    if (!r.tick(step, this.cap(r))) return;
+    this.onLand();
+    r.refundStranded();
+    this.notify({ type: 'toast', text: `${r.name}, a rival island, has grown into a ${STAGES[r.stage].name}.`, kind: 'info' });
   }
 
   /** Rivals not yet annexed. */
