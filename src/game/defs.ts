@@ -41,6 +41,7 @@ export type BuildingId =
   | 'kiln'
   | 'harbor'
   | 'storehouse'
+  | 'barracks'
   | 'mine'
   | 'papermaker'
   | 'foundry'
@@ -351,6 +352,16 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     placement: 'land',
     buildable: true,
   },
+  barracks: {
+    name: 'Barracks',
+    desc: 'Hoplites live and drill here, ready to defend the island. Each soldier is a citizen, fed with extra bread rations.',
+    stage: 2,
+    cost: { stone: 50, planks: 25, gold: 120 },
+    workers: 4,
+    consumes: { bread: 0.05 },
+    placement: 'land',
+    buildable: true,
+  },
   mine: {
     name: 'Copper Mine',
     desc: 'Digs copper ore out of the hills. Build it next to copper veins: faster for each one (max 3).',
@@ -488,6 +499,7 @@ export const BUILD_ORDER: BuildingId[] = [
   'kiln',
   'harbor',
   'storehouse',
+  'barracks',
   'mine',
   'papermaker',
   'foundry',
@@ -551,7 +563,7 @@ export type AgoraLook = 'camp' | 'megaron' | 'stoa' | 'temple';
 export const STAGES: StageDef[] = [
   { name: 'Camp', radius: 5.3, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '', agora: 'camp' },
   { name: 'Hamlet', radius: 6.3, cost: { planks: 40, oil: 10, wool: 15, gold: 150 }, unlocks: 'Oil Press, Carpenter, Vineyard, Sheepfold, more land', agora: 'megaron' },
-  { name: 'Village', radius: 7.2, cost: { planks: 80, paper: 30, cloth: 20, wine: 20, gold: 400 }, unlocks: 'Storehouse, Copper Mine, Papyrus Workshop, Winery, Weaver, Fountain, more land', agora: 'megaron' },
+  { name: 'Village', radius: 7.2, cost: { planks: 80, paper: 30, cloth: 20, wine: 20, gold: 400 }, unlocks: 'Storehouse, Barracks, Copper Mine, Papyrus Workshop, Winery, Weaver, Fountain, more land', agora: 'megaron' },
   { name: 'Market Town', radius: 8.5, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, Bronze Statue, more land', agora: 'stoa' },
   { name: 'Town', radius: 9.8, cost: { bronze: 50, scrolls: 30, wisdom: 25, gold: 2000 }, unlocks: 'Scriptorium, School, more land', agora: 'stoa' },
   { name: 'City', radius: 11.5, cost: { terracotta: 150, bronze: 80, wisdom: 60, gold: 4000 }, unlocks: 'Beacon Tower, more land', agora: 'stoa' },
@@ -576,9 +588,11 @@ export type TechEffect =
   /** Extra road tiles carriers walk before output starts to drop. */
   | { kind: 'haulFree'; add: number }
   /** Cost of every building. */
-  | { kind: 'buildCost'; mult: number };
+  | { kind: 'buildCost'; mult: number }
+  /** Fighting strength of each hoplite. */
+  | { kind: 'soldierStrength'; mult: number };
 
-export type TechBranch = 'crafts' | 'farming' | 'sea' | 'transport' | 'civic' | 'learning' | 'household';
+export type TechBranch = 'crafts' | 'farming' | 'sea' | 'transport' | 'civic' | 'learning' | 'household' | 'war';
 export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
   { id: 'crafts', name: 'Crafts' },
   { id: 'farming', name: 'Farming' },
@@ -587,6 +601,7 @@ export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
   { id: 'civic', name: 'Civic life' },
   { id: 'learning', name: 'Learning' },
   { id: 'household', name: 'Household' },
+  { id: 'war', name: 'Warfare' },
 ];
 
 export interface TechDef {
@@ -662,4 +677,9 @@ export const TECHS: TechDef[] = [
   { id: 'warpLoom', name: 'Warp-weighted Loom', desc: 'Taller looms with clay weights: weavers make 50% more cloth.', branch: 'household', tier: 3, cost: { gold: 660, wool: 90 }, requires: ['shears'], stage: 2, effects: [{ kind: 'production', building: 'weaver', mult: 1.5 }] },
   { id: 'symposium', name: 'Symposium', desc: 'Wine, songs and debate: wine sells for 50% more and vineyards grow 30% more.', branch: 'household', tier: 4, cost: { gold: 1400, wine: 110, wisdom: 30 }, requires: ['warpLoom'], stage: 4, effects: [{ kind: 'price', res: 'wine', mult: 1.5 }, { kind: 'production', building: 'vineyard', mult: 1.3 }] },
   { id: 'purpleDye', name: 'Purple Dye', desc: 'Dye from sea snails, worth its weight in silver: cloth sells for 60% more.', branch: 'household', tier: 5, cost: { gold: 2450, cloth: 140, wisdom: 70 }, requires: ['symposium'], stage: 5, effects: [{ kind: 'price', res: 'cloth', mult: 1.6 }] },
+
+  // Warfare: hoplites in the barracks
+  { id: 'phalanx', name: 'Phalanx', desc: 'Hoplites drill shoulder to shoulder behind locked shields: soldiers fight 50% stronger.', branch: 'war', tier: 2, cost: { gold: 380, bread: 60 }, requires: [], stage: 2, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
+  { id: 'bronzeArmor', name: 'Bronze Armor', desc: 'Crested helmets, cuirasses and greaves: soldiers fight 50% stronger.', branch: 'war', tier: 3, cost: { gold: 900, bronze: 40 }, requires: ['phalanx'], stage: 3, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
+  { id: 'strategoi', name: 'Strategoi', desc: 'Elected generals lead the army with a plan: soldiers fight 30% stronger.', branch: 'war', tier: 4, cost: { gold: 1500, wisdom: 40 }, requires: ['bronzeArmor', 'philosophy'], stage: 4, effects: [{ kind: 'soldierStrength', mult: 1.3 }] },
 ];
