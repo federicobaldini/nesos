@@ -14,8 +14,6 @@ const RANKS: [number, number][] = [
   [15, 0.5],
   [14, 6],
 ];
-/** Overland, the battle is fought on the land bridge this far beyond the rival's town, in tiles. */
-const BRIDGE_OFFSET = 1.2;
 /** Ships ride a little lower than the land's edge. */
 const SHIP_DROP = 10;
 /** Buildings set alight while the hoplites burn an island, and how high the flames start. */
@@ -35,10 +33,9 @@ export function expeditionItems(s: Scene, people: PeopleSprites, t: number): Pla
     if (e.byLand) return [bandItem(s, people, at[0], at[1], shown, 0, t)];
     return [shipItem(s, at[0], at[1], iso(dir[0], dir[1]).x < 0, t)];
   }
-  // where they came ashore: on the bridge, clear of the town, or on the beach by the rival's harbor
-  const [ux, uy] = r.towardPlayer;
+  // where they reached the island: at the foot of the land bridge, or on the beach by the rival's harbor
   const [mx, my] = r.mooring;
-  const [x, y] = e.byLand ? [r.x + ux * (r.radius + BRIDGE_OFFSET), r.y + uy * (r.radius + BRIDGE_OFFSET)] : [(r.harbor.x + mx) / 2, (r.harbor.y + my) / 2];
+  const [x, y] = e.byLand ? r.landfall : [(r.harbor.x + mx) / 2, (r.harbor.y + my) / 2];
   const items = [bandItem(s, people, x, y, shown, e.phase === 'fighting' ? Math.min(MAX_SHOWN, Math.ceil(e.defenders)) : 0, t)];
   if (e.phase === 'sacking' && e.kind === 'destroy') {
     const k = clamp(e.time / 4, 0.3, 1);

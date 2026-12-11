@@ -1,6 +1,7 @@
 // Water layer: the sea's shallows, wave glints and starlight, and the foam ring along the coasts of the island and its rivals.
 import { SIZE, hash2 } from '../game/island';
 import type { Game } from '../game/game';
+import type { RivalTile } from '../game/rivals';
 import { DIRS4 } from '../game/types';
 import { HH, HW, shade } from './art/primitives';
 import { inView, iso, type Scene } from './view';
@@ -8,7 +9,7 @@ import { inView, iso, type Scene } from './view';
 /** Water shades by depth: 1-2 = shallows, 3 = submerged future land. */
 const SHALLOW = ['', '#2f9fcf', '#4cc0da', '#3aaad3'];
 /** Sea tiles drawn beyond the map edge so the water reaches the screen border and the rival islands. */
-const SEA_MARGIN = 20;
+const SEA_MARGIN = 45;
 /**
  * Waves, glints and stars are bucketed into a few brightness steps so each step is one fill:
  * a handful of draw calls per frame instead of one per tile, with no visible banding.
@@ -31,6 +32,8 @@ export class Water {
   /** Shallows around the rival islands, by "x,y", and the rival stages they were worked out for. */
   private rivalShallow = new Map<string, number>();
   private rivalStages = '';
+  /** Rival land with water beside it, where foam breaks. */
+  private rivalCoast: RivalTile[] = [];
   private stars: Star[] = [];
 
   constructor(private s: Scene) {
@@ -67,6 +70,7 @@ export class Water {
     const rivals = this.s.game.rivals.list;
     this.rivalStages = rivals.map((r) => r.stage).join();
     this.rivalShallow.clear();
+    this.rivalCoast = rivals.flatMap((r) => r.landTiles().filter((t) => isRivalCoast(this.s.game, t.x, t.y)));
     for (const r of rivals)
       for (const t of r.landTiles())
         for (let dy = -2; dy <= 2; dy++)
@@ -97,8 +101,9 @@ export class Water {
     if (this.s.game.rivals.list.map((r) => r.stage).join() !== this.rivalStages) this.computeShallow();
     const shades = Array.from({ length: SHALLOW.length * SHADE_STEPS }, () => new Path2D());
     const glints = Array.from({ length: GLINT_STEPS }, () => new Path2D());
-    for (let y = -SEA_MARGIN; y < SIZE + SEA_MARGIN; y++)
-      for (let x = -SEA_MARGIN; x < SIZE + SEA_MARGIN; x++) {
+    const b = this.visibleTiles();
+    for (let y = b.y0; y <= b.y1; y++)
+      for (let x = b.x0; x <= b.x1; x++) {
         const p = iso(x, y);
         if (!inView(this.s, p.x, p.y, HH, HH)) continue;
         const s = this.depth(x, y);
@@ -119,6 +124,18 @@ export class Water {
     });
     if (night > 0.05) this.drawStars(t, night);
     this.drawFoam(t);
+  }
+
+  /** The tiles whose diamonds can reach the screen, within the sea drawn around the map. */
+  private visibleTiles() {
+    const v = this.s.view;
+    // a tile's centre sits at ((x - y) * HW, (x + y) * HH): bound x - y and x + y by the view, with a tile to spare
+    const [d0, d1] = [Math.floor(v.x0 / HW) - 1, Math.ceil(v.x1 / HW) + 1];
+    const [s0, s1] = [Math.floor(v.y0 / HH) - 1, Math.ceil(v.y1 / HH) + 1];
+    const lo = -SEA_MARGIN;
+    const hi = SIZE + SEA_MARGIN - 1;
+    const c = (n: number) => Math.max(lo, Math.min(hi, n));
+    return { x0: c(Math.floor((s0 + d0) / 2)), x1: c(Math.ceil((s1 + d1) / 2)), y0: c(Math.floor((s0 - d1) / 2)), y1: c(Math.ceil((s1 - d0) / 2)) };
   }
 
   /** Starlight twinkling on the dark sea. */
@@ -145,12 +162,10 @@ export class Water {
       const p = iso(tile.x, tile.y);
       if (inView(this.s, p.x, p.y, HH * 2, HH * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
     }
-    for (const r of game.rivals.list)
-      for (const tile of r.landTiles()) {
-        if (!isRivalCoast(game, tile.x, tile.y)) continue;
-        const p = iso(tile.x, tile.y);
-        if (inView(this.s, p.x, p.y, HH * 2, HH * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
-      }
+    for (const tile of this.rivalCoast) {
+      const p = iso(tile.x, tile.y);
+      if (inView(this.s, p.x, p.y, HH * 2, HH * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
+    }
     ctx.fillStyle = `rgba(255,255,255,${0.25 + Math.sin(t * 2) * 0.08})`;
     ctx.fill(path);
   }

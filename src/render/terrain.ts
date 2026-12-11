@@ -48,7 +48,7 @@ export class Terrain {
       return;
     }
     const { game, ghost } = this.s;
-    const rivals = game.rivals.list.map((r) => r.stage).join();
+    const rivals = game.rivals.list.map((r) => `${r.stage}:${r.buildings().length}`).join();
     this.cache.draw(`${game.mapRevision}|${ghost}|${rivals}`, (c) => {
       this.ctx = c;
       this.drawLand(t);
@@ -96,7 +96,10 @@ export class Terrain {
       ctx.fillRect(p.x - 6, p.y - lift - 2, 2, 2);
       ctx.fillRect(p.x + 5, p.y - lift + 3, 2, 2);
     }
-    if (game.roads.has(i)) this.drawRoad(x, y, p.x, p.y - lift, tile.rnd);
+    if (game.roads.has(i)) {
+      const warn = (this.s.ghost === 'road' || this.s.ghost === 'demolish') && !game.isConnectedRoad(x, y);
+      this.drawRoad(p.x, p.y - lift, tile.rnd, (dx, dy) => game.isRoad(x + dx, y + dy) || !!game.buildingAt(x + dx, y + dy), warn);
+    }
     if (this.s.ghost) {
       // a faint grid while building
       ctx.strokeStyle = 'rgba(40,60,20,0.12)';
@@ -106,9 +109,10 @@ export class Terrain {
     }
   }
 
-  /** A rival island's land, back to front. */
+  /** A rival island's land and streets, back to front. */
   private drawRival(r: Rival) {
     const tiles = r.landTiles().sort((a, b) => a.x + a.y - (b.x + b.y));
+    const built = new Set(r.buildings().map((b) => `${b.x},${b.y}`));
     for (const tile of tiles) {
       const { x, y } = tile;
       const p = iso(x, y);
@@ -118,19 +122,18 @@ export class Terrain {
       if (!this.s.game.isGround(x, y + 1)) poly(this.ctx, [p.x - HW, p.y - LAND_H, p.x, p.y + HH - LAND_H, p.x, p.y + HH, p.x - HW, p.y], shade(side, 0.95));
       if (!this.s.game.isGround(x + 1, y)) poly(this.ctx, [p.x, p.y + HH - LAND_H, p.x + HW, p.y - LAND_H, p.x + HW, p.y, p.x, p.y + HH], shade(side, 0.75));
       diamond(this.ctx, p.x, p.y - LAND_H, 1.005, coast ? SAND[(x + y) & 1] : GRASS[tile.rnd > 0.5 ? 1 : 0]);
+      if (r.isRoad(x, y)) this.drawRoad(p.x, p.y - LAND_H, tile.rnd, (dx, dy) => r.isRoad(x + dx, y + dy) || built.has(`${x + dx},${y + dy}`), false);
     }
   }
 
-  /** Cobblestone path with arms toward linked neighbours (roads, buildings). */
-  private drawRoad(x: number, y: number, cx: number, cy: number, rnd: number) {
+  /** Cobblestone path with arms toward linked neighbours (roads, buildings); `warn` marks it cut off from the agora. */
+  private drawRoad(cx: number, cy: number, rnd: number, linked: (dx: number, dy: number) => boolean, warn: boolean) {
     const { ctx } = this;
-    const { game, ghost } = this.s;
     const r = 0.2;
     const P = (u: number, v: number) => [cx + (u - v) * HW, cy + (u + v) * HH];
     const quad = (u0: number, u1: number, v0: number, v1: number, c: string) =>
       poly(ctx, [...P(u0, v0), ...P(u1, v0), ...P(u1, v1), ...P(u0, v1)], c);
-    const links = this.roadArms(x, y, r);
-    const warn = (ghost === 'road' || ghost === 'demolish') && !game.isConnectedRoad(x, y);
+    const links = roadArms(linked, r);
     const edge = warn ? '#c98b72' : '#c9b48c';
     const fill = warn ? '#efc9b3' : '#e8dabb';
     const e = 0.05;
@@ -146,15 +149,14 @@ export class Terrain {
     }
   }
 
-  /** Road arms as (u0, u1, v0, v1) rectangles in tile space, one per linked neighbour. */
-  private roadArms(x: number, y: number, r: number) {
-    const { game } = this.s;
-    const linked = (dx: number, dy: number) => game.isRoad(x + dx, y + dy) || !!game.buildingAt(x + dx, y + dy);
-    const arms: [number, number, number, number][] = [];
-    if (linked(1, 0)) arms.push([r, 0.5, -r, r]);
-    if (linked(-1, 0)) arms.push([-0.5, -r, -r, r]);
-    if (linked(0, 1)) arms.push([-r, r, r, 0.5]);
-    if (linked(0, -1)) arms.push([-r, r, -0.5, -r]);
-    return arms;
-  }
+}
+
+/** Road arms as (u0, u1, v0, v1) rectangles in tile space, one per linked neighbour. */
+function roadArms(linked: (dx: number, dy: number) => boolean, r: number) {
+  const arms: [number, number, number, number][] = [];
+  if (linked(1, 0)) arms.push([r, 0.5, -r, r]);
+  if (linked(-1, 0)) arms.push([-0.5, -r, -r, r]);
+  if (linked(0, 1)) arms.push([-r, r, r, 0.5]);
+  if (linked(0, -1)) arms.push([-r, r, -0.5, -r]);
+  return arms;
 }

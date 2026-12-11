@@ -15,6 +15,8 @@ import { Terrain } from './terrain';
 import { Water } from './water';
 import { LAND_H, clamp, iso, type Scene } from './view';
 
+/** The camera can travel this many tiles past each rival island's centre. */
+const RIVAL_VIEW_REACH = 12;
 /** Clickable area of a tall sprite (tree, building) around its tile, in world pixels. */
 const SPRITE_HIT = { halfWidth: 16, above: 40, below: 8 };
 
@@ -123,7 +125,9 @@ export class Renderer implements Scene {
   }
 
   private bounds() {
-    const pts = [iso(0, SIZE), iso(SIZE, 0), iso(0, 0), iso(SIZE, SIZE), ...this.game.rivals.list.map((r) => iso(r.x, r.y))];
+    const reach = RIVAL_VIEW_REACH;
+    const around = (x: number, y: number) => [iso(x - reach, y + reach), iso(x + reach, y - reach), iso(x - reach, y - reach), iso(x + reach, y + reach)];
+    const pts = [iso(0, SIZE), iso(SIZE, 0), iso(0, 0), iso(SIZE, SIZE), ...this.game.rivals.list.flatMap((r) => around(r.x, r.y))];
     const xs = pts.map((p) => p.x);
     const ys = pts.map((p) => p.y);
     return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };

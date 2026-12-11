@@ -32,8 +32,6 @@ const DRILL_RANKS: [number, number][] = [
 const FADED_NODE = 0.45;
 const FADED_BUILDING = 0.3;
 const GHOST_ALPHA = 0.6;
-/** Share of a rival island's free inland tiles that grow a pine. */
-const RIVAL_PINES = 0.25;
 /** The rival's flag flies beside its Agora: offset from the Agora's anchor and pole height, in pixels. */
 const RIVAL_FLAG = { x: 22, y: 4, h: 40 };
 /** Half a border wall's thickness, as a share of a tile. */
@@ -171,13 +169,11 @@ export class ObjectLayer {
     return items;
   }
 
-  /** A rival island's buildings, its flag and the pines on its free land. */
+  /** A rival island's buildings, its flag and the trees, rocks and copper on its free land. */
   private rivalItems(r: Rival, t: number): DrawItem[] {
     const { ctx } = this.s;
     const items: DrawItem[] = [];
-    const taken = new Set<string>();
     for (const b of r.buildings()) {
-      taken.add(`${b.x},${b.y}`);
       const p = iso(b.x, b.y);
       const gy = p.y - LAND_H;
       if (!this.visible(p.x, gy)) continue;
@@ -194,11 +190,10 @@ export class ObjectLayer {
         },
       });
     }
-    for (const tile of r.landTiles()) {
-      if (tile.rnd >= RIVAL_PINES || tile.dist > r.radius - 1 || taken.has(`${tile.x},${tile.y}`)) continue;
+    for (const tile of r.nodes()) {
       const p = iso(tile.x, tile.y);
       const gy = p.y - LAND_H;
-      if (this.visible(p.x, gy)) items.push({ d: tile.x + tile.y, x: tile.x, fn: () => drawNode(ctx, 'tree', p.x, gy, tile.rnd / RIVAL_PINES, 0, t) });
+      if (this.visible(p.x, gy)) items.push({ d: tile.x + tile.y, x: tile.x, fn: () => drawNode(ctx, tile.node!, p.x, gy, tile.rnd, 0, t) });
     }
     return items;
   }
