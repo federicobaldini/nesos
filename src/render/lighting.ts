@@ -13,6 +13,7 @@ const LAMPS: Partial<Record<BuildingId, { h: number; r: number; a: number; whenW
   academy: { h: -12, r: 22, a: 0.32 },
   scriptorium: { h: -10, r: 18, a: 0.32, whenWorking: true },
   kiln: { h: -6, r: 20, a: 0.4, whenWorking: true },
+  mill: { h: -4, r: 18, a: 0.35, whenWorking: true },
   foundry: { h: -6, r: 24, a: 0.45, whenWorking: true },
   lighthouse: { h: -52, r: 70, a: 0.6, whenWorking: true },
 };

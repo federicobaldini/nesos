@@ -5,40 +5,70 @@ import { STAGES, type AgoraLook, type BuildingId } from '../../game/defs';
 import { HW, HH, PAL, shade, poly, diamond, box, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, type Ctx } from './primitives';
 import { logs, sack, amphora, ship, column, colonnade, statue, oliveTree } from './props';
 
+/** House looks: each cottage picks one from its variant, with a warm or white wall on top. */
+const HOUSE_FORMS = 5;
+
 function drawHouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // courtyard house: low walled yard in front, living rooms with a tiled roof at the back
+  // courtyard house: low walled yard in front, living rooms at the back
   const wc = o.variant % 2 ? PAL.plaster : PAL.plasterWarm;
+  const form = o.variant % HOUSE_FORMS;
   groundShadow(ctx, x, y, 0.72);
   wall(ctx, x, y, 0.68, 6, wc);
   diamond(ctx, x, y - 6, 0.58, '#dcc79c');
   rightRect(ctx, x, y, 0.68, 0.5, 0.68, 0, 6, '#cdb58a');
   const hx = x + 4;
   const hy = y - 6;
-  if (o.variant % 3 === 1) {
+  if (form === 1) {
     // portico on wooden posts in front of the rooms
     for (const u of [0.15, 0.85]) column(ctx, hx - 15 + u * 13 - 1, hy + u * 6.5 + 7, 12, 1.4);
   }
-  wall(ctx, hx, hy, 0.42, 14, wc);
+  const h = form === 3 ? 24 : 14;
+  wall(ctx, hx, hy, 0.42, h, wc);
   door(ctx, hx, hy, 0.42, 0.62);
   leftRect(ctx, hx, hy, 0.42, 0.22, 0.32, 9, 12, '#3b3430');
   rightRect(ctx, hx, hy, 0.42, 0.45, 0.55, 9, 12, '#3b3430');
-  if (o.variant % 3 === 2) {
+  houseTop(ctx, hx, hy - h, form, wc);
+  amphora(ctx, x - 11, y + 2, 0.75);
+  if (o.variant % 2) oliveTree(ctx, x - 3, y + 6, 0, 0.45);
+  if (form === 4) houseStair(ctx, hx, hy);
+}
+
+/** Upper storey or roof of a house, sitting on the wall top at (x, y). */
+function houseTop(ctx: Ctx, x: number, y: number, form: number, wc: string) {
+  if (form === 2) {
     // flat roof terrace with a vine pergola
-    box(ctx, hx, hy - 14, 0.42, 2, wc);
+    box(ctx, x, y, 0.42, 2, wc);
     ctx.strokeStyle = PAL.wood;
     ctx.lineWidth = 1.4;
     for (const dx of [-7, 7]) {
       ctx.beginPath();
-      ctx.moveTo(hx + dx, hy - 16 + Math.abs(dx) / 4);
-      ctx.lineTo(hx + dx, hy - 25 + Math.abs(dx) / 4);
+      ctx.moveTo(x + dx, y - 2 + Math.abs(dx) / 4);
+      ctx.lineTo(x + dx, y - 11 + Math.abs(dx) / 4);
       ctx.stroke();
     }
-    poly(ctx, [hx - 9, hy - 25, hx, hy - 29, hx + 9, hy - 25, hx, hy - 21], 'rgba(110,145,65,0.9)');
-  } else {
-    hipRoof(ctx, hx, hy - 14, o.variant % 3 === 1 ? 0.52 : 0.42, 6);
+    poly(ctx, [x - 9, y - 11, x, y - 15, x + 9, y - 11, x, y - 7], 'rgba(110,145,65,0.9)');
+    return;
   }
-  amphora(ctx, x - 11, y + 2, 0.75);
-  if (o.variant % 2) oliveTree(ctx, x - 3, y + 6, 0, 0.45);
+  if (form === 3) {
+    // tower house: an upper floor with its own small window and a wooden balcony
+    leftRect(ctx, x, y + 10, 0.42, 0.4, 0.5, -1, 3, '#3b3430');
+    ctx.fillStyle = PAL.wood;
+    ctx.fillRect(x - 13, y + 7, 8, 1.5);
+    hipRoof(ctx, x, y, 0.42, 6);
+    return;
+  }
+  if (form === 4) {
+    gable(ctx, x, y, 0.42, 7, PAL.terracotta, wc);
+    return;
+  }
+  hipRoof(ctx, x, y, form === 1 ? 0.52 : 0.42, 6);
+}
+
+/** Outside stone stair up the right wall to the roof, with a dovecote box on top. */
+function houseStair(ctx: Ctx, x: number, y: number) {
+  for (let i = 0; i < 4; i++) box(ctx, x + 12 - i * 2, y + 1 - i * 3.5 + i, 0.07, 3.5 * (i + 1), PAL.limestone);
+  box(ctx, x - 2, y - 21, 0.1, 5, PAL.plaster);
+  leftRect(ctx, x - 2, y - 21, 0.1, 0.3, 0.7, 2, 3.5, '#3b3430');
 }
 
 function drawStorehouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {

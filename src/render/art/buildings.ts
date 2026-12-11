@@ -3,6 +3,8 @@ import type { BuildingId } from '../../game/defs';
 import { type Ctx } from './primitives';
 import { CIVIC_ART } from './civic';
 import { WORK_ART } from './workshops';
+import { HOUSEHOLD_ART } from './household';
+import { DECOR_ART } from './decor';
 
 export interface BuildingArtOpts {
   stage: number;
@@ -15,7 +17,7 @@ export interface BuildingArtOpts {
 
 export type BuildingArt = (ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) => void;
 
-const ART: Partial<Record<BuildingId, BuildingArt>> = { ...CIVIC_ART, ...WORK_ART };
+const ART: Partial<Record<BuildingId, BuildingArt>> = { ...CIVIC_ART, ...WORK_ART, ...HOUSEHOLD_ART, ...DECOR_ART };
 
 /** Art that moves every frame and differs between buildings of a kind (ships face their own water), or is unique. */
 const ALWAYS_MOVING = new Set<BuildingId>(['hall', 'fishery', 'harbor']);
@@ -23,7 +25,11 @@ const ALWAYS_MOVING = new Set<BuildingId>(['hall', 'fishery', 'harbor']);
 const MOVING_WHILE_WORKING = new Set<BuildingId>([
   'quarry',
   'garden',
+  'orchard',
+  'mill',
   'olivegrove',
+  'vineyard',
+  'fold',
   'oilpress',
   'sawmill',
   'kiln',
@@ -33,6 +39,7 @@ const MOVING_WHILE_WORKING = new Set<BuildingId>([
   'school',
   'academy',
   'lighthouse',
+  'fountain',
 ]);
 /**
  * Times a second moving art is repainted. Smoke, crops and slow tools look the same at 15 and
@@ -46,8 +53,8 @@ export function artFps(type: BuildingId) {
   return FAST_MOVING.has(type) ? FAST_ANIM_FPS : ANIM_FPS;
 }
 
-/** How many looks a type has: the house art varies with variant % 2 and % 3, the rest never. */
-const LOOKS: Partial<Record<BuildingId, number>> = { house: 6 };
+/** How many looks a type has (its art varies with variant % LOOKS); types not listed have one. */
+const LOOKS: Partial<Record<BuildingId, number>> = { house: 10, orchard: 2, vineyard: 2, fold: 2, weaver: 2, cypresses: 4 };
 
 /**
  * How a building's art can be cached: 'still' never changes, 'shared' moves in step with every
