@@ -9,6 +9,8 @@ const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/M
 const VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 2 };
 const SETTLE_MS = 3000;
 const MEASURE_MS = 8000;
+/** Each scenario is measured this many times and judged on the median of each metric: CPU figures swing with the machine's load. */
+const RUNS = 3;
 const SAVE_KEY = 'isolotto-save-v2';
 /** Set PERF_SHOTS to a folder to also save a screenshot of each scenario there. */
 const SHOTS = process.env.PERF_SHOTS;
@@ -197,6 +199,18 @@ async function measure(cdp, url, sc) {
   };
 }
 
+/** The middle value of each metric over several runs. */
+function median(results) {
+  const mid = (values) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+  return Object.fromEntries(Object.keys(results[0]).map((k) => [k, mid(results.map((r) => r[k]))]));
+}
+
+async function measureMedian(cdp, url, sc) {
+  const results = [];
+  for (let i = 0; i < RUNS; i++) results.push(await measure(cdp, url, sc));
+  return median(results);
+}
+
 // ---------- report ----------
 /** Budgets are maxima: each "maxFoo" in budget.json caps the metric "foo". */
 function check(name, result) {
@@ -219,7 +233,7 @@ async function main() {
   try {
     const rows = {};
     for (const sc of scenarios(saves)) {
-      const result = await measure(cdp, url, sc);
+      const result = await measureMedian(cdp, url, sc);
       const failures = check(sc.name, result);
       rows[sc.name] = { ...result, verdict: failures.length ? 'FAIL' : 'ok' };
       for (const f of failures) console.error(`  ${sc.name}: ${f}`);
