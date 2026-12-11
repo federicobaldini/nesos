@@ -1,9 +1,9 @@
-// Art for homes, the Agora and civic buildings: houses, storehouse, harbor, learning, the barracks and the beacon tower.
+// Art for homes, the Agora and civic buildings: houses, storehouse, harbor, learning, the barracks, the beacon tower and the sanctuary.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import { drawPerson } from './people';
 import { STAGES, type AgoraLook, type BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, poly, diamond, box, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, type Ctx } from './primitives';
-import { logs, sack, amphora, ship, column, colonnade, statue, oliveTree } from './props';
+import { HW, HH, PAL, shade, poly, diamond, box, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, smoke, type Ctx } from './primitives';
+import { logs, sack, amphora, ship, column, colonnade, statue, oliveTree, fire } from './props';
 
 /** House looks: each cottage picks one from its variant, with a warm or white wall on top. */
 const HOUSE_FORMS = 5;
@@ -287,6 +287,38 @@ function drawBarracks(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtO
   flag(ctx, x + 22, y + 4, 26, '#9e2f2a', o.working ? t : 0);
 }
 
+const OAK = '#5d7f3a';
+
+/** Sacred oak: a gnarled trunk under a broad, lumpy crown. */
+function oak(ctx: Ctx, x: number, y: number) {
+  poly(ctx, [x - 2.5, y, x + 2.5, y, x + 1.5, y - 14, x - 1.5, y - 14], PAL.woodDark);
+  const blobs: [number, number, number, number][] = [
+    [-8, -18, 7, 0.85],
+    [7, -19, 7, 0.9],
+    [0, -25, 9, 1],
+    [-4, -30, 6, 1.12],
+    [5, -29, 6, 1.18],
+  ];
+  for (const [dx, dy, r, f] of blobs) circle(ctx, x + dx, y + dy, r, shade(OAK, f));
+}
+
+function drawSanctuary(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
+  // a stepped marble platform, the sacred oak, a gateway of two columns and an altar that smokes while the priestess tends it
+  groundShadow(ctx, x, y, 0.85);
+  box(ctx, x, y, 0.84, 2.5, PAL.limestone);
+  box(ctx, x, y - 2.5, 0.7, 2.5, PAL.marble);
+  const top = y - 5;
+  oak(ctx, x - 7, top - 4);
+  column(ctx, x + 6, top - 2, 17);
+  column(ctx, x + 16, top + 3, 17);
+  poly(ctx, [x + 3, top - 19, x + 19, top - 14, x + 19, top - 11, x + 3, top - 16], PAL.marble);
+  amphora(ctx, x - 12, top + 6, 0.5);
+  box(ctx, x + 1, top + 7, 0.16, 6, PAL.marble);
+  if (!o.working) return;
+  fire(ctx, x + 1, top + 1, t, 0.3);
+  smoke(ctx, x + 1, top - 6, t);
+}
+
 export const CIVIC_ART: Partial<Record<BuildingId, BuildingArt>> = {
   hall: (ctx, x, y, t, o) => drawAgora(ctx, x, y, t, STAGES[o.stage].agora),
   house: drawHouse,
@@ -297,4 +329,5 @@ export const CIVIC_ART: Partial<Record<BuildingId, BuildingArt>> = {
   academy: drawAcademy,
   lighthouse: drawLighthouse,
   barracks: drawBarracks,
+  sanctuary: drawSanctuary,
 };

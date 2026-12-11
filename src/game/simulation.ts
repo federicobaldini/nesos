@@ -61,9 +61,12 @@ function eat(game: Game, need: number, flow: Flow, dt: number) {
 
 /** First one worker each, in building order, then fill them up to capacity. Returns the idle citizens. */
 function staff(game: Game) {
-  let free = Math.floor(game.pop + 1e-6);
+  let free = Math.floor(game.pop * game.boons.workShare + 1e-6);
   for (const b of game.buildings) b.assigned = 0;
-  const linked = game.buildings.filter((b) => BUILDINGS[b.type].workers > 0 && !b.paused && game.isLinked(b));
+  const all = game.buildings.filter((b) => BUILDINGS[b.type].workers > 0 && !b.paused && game.isLinked(b));
+  const automatons = game.boons.automatons(all);
+  for (const b of automatons) b.assigned = BUILDINGS[b.type].workers;
+  const linked = all.filter((b) => !automatons.has(b));
   for (const b of linked) {
     if (free <= 0) break;
     b.assigned = 1;
@@ -83,6 +86,7 @@ function idleStatus(game: Game, b: Building) {
   if (!game.isLinked(b)) return 'noRoad';
   if (b.paused) return 'paused';
   if (BUILDINGS[b.type].workers > 0 && b.assigned === 0) return 'noWorkers';
+  if (game.boons.stalled(b)) return 'fire';
   return null;
 }
 
@@ -99,10 +103,10 @@ function runBuilding(game: Game, b: Building, morale: number, beacon: boolean, d
   let mult = morale * crewMult(def, b.assigned);
   if (def.workers > 0 && !def.depot) mult *= 1 - game.haulLoss(b);
   if (def.needsAdjacent) mult *= Math.min(MAX_ADJACENT_NODES, game.adjacentNodes(b.x, b.y, def.needsAdjacent));
-  if (def.produces) mult *= game.bonuses.prodMult(b.type);
+  if (def.produces) mult *= game.bonuses.prodMult(b.type) * game.boons.prodMult(b);
   if (def.sells && beacon) mult *= BEACON_SELL_MULT;
   const ratio = def.consumes ? consume(game, def.consumes, mult, dt, flow) : 1;
-  for (const [r, rate] of costEntries(def.produces ?? {})) {
+  for (const [r, rate] of costEntries(game.boons.outputs(b.type) ?? {})) {
     const made = rate * mult * dt * ratio;
     game.res[r] += made;
     flow[r] += made / dt;

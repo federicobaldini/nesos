@@ -1,12 +1,14 @@
 // Shared simulation types and small helpers: buildings, save format, events, resource maps and tile directions.
 import { RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type ResourceId } from './defs';
 import { CENTER, SIZE } from './island';
+import type { BoonSave } from './boons';
 import type { RaidState } from './raids';
 import type { Expedition } from './expeditions';
 import type { RivalSave } from './rivals';
 import type { TradeSave } from './trade';
 
-export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'noNodes' | 'paused';
+/** `fire`: a foundry set alight by the Limping Forge boon. */
+export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'noNodes' | 'paused' | 'fire';
 
 export interface Building {
   id: number;
@@ -36,6 +38,7 @@ export interface SaveData {
   trade?: TradeSave;
   pop: number;
   techs?: string[];
+  boons?: BoonSave;
   buildings: { type: BuildingId; x: number; y: number; paused?: boolean; annexed?: boolean }[];
   roads?: number[];
   /** Tiles whose tree/rock was cleared with the demolish tool. */

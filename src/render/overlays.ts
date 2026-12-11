@@ -1,4 +1,4 @@
-// Overlays drawn above everything in the world: building status badges, the rival islands' names and floating gain particles.
+// Overlays drawn above everything in the world: building status badges (and the theatre boon's mask), the rival islands' names and floating gain particles.
 import { STAGES } from '../game/defs';
 import type { Building } from '../game/types';
 import { iconImage, type IconId } from '../ui/icons';
@@ -27,6 +27,7 @@ const STATUS_ICON: Record<Exclude<Building['status'], 'ok'>, IconId> = {
   paused: 'pause',
   noInput: 'warning',
   noNodes: 'warning',
+  fire: 'warning',
 };
 
 export class Overlays {
@@ -40,22 +41,29 @@ export class Overlays {
   }
 
   drawStatusIcons(t: number) {
-    const { ctx, game } = this.s;
+    const { game } = this.s;
+    const muse = game.boons.events.inspired?.id;
     for (const b of game.buildings) {
-      if (b.status === 'ok') continue;
-      const p = iso(b.x, b.y);
-      const y = p.y - LAND_H - 46 + Math.sin(t * 3 + b.id) * 2;
-      if (!inView(this.s, p.x, y, BADGE_R, BADGE_R)) continue;
-      ctx.beginPath();
-      ctx.arc(p.x, y, BADGE_R, 0, Math.PI * 2);
-      ctx.fillStyle = '#fff8ec';
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(58,44,37,0.5)';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      const img = iconImage(STATUS_ICON[b.status]);
-      if (img.complete) ctx.drawImage(img, p.x - 6, y - 6, 12, 12);
+      if (b.status !== 'ok') this.badge(b, t, STATUS_ICON[b.status]);
+      else if (b.id === muse) this.badge(b, t, 'mask');
     }
+  }
+
+  /** A round badge bobbing over a building. */
+  private badge(b: Building, t: number, icon: IconId) {
+    const { ctx } = this.s;
+    const p = iso(b.x, b.y);
+    const y = p.y - LAND_H - 46 + Math.sin(t * 3 + b.id) * 2;
+    if (!inView(this.s, p.x, y, BADGE_R, BADGE_R)) return;
+    ctx.beginPath();
+    ctx.arc(p.x, y, BADGE_R, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff8ec';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(58,44,37,0.5)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    const img = iconImage(icon);
+    if (img.complete) ctx.drawImage(img, p.x - 6, y - 6, 12, 12);
   }
 
   /** Each rival island's name and stage, over its Agora, the same size on screen at any zoom. */

@@ -1,5 +1,5 @@
 // The island's shape for the current stage: which tiles are land, coast, open sea or lake, and the sea channels kept open for coastal buildings.
-import { STAGES, type NodeType } from './defs';
+import type { NodeType } from './defs';
 import { CENTER, SIZE, type Tile } from './island';
 import { DIRS4, tileCoords, tileIndex } from './types';
 
@@ -19,6 +19,8 @@ export class IslandMap {
   constructor(
     readonly tiles: Tile[],
     private stage: () => number,
+    /** Land radius at a stage, boons included. */
+    private radius: (stage: number) => number,
   ) {}
 
   inBounds(x: number, y: number) {
@@ -30,7 +32,7 @@ export class IslandMap {
   /** Whether a tile is land at the given stage. */
   activeFor(stage: number, x: number, y: number) {
     const t = this.tileAt(x, y);
-    return !!t && t.land && t.dist <= STAGES[stage].radius && !this.inlets.has(tileIndex(x, y));
+    return !!t && t.land && t.dist <= this.radius(stage) && !this.inlets.has(tileIndex(x, y));
   }
   isActive(x: number, y: number) {
     return this.inBounds(x, y) && this.active[tileIndex(x, y)];

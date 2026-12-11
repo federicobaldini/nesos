@@ -36,7 +36,13 @@ type UiIcon =
   | 'caret'
   | 'pause'
   | 'play'
-  | 'shield';
+  | 'shield'
+  | 'trident'
+  | 'mask'
+  | 'obol'
+  | 'owl'
+  | 'anvil'
+  | 'jar';
 export type IconId = ResourceId | BuildingId | UiIcon;
 
 const BODIES: Record<IconId, string> = {
@@ -91,6 +97,7 @@ const BODIES: Record<IconId, string> = {
   foundry: '<path d="M4 16h12l-2 4H6z" fill="#5a5a60"/><path d="M8 16V9h4v7" fill="#9c7451"/><path d="M13 13c1.5-3 4-3.5 3.5-8 2.5 2 4 5 2.5 8z" fill="#ff9a3c"/>',
   scriptorium: '<rect x="4" y="9" width="12" height="11" fill="#f1e2b8"/><path d="M7 13h6M7 16h4" stroke="#b9a070"/><path d="M20 3L12 14l-1 3 2.5-2L21.5 5z" fill="#f6f1e4"/>',
   school: '<rect x="4" y="5" width="16" height="11" rx="1" fill="#9c7451"/><rect x="6" y="7" width="12" height="7" fill="#e0c48c"/><path d="M8 9.5l2 2 3-3 3 2" stroke="#6e4a2f"/><path d="M9 16l-2 5M15 16l2 5"/>',
+  sanctuary: '<path d="M4 20h16v2H4z" fill="#e2d6bf"/><path d="M7 13h10v7H7z" fill="#f3efe6"/><path d="M9 13v7M15 13v7"/><path d="M12 3c3 0 7 2 7 6-2 1-4 1-7 1s-5 0-7-1c0-4 4-6 7-6z" fill="#6f8f4a"/><path d="M12 10v3"/><path d="M11 15.5c0-1 1-2 1-2.5.5.5 1 1.5 1 2.5a1 1 0 0 1-2 0z" fill="#f2a33a" stroke="none"/>',
   academy: '<path d="M3 9l9-5 9 5z" fill="#f3efe6"/><path d="M4 9h16v2H4zM4 19h16v2H4z" fill="#f3efe6"/><path d="M7 11v8M12 11v8M17 11v8"/><circle cx="12" cy="6.8" r="1" fill="#2f6a3e" stroke="none"/>',
   // tools and UI
   food: '<path d="M3 12h18l-2 8H5z" fill="#c48e55"/><path d="M4 15.5h16M5 12l2 8M19 12l-2 8M12 12v8"/><path d="M5 12c0-3 3-5 6-5s5 2 5 5z" fill="#e0a85a"/><circle cx="17" cy="9.5" r="2.5" fill="#6b3a6b"/>',
@@ -127,6 +134,12 @@ const BODIES: Record<IconId, string> = {
   megaron: '<rect x="5" y="10" width="14" height="10" fill="#f7f1e3"/><path d="M4 10l8-5 8 5z" fill="#cf6a43"/><path d="M9 20V10M15 20V10"/>',
   stoa: '<path d="M3 10h18v10H3z" fill="#f1e2c6"/><path d="M2 10l10-4 10 4z" fill="#cf6a43"/><path d="M6 10v10M10 10v10M14 10v10M18 10v10"/>',
   scroll: '<path d="M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2z" fill="#f4e7cf"/><path d="M9.5 8.5h6M9.5 12h6M9.5 15.5h3.5"/>',
+  trident: '<path d="M12 8v14"/><path d="M6 3v4a6 6 0 0 0 12 0V3M12 2v6" stroke="#4f86a8" stroke-width="2"/><path d="M5 4l1-2 1 2M11 3l1-2 1 2M17 4l1-2 1 2" fill="#4f86a8"/>',
+  mask: '<path d="M4 6c5-2 11-2 16 0 0 7-3 13-8 13S4 13 4 6z" fill="#f1e2c6"/><path d="M7 10c1-1 2.5-1 3.5 0M13.5 10c1-1 2.5-1 3.5 0"/><path d="M8.5 14.5c2 2 5 2 7 0"/><path d="M4 6c-1-2 0-4 2-3M20 6c1-2 0-4-2-3" stroke="#6f8f4a" stroke-width="2"/>',
+  obol: '<circle cx="12" cy="12" r="8.5" fill="#d9a441"/><circle cx="12" cy="12" r="6" stroke="#a8742a"/><path d="M8.5 12h7M12 8.5v7M9.5 9.5l5 5" stroke="#8a5d1f"/>',
+  owl: '<path d="M6 8c0-3 3-5 6-5s6 2 6 5v7c0 3-3 6-6 6s-6-3-6-6z" fill="#b08866"/><circle cx="9.5" cy="9.5" r="2.4" fill="#f4e7cf"/><circle cx="14.5" cy="9.5" r="2.4" fill="#f4e7cf"/><circle cx="9.5" cy="9.5" r=".8" fill="#3a2c25"/><circle cx="14.5" cy="9.5" r=".8" fill="#3a2c25"/><path d="M11.2 12.5L12 14l.8-1.5z" fill="#e3a33a"/><path d="M9 16.5l1 1 1-1 1 1 1-1 1 1 1-1"/>',
+  anvil: '<path d="M3 8h14c0 3 2 4 4 4h-6v3h-6v-3c-3 0-6-1-6-4z" fill="#8a8f96"/><path d="M8 15h8l2 5H6z" fill="#5f646b"/><path d="M19 3l-3 3M21 6l-3 2" stroke="#f2a33a"/>',
+  jar: '<path d="M9 3h6v2c3 1 5 5 5 8s-2 7-4 8H8c-2-1-4-5-4-8s2-7 5-8z" fill="#cf6a43"/><path d="M5 11h14" stroke="#2b2420" stroke-width="2"/><path d="M9 3h6"/><path d="M11 1.5c1 1 1 2 0 3M14 2c.7.8.7 1.6 0 2.4" stroke="#7b4a8a"/>',
   tools: '<path d="M4 20l9-9M20 20l-9-9"/><path d="M14 3.5l6.5 6.5-2.5 1-5-5z" fill="#9a6a43"/><path d="M3.5 7.5c3-3.5 7.5-3.5 10 0-3-1.5-7-1.5-10 0z" fill="#c8ccd0"/>',
 };
 

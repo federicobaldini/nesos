@@ -49,6 +49,7 @@ export type BuildingId =
   | 'school'
   | 'academy'
   | 'lighthouse'
+  | 'sanctuary'
   | 'cypresses'
   | 'shrine'
   | 'fountain'
@@ -439,6 +440,16 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     maxCount: 1,
     buildable: true,
   },
+  sanctuary: {
+    name: 'Sanctuary',
+    desc: 'An altar under a sacred oak, tended by a priestess. Here you make offerings to the gods for their boons (the Gods button at the top). Only one.',
+    stage: 1,
+    cost: { wood: 40, stone: 60, gold: 100 },
+    workers: 1,
+    placement: 'land',
+    maxCount: 1,
+    buildable: true,
+  },
   cypresses: {
     name: 'Cypress Garden',
     desc: 'Tall cypresses and a bed of flowers. Purely for beauty.',
@@ -498,6 +509,7 @@ export const BUILD_ORDER: BuildingId[] = [
   'sawmill',
   'kiln',
   'harbor',
+  'sanctuary',
   'storehouse',
   'barracks',
   'mine',
@@ -847,7 +859,9 @@ export type TechEffect =
   /** Speed of the player's warships. */
   | { kind: 'fleetSpeed'; mult: number }
   /** Loot brought home by the player's expeditions. */
-  | { kind: 'expeditionLoot'; mult: number };
+  | { kind: 'expeditionLoot'; mult: number }
+  /** Goods the gods ask as offerings for their boons. */
+  | { kind: 'offeringCost'; mult: number };
 
 export type TechBranch = 'crafts' | 'farming' | 'sea' | 'transport' | 'civic' | 'learning' | 'household' | 'war';
 export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
@@ -920,7 +934,8 @@ export const TECHS: TechDef[] = [
   { id: 'democracy', name: 'Democracy', desc: 'Citizens vote in the assembly: all buildings produce 10% more.', branch: 'civic', tier: 4, cost: { gold: 1700, wisdom: 55 }, requires: ['guilds', 'philosophy'], stage: 4, effects: [{ kind: 'allProduction', mult: 1.1 }] },
   { id: 'theater', name: 'Theater', desc: 'Cottages house 2 more people and all buildings produce 5% more.', branch: 'civic', tier: 5, cost: { gold: 3150, stone: 700, wisdom: 120 }, requires: ['democracy'], stage: 6, effects: [{ kind: 'housing', add: 2 }, { kind: 'allProduction', mult: 1.05 }] },
 
-  // Learning: papyrus, scrolls and wisdom
+  // Learning: omens, papyrus, scrolls and wisdom
+  { id: 'oracle', name: 'Oracle', desc: 'A priestess reads the will of the gods in the laurel smoke: offerings at the Sanctuary cost 20% less.', branch: 'learning', tier: 0, cost: { gold: 90, olives: 30 }, requires: [], stage: 1, effects: [{ kind: 'offeringCost', mult: 0.8 }] },
   { id: 'writing', name: 'Writing', desc: 'Papyrus workshops press 50% more sheets.', branch: 'learning', tier: 1, cost: { gold: 130, wood: 80 }, requires: [], stage: 2, effects: [{ kind: 'production', building: 'papermaker', mult: 1.5 }] },
   { id: 'inkRecipes', name: 'Ink Recipes', desc: 'Better soot ink: scriptoria copy 30% more scrolls.', branch: 'learning', tier: 2, cost: { gold: 340, oil: 35 }, requires: ['writing'], stage: 4, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.3 }] },
   { id: 'philosophy', name: 'Philosophy', desc: 'All buildings produce 10% more.', branch: 'learning', tier: 3, cost: { gold: 880, wisdom: 35 }, requires: ['inkRecipes'], stage: 4, effects: [{ kind: 'allProduction', mult: 1.1 }] },
@@ -943,4 +958,116 @@ export const TECHS: TechDef[] = [
   { id: 'strategoi', name: 'Strategoi', desc: 'Elected generals lead the army with a plan: soldiers fight 30% stronger.', branch: 'war', tier: 4, cost: { gold: 1500, wisdom: 40 }, requires: ['bronzeArmor', 'philosophy'], stage: 4, effects: [{ kind: 'soldierStrength', mult: 1.3 }] },
   { id: 'triremes', name: 'Trireme Patrols', desc: 'Warships with bronze rams guard the coast and carry your hoplites: attacks come half as often and expeditions sail 50% faster.', branch: 'war', tier: 5, cost: { gold: 2600, planks: 300, bronze: 90 }, requires: ['strategoi'], stage: 5, effects: [{ kind: 'raidInterval', mult: 2 }, { kind: 'fleetSpeed', mult: 1.5 }] },
   { id: 'hegemony', name: 'Hegemony', desc: 'Your island leads a league of cities that fight beside you: soldiers fight 30% stronger and expeditions bring back 50% more loot.', branch: 'war', tier: 6, cost: { gold: 4000, bronze: 120, wisdom: 90 }, requires: ['triremes'], stage: 6, effects: [{ kind: 'soldierStrength', mult: 1.3 }, { kind: 'expeditionLoot', mult: 1.5 }] },
+];
+
+// ---------------- boons of the gods ----------------
+
+export type GodId = 'poseidon' | 'dionysus' | 'hermes' | 'athena' | 'hephaestus' | 'pandora';
+
+export const GODS: { id: GodId; name: string; title: string }[] = [
+  { id: 'poseidon', name: 'Poseidon', title: 'the sea' },
+  { id: 'dionysus', name: 'Dionysus', title: 'wine and revels' },
+  { id: 'hermes', name: 'Hermes', title: 'roads and luck' },
+  { id: 'athena', name: 'Athena', title: 'wisdom and order' },
+  { id: 'hephaestus', name: 'Hephaestus', title: 'the forge' },
+  { id: 'pandora', name: 'Pandora', title: 'the sealed jar' },
+];
+
+export type BoonId =
+  | 'seaFoam'
+  | 'dolphins'
+  | 'kraken'
+  | 'seabed'
+  | 'goats'
+  | 'theatre'
+  | 'maenads'
+  | 'revel'
+  | 'obol'
+  | 'labyrinth'
+  | 'thief'
+  | 'sandals'
+  | 'triangle'
+  | 'mirror'
+  | 'owl'
+  | 'aegis'
+  | 'salvage'
+  | 'forge'
+  | 'automatons'
+  | 'talos'
+  | 'pandora';
+
+export interface BoonDef {
+  id: BoonId;
+  name: string;
+  desc: string;
+  god: GodId;
+  /** Column in the Sanctuary window; each boon of a god needs the one before. */
+  tier: number;
+  /** Island stage (0-based) needed before it can be asked for. */
+  stage: number;
+  /** Offering laid on the altar, before the gods' growing greed (BOON.costGrowth). */
+  cost: Cost;
+  /** The last boon of a god: very strong, with a price of its own. */
+  cursed?: boolean;
+}
+
+/** Permanent boons granted for offerings at the Sanctuary: each one bends a rule of the game rather than adding a flat bonus. */
+export const BOONS: BoonDef[] = [
+  { id: 'seaFoam', name: 'Sea-Foam Bricks', desc: 'Buildings set on the coast are raised from sea foam: they need no marble.', god: 'poseidon', tier: 0, stage: 1, cost: { fish: 60, wood: 40 } },
+  { id: 'dolphins', name: 'Dolphin Escort', desc: 'Dolphins follow your ships into port: every 30 s each working harbor gets 12 fish.', god: 'poseidon', tier: 1, stage: 1, cost: { fish: 120, planks: 30 } },
+  { id: 'kraken', name: "Kraken's Truce", desc: 'The beast of the deep spares your island, not your enemies: 1 in 5 raiders sinks with the ships before landing.', god: 'poseidon', tier: 2, stage: 2, cost: { fish: 200, oil: 40 } },
+  { id: 'seabed', name: 'Rising Seabed', desc: 'The seabed rises around your island: a ring of new land a stage early, up to the rivals\' borders. The fish flee: fishing huts catch half.', god: 'poseidon', tier: 3, stage: 3, cost: { planks: 150, oil: 80, bronze: 30 }, cursed: true },
+  { id: 'goats', name: 'Drunken Goats', desc: 'The flocks graze on the vines and come home merry: sheepfolds also make a little wine.', god: 'dionysus', tier: 0, stage: 1, cost: { grapes: 60, bread: 40 } },
+  { id: 'theatre', name: 'Theatre of Masks', desc: 'Every 90 s the god puts on a mask and inspires one working building: it makes three times as much for 30 s.', god: 'dionysus', tier: 1, stage: 2, cost: { wine: 40, bread: 80 } },
+  { id: 'maenads', name: "Maenads' Welcome", desc: 'Raiders who land are met with dancing and jars of wine: 1 raider for every 15 wine in store dances off (at most half of each band). The wine is drunk.', god: 'dionysus', tier: 2, stage: 2, cost: { wine: 80, grapes: 100 } },
+  { id: 'revel', name: 'Endless Revel', desc: 'The feast never ends: all buildings produce 25% more, but 1 citizen in 10 is always too merry to work.', god: 'dionysus', tier: 3, stage: 4, cost: { wine: 200, bread: 200, cloth: 40 }, cursed: true },
+  { id: 'obol', name: 'Lucky Obol', desc: 'Now and then a coin turns up under a stone: 1 click in 100 gathers 100 times as much.', god: 'hermes', tier: 0, stage: 1, cost: { gold: 80 } },
+  { id: 'labyrinth', name: 'Labyrinth', desc: 'The god of travellers loves a road that comes back on itself: buildings next to a closed loop of road produce 15% more.', god: 'hermes', tier: 1, stage: 1, cost: { gold: 150, oil: 10 } },
+  { id: 'thief', name: "Thief's Blessing", desc: 'The patron of thieves robs the robbers: each raider your hoplites slay drops 25 drachmae.', god: 'hermes', tier: 2, stage: 2, cost: { gold: 300, cloth: 20 } },
+  { id: 'sandals', name: 'Winged Sandals', desc: 'Carriers fly: long hauls lose nothing at all. Hermes takes his toll on the ground: each road tile costs 5 marble.', god: 'hermes', tier: 3, stage: 3, cost: { gold: 1000, oil: 60, cloth: 60 }, cursed: true },
+  { id: 'triangle', name: "Pythagoras' Triangle", desc: 'Three buildings of a kind set in a right angle (one beside, one above or below the corner) each produce 20% more.', god: 'athena', tier: 0, stage: 1, cost: { olives: 60, gold: 60 } },
+  { id: 'mirror', name: "Narcissus' Mirror", desc: 'A building with a twin of its kind on the mirror tile across the Agora produces 15% more.', god: 'athena', tier: 1, stage: 2, cost: { olives: 120, oil: 30 } },
+  { id: 'owl', name: 'Owl Counsel', desc: 'Owls nest in the olive trees and hoot advice: schools and the Academy make 10% more wisdom for each olive grove within 2 tiles (up to 60%).', god: 'athena', tier: 2, stage: 4, cost: { oil: 80, scrolls: 30 } },
+  { id: 'aegis', name: 'Aegis', desc: 'The first attack in each stage turns back at the sight of the goddess\'s shield. She asks for proof of worth: advancing a stage costs 20% more.', god: 'athena', tier: 3, stage: 4, cost: { scrolls: 60, wisdom: 40, bronze: 30 }, cursed: true },
+  { id: 'salvage', name: "Smith's Salvage", desc: 'Nothing is wasted at the divine forge: demolishing is free and gives back the whole cost.', god: 'hephaestus', tier: 0, stage: 1, cost: { wood: 100, stone: 60 } },
+  { id: 'forge', name: 'Limping Forge', desc: 'Foundries cast twice as much bronze, but every few minutes one catches fire and stops for 30 s.', god: 'hephaestus', tier: 1, stage: 3, cost: { ore: 120, terracotta: 40 } },
+  { id: 'automatons', name: 'Bronze Automatons', desc: 'Golden servants of the forge: the first building of each kind works with a full crew and no citizens.', god: 'hephaestus', tier: 2, stage: 3, cost: { bronze: 60, terracotta: 60 } },
+  { id: 'talos', name: 'Talos', desc: 'A bronze giant wades around your island and crushes 3 raiders of every band as they land. He eats bronze: without it he sleeps.', god: 'hephaestus', tier: 3, stage: 4, cost: { bronze: 150, ore: 200, gold: 800 }, cursed: true },
+  { id: 'pandora', name: "Pandora's Jar", desc: 'Open it once a god has given you all four boons: all buildings produce 10% more, but every few minutes a misfortune flies out of the jar.', god: 'pandora', tier: 3, stage: 2, cost: { gold: 500, wine: 50, terracotta: 20 }, cursed: true },
+];
+
+/** Tuning of the boons. */
+export const BOON = {
+  /** Every boon granted makes the gods ask this much more for the next. */
+  costGrowth: 1.08,
+  dolphins: { every: 30, fish: 12 },
+  krakenShare: 0.2,
+  /** Extra land radius, in tiles, and fishing huts' output under the risen seabed. */
+  seabed: { radius: 2.5, fishMult: 0.5 },
+  /** Wine per second from each sheepfold at full crew. */
+  goatsWine: 0.04,
+  theatre: { every: 90, lasts: 30, mult: 3 },
+  maenads: { winePerRaider: 15, maxShare: 0.5 },
+  revel: { prodMult: 1.25, idleShare: 0.1 },
+  obol: { chance: 0.01, mult: 100 },
+  labyrinthMult: 1.15,
+  thiefGold: 25,
+  sandalsRoadCost: { stone: 5 } as Cost,
+  triangleMult: 1.2,
+  mirrorMult: 1.15,
+  owl: { radius: 2, per: 0.1, max: 0.6 },
+  aegisStageCost: 1.2,
+  /** Seconds between foundry fires, picked at random in this range, and how long one stops a foundry. */
+  forge: { mult: 2, every: [120, 240], stall: 30 },
+  talos: { crush: 3, bronze: 0.05 },
+  pandora: { prodMult: 1.1, every: [180, 300] },
+};
+
+/** What can fly out of Pandora's jar. */
+/** Each takes away a share of some goods (`lose`) and of the citizens (`pop`). */
+export const MISFORTUNES: { text: string; lose: Cost; pop?: number }[] = [
+  { text: 'Locusts fly out of the jar and strip the fields', lose: { grain: 0.3, figs: 0.3, olives: 0.3, grapes: 0.3 } },
+  { text: 'A plague flies out of the jar', lose: {}, pop: 0.1 },
+  { text: 'A swindler flies out of the jar and empties the treasury', lose: { gold: 0.1 } },
+  { text: 'Woodworm flies out of the jar', lose: { wood: 0.25, planks: 0.15 } },
 ];

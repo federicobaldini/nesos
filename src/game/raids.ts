@@ -173,7 +173,7 @@ export class Raids {
     const size = rival && RAID_SIZE[rival.stage];
     const byLand = !!rival?.bordering;
     const sites = !rival || !size ? [] : byLand ? crossings(rival, size.fronts) : landingSites(this.game, size.fronts, rival);
-    if (!rival || !size || !sites.length) {
+    if (!rival || !size || !sites.length || this.game.boons.turnBack()) {
       s.next = this.interval();
       return;
     }
@@ -203,6 +203,7 @@ export class Raids {
     const g = this.game.hoplites();
     s.mustered = g.count;
     s.strength = g.strength;
+    this.game.boons.thinBands(s.fronts, !this.byLand);
     for (const f of s.fronts) {
       f.phase = 'ashore';
       const [x, y] = this.muster(f);
@@ -263,7 +264,9 @@ export class Raids {
     const s = this.state;
     const hit = RAID.killRate * dt;
     const theirs = f.raiders * RAID.raiderStrength;
+    const before = f.raiders;
     f.raiders = Math.max(0, f.raiders - f.defenders * s.strength * hit);
+    this.game.boons.slain(before - f.raiders);
     s.wounds += Math.min(f.defenders, theirs * hit);
   }
 

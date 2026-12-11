@@ -10,7 +10,6 @@ import {
   HAUL_MAX_LOSS,
   NODES,
   RAID,
-  ROAD_COST,
   STAGES,
   TECHS,
   TRANSPORT_TIERS,
@@ -20,9 +19,12 @@ import {
   type NodeType,
   type ResourceId,
 } from './defs';
-import { annex, annexLand } from './annex';
+import { annex } from './annex';
+import { Boons } from './boons';
+import { loadGame, saveGame } from './gameSave';
 import { CENTER, generateIsland, type Tile } from './island';
 import { IslandMap } from './islandMap';
+import { growLand, landRadius, openSeaChannels, refundStranded } from './landGrowth';
 import { Expeditions } from './expeditions';
 import { Raids } from './raids';
 import { Rivals, type Rival } from './rivals';
@@ -30,7 +32,7 @@ import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
 import { TechBonuses } from './techBonuses';
 import { Trade } from './trade';
-import { costEntries, tileCoords, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
+import { costEntries, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
 
 /** Resources a new island starts with. */
 const START_RES: Cost = { wood: 5, stone: 6, fish: 15 };
@@ -45,6 +47,8 @@ export class Game {
   /** Researched technology ids. */
   techs = new Set<string>();
   readonly bonuses = new TechBonuses(this.techs);
+  /** Boons granted by the gods for offerings at the Sanctuary. */
+  readonly boons = new Boons(this, (e) => this.emit(e));
   buildings: Building[] = [];
   /** Smoothed net change per second, for the HUD. */
   rates = zeroRes();
@@ -66,17 +70,17 @@ export class Game {
   /** A rival that took the agora: the player pays it drachmae until the time is up or they beat it. */
   tribute: { rival: number; left: number } | null = null;
   /** Tiles whose tree/rock was cleared with the demolish tool. */
-  private cleared = new Set<number>();
+  readonly cleared = new Set<number>();
   private nextId = 1;
   private listeners: ((e: GameEvent) => void)[] = [];
 
   constructor(save?: SaveData) {
     this.seed = save?.seed ?? Math.floor(Math.random() * 1e9);
     this.tiles = generateIsland(this.seed);
-    this.map = new IslandMap(this.tiles, () => this.stage);
+    this.map = new IslandMap(this.tiles, () => this.stage, (s) => landRadius(this, s));
     this.network = new RoadNetwork(this);
     this.rivals = new Rivals(this, (e) => this.emit(e), () => this.landChanged());
-    if (save) this.load(save);
+    if (save) loadGame(this, save);
     else {
       Object.assign(this.res, START_RES);
       this.map.refresh();
@@ -85,60 +89,13 @@ export class Game {
     this.rivals.refreshBorders(false);
   }
 
-  private load(save: SaveData) {
-    this.stage = Math.min(save.stage, STAGES.length - 1);
-    Object.assign(this.res, save.res);
-    this.trade.load(save.trade, save.sell);
-    this.pop = save.pop;
-    for (const id of save.techs ?? []) this.techs.add(id);
-    for (const i of save.inlets ?? []) this.map.inlets.add(i);
-    this.raids.load(save.raid);
-    const tributaries = this.rivals.load(save.rivals);
-    for (const r of this.rivals.list) if (r.annexed) annexLand(this, r);
-    this.tribute = save.tribute ?? null;
-    this.expeditions.load(save.expedition);
-    this.map.setForeign(this.rivals.foreignTiles());
-    this.map.refresh();
-    for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b);
-    for (const i of save.roads ?? []) this.network.add(i);
-    for (const r of tributaries) annex(this, r);
-    for (const i of save.cleared ?? []) {
-      this.cleared.add(i);
-      this.tiles[i].node = null;
-    }
-    // nodes added to the island generator after this save was made never sit under buildings or roads
-    for (const b of this.buildings) this.tiles[tileIndex(b.x, b.y)].node = null;
-    for (const i of this.roads) this.tiles[i].node = null;
-    // saves from before lakes were told apart may have harbors facing one
-    this.openSeaChannels();
-    // saves from before the rival islands grew to meet it may have buildings and roads on what is now a rival's side of the border
-    this.refundStranded();
-    for (const i of this.roads) if (!this.isActive(...tileCoords(i))) this.network.remove(i);
-  }
-
   toSave(): SaveData {
-    return {
-      version: 6,
-      seed: this.seed,
-      stage: this.stage,
-      res: { ...this.res },
-      trade: this.trade.toSave(),
-      pop: this.pop,
-      techs: [...this.techs],
-      buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y, ...(b.paused ? { paused: true } : {}), ...(b.annexed ? { annexed: true } : {}) })),
-      roads: [...this.roads],
-      cleared: [...this.cleared],
-      inlets: [...this.map.inlets],
-      raid: this.raids.toSave(),
-      rivals: this.rivals.toSave(),
-      ...(this.tribute ? { tribute: { ...this.tribute } } : {}),
-      ...(this.expeditions.current ? { expedition: this.expeditions.toSave() } : {}),
-      savedAt: Date.now(),
-    };
+    return saveGame(this);
   }
 
   tick(dt: number) {
     simulate(this, dt);
+    this.boons.tick(dt);
     this.rivals.tick(dt);
     this.raids.tick(dt);
     this.expeditions.tick(dt);
@@ -178,7 +135,7 @@ export class Game {
   private emit(e: GameEvent) {
     for (const fn of this.listeners) fn(e);
   }
-  private toast(text: string, kind: ToastKind = 'info') {
+  toast(text: string, kind: ToastKind = 'info') {
     this.emit({ type: 'toast', text, kind });
   }
 
@@ -242,7 +199,7 @@ export class Game {
   }
   /** Share of output lost on the way to the depot. */
   haulLoss(b: Building) {
-    if (b.haul < 0) return 0;
+    if (b.haul < 0 || this.boons.freeHaul) return 0;
     const extra = Math.max(0, b.haul - this.bonuses.haulFreeTiles);
     return Math.min(HAUL_MAX_LOSS, extra * TRANSPORT_TIERS[this.bonuses.transportTier].lossPerTile);
   }
@@ -255,7 +212,23 @@ export class Game {
     const k = COST_GROWTH ** n * this.bonuses.buildCostMult;
     const out: Cost = {};
     for (const [r, v] of costEntries(BUILDINGS[type].cost)) out[r] = Math.ceil(v * k);
+    return this.boons.buildCost(type, out);
+  }
+  get roadCost() {
+    return this.boons.roadCost;
+  }
+  /** Price of the next stage, if there is one. */
+  stageCost(): Cost | null {
+    const c = STAGES[this.stage].cost;
+    if (!c) return null;
+    const k = this.boons.stageCostMult;
+    const out: Cost = {};
+    for (const [r, v] of costEntries(c)) out[r] = Math.ceil(v * k);
     return out;
+  }
+  /** Drachmae paid to tear a building down, and the share of its price given back. */
+  get demolishTerms() {
+    return this.boons.demolishTerms(DEMOLISH_COST.building);
   }
   /** All edible goods together. */
   foodStock() {
@@ -267,7 +240,7 @@ export class Game {
   pay(c: Cost) {
     for (const [r, v] of costEntries(c)) this.res[r] -= v;
   }
-  private refund(c: Cost, share = 1) {
+  refund(c: Cost, share = 1) {
     for (const [r, v] of costEntries(c)) this.res[r] += share === 1 ? v : Math.floor(v * share);
   }
 
@@ -318,10 +291,11 @@ export class Game {
   }
 
   demolish(b: Building): boolean {
-    if (b.type === 'hall' || !this.payDemolish(DEMOLISH_COST.building)) return false;
+    const terms = this.demolishTerms;
+    if (b.type === 'hall' || !this.payDemolish(terms.fee)) return false;
     this.removeBuilding(b);
-    // refund half of what the last one of this type cost
-    this.refund(this.costOf(b.type), 0.5);
+    // refund part of what the last one of this type cost
+    this.refund(this.costOf(b.type), terms.refund);
     return true;
   }
 
@@ -344,7 +318,7 @@ export class Game {
     if (!this.isActive(x, y)) return 'Not on the island';
     if (this.isRoad(x, y)) return 'Already a road';
     if (this.tileAt(x, y)!.node || this.buildingAt(x, y)) return 'Tile is occupied';
-    if (!this.canAfford(ROAD_COST)) return 'Not enough stone';
+    if (!this.canAfford(this.roadCost)) return 'Not enough marble';
     return null;
   }
 
@@ -354,7 +328,7 @@ export class Game {
       if (!quiet) this.toast(err, 'error');
       return false;
     }
-    this.pay(ROAD_COST);
+    this.pay(this.roadCost);
     this.network.add(tileIndex(x, y));
     this.mapRevision++;
     return true;
@@ -386,7 +360,7 @@ export class Game {
     const t = this.tileAt(x, y);
     if (!t?.node || !this.isActive(x, y)) return null;
     const res = NODES[t.node].gives;
-    const amount = this.bonuses.clickPower;
+    const amount = this.boons.clickAmount(this.bonuses.clickPower);
     this.res[res] += amount;
     return { res, amount };
   }
@@ -416,31 +390,30 @@ export class Game {
 
   // ---------- island stages ----------
   upgradeStage() {
-    const c = STAGES[this.stage].cost;
+    const c = this.stageCost();
     if (!c || !this.canAfford(c)) return;
     this.pay(c);
-    // remember which way each coastal building faces the sea, before new land rises
-    const seaward = this.map.seawardDirs(this.buildings.filter((b) => BUILDINGS[b.type].placement === 'coast'));
     const from = this.stage;
-    this.stage++;
-    this.map.digStraightChannels(seaward);
-    // harbors whose channel ran into a new lake get it dug on through to the open sea
-    this.openSeaChannels();
-    this.rivals.refreshBorders();
-    this.mapRevision++;
+    growLand(this, () => this.stage++);
     this.emit({ type: 'stage', from, to: this.stage });
-    this.refundStranded();
+    refundStranded(this);
+  }
+
+  /** The Rising Seabed boon: new land around the island without a new stage. */
+  raiseLand() {
+    growLand(this, () => {});
+    refundStranded(this);
   }
 
   /** A rival island grew or was annexed: the sea and the coast change around it, and borders may have formed. */
   landChanged() {
     this.map.setForeign(this.rivals.foreignTiles());
     this.map.refresh();
-    this.openSeaChannels();
+    openSeaChannels(this);
     this.network.invalidate();
     this.rivals.refreshBorders();
     this.mapRevision++;
-    this.refundStranded();
+    refundStranded(this);
   }
 
   /**
@@ -467,28 +440,8 @@ export class Game {
     return this.isActive(x, y) || !!this.rivals.landAt(x, y);
   }
 
-  private openSeaChannels() {
-    const spots = this.buildings.filter((b) => BUILDINGS[b.type].openSea);
-    const blocked = (x: number, y: number) => !!this.buildingAt(x, y) || this.isRoad(x, y);
-    if (this.map.openChannels(spots, blocked)) this.network.invalidate();
-  }
-
   /** Takes over a rival island the player conquered. */
   annex(r: Rival) {
     annex(this, r);
-  }
-
-  /** Safety net: a coastal building that ended up inland, or any building off the island, is packed up with a full refund. */
-  private refundStranded() {
-    const stranded = this.buildings.filter((b) => {
-      const def = BUILDINGS[b.type];
-      if (!this.isActive(b.x, b.y)) return b.type !== 'hall';
-      return def.placement === 'coast' && (!this.isCoast(b.x, b.y) || (def.openSea && !this.touchesSea(b.x, b.y)));
-    });
-    for (const b of stranded) {
-      this.removeBuilding(b);
-      this.refund(this.costOf(b.type));
-    }
-    if (stranded.length) this.toast(`${stranded.length} building(s) ended up inland or off your land and were refunded. Rebuild them on your coast!`);
   }
 }

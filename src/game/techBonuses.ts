@@ -68,6 +68,9 @@ export class TechBonuses {
   get expeditionLootMult() {
     return this.mult((e) => (e.kind === 'expeditionLoot' ? e.mult : undefined));
   }
+  get offeringCostMult() {
+    return this.mult((e) => (e.kind === 'offeringCost' ? e.mult : undefined));
+  }
   get rivalGrowthMult() {
     return this.mult((e) => (e.kind === 'rivalGrowth' ? e.mult : undefined));
   }

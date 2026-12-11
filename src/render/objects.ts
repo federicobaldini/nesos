@@ -9,6 +9,7 @@ import { PAL, flag } from './art/primitives';
 import { borderWall } from './art/walls';
 import { hash2 } from '../game/island';
 import { boatItem } from './boats';
+import { BoonEffects } from './boonEffects';
 import { expeditionItems } from './expedition';
 import { raidItems } from './raiders';
 import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache } from './sprites';
@@ -54,12 +55,14 @@ export class ObjectLayer {
   /** Buildings just placed: the time they were placed. */
   private placed = new Map<number, number>();
   private traffic: Traffic;
+  private boonEffects: BoonEffects;
   private sprites = new SpriteCache(BUILDING_BOX);
   private moving = new MovingSprites();
   private people = new PeopleSprites();
 
   constructor(private s: Scene) {
     this.traffic = new Traffic(s, this.people);
+    this.boonEffects = new BoonEffects(s);
   }
 
   wobbleTile(tx: number, ty: number) {
@@ -89,6 +92,7 @@ export class ObjectLayer {
     for (const it of this.traffic.items(t)) if (this.visible(it.px, it.py)) items.push(it);
     for (const it of raidItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
     for (const it of expeditionItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
+    items.push(...this.boonEffects.items(t));
     for (const r of game.rivals.free) items.push(...this.rivalItems(r, t), ...this.wallItems(r));
     items.sort((a, b) => a.d - b.d || a.x - b.x);
     for (const it of items) it.fn();
