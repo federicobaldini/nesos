@@ -13,7 +13,7 @@ export class RaidBanner {
   update() {
     const raids = this.game.raids;
     const html = raids.landingIn
-      ? `${icon('warning')}<span>Raiders sighted! They land in <b>${Math.ceil(raids.landingIn)}s</b></span>`
+      ? `${icon('warning')}<span>Raiders from ${raids.rival.name} sighted! They land in <b>${Math.ceil(raids.landingIn)}s</b></span>`
       : raids.ashore
         ? `${icon('shield')}<span>Raid! <b>${raids.raiders}</b> raiders · <b>${raids.hoplites}</b> hoplites · they leave in <b>${Math.ceil(raids.timeLeft)}s</b></span>`
         : '';
