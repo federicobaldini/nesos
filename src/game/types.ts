@@ -21,7 +21,7 @@ export interface Building {
 }
 
 export interface SaveData {
-  version: 2;
+  version: 3;
   seed: number;
   stage: number;
   res: Record<ResourceId, number>;
@@ -37,12 +37,17 @@ export interface SaveData {
   savedAt: number;
 }
 
-/** Reads a save from JSON text: undefined when it is not a save of the current format. */
+/** Version 2 saves had four stages (Camp, Village, Town, Polis); this is where each one sits now. */
+const V2_STAGE_INDEX = [0, 2, 4, 6];
+
+/** Reads a save from JSON text: undefined when it is not a save of the current or previous format. */
 export function parseSave(raw: string): SaveData | undefined {
   try {
-    const data = JSON.parse(raw) as SaveData;
-    const valid = data?.version === 2 && Number.isFinite(data.seed) && Array.isArray(data.buildings) && typeof data.res === 'object';
-    return valid ? data : undefined;
+    const data = JSON.parse(raw) as Omit<SaveData, 'version'> & { version: number };
+    const valid = (data?.version === 2 || data?.version === 3) && Number.isFinite(data.seed) && Array.isArray(data.buildings) && typeof data.res === 'object';
+    if (!valid) return undefined;
+    if (data.version === 2) data.stage = V2_STAGE_INDEX[data.stage] ?? data.stage;
+    return { ...data, version: 3 };
   } catch {
     return undefined;
   }

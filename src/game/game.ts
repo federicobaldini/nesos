@@ -91,7 +91,7 @@ export class Game {
 
   toSave(): SaveData {
     return {
-      version: 2,
+      version: 3,
       seed: this.seed,
       stage: this.stage,
       res: { ...this.res },

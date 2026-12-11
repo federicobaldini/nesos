@@ -5,7 +5,7 @@ import { costEntries } from '../game/types';
 import { $, el, fmt, setText } from './dom';
 import { icon, type IconId } from './icons';
 
-const STAGE_ICONS: IconId[] = ['tent', 'megaron', 'stoa', 'hall'];
+const STAGE_ICONS: IconId[] = ['tent', 'house', 'megaron', 'storehouse', 'stoa', 'lighthouse', 'hall'];
 
 interface ReqRow {
   r: ResourceId;

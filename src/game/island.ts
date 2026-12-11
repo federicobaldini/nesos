@@ -1,5 +1,5 @@
 // Procedural island generation (deterministic from a seed).
-import { STAGES, type NodeType } from './defs';
+import { BUILDINGS, STAGES, type NodeType } from './defs';
 
 export const SIZE = 34;
 export const CENTER = 17;
@@ -98,7 +98,7 @@ function ensureStartingNodes(tiles: Tile[], seed: number) {
 
 /**
  * Copper veins crop out beyond the first camp, in small clusters so a mine can touch several.
- * Every later stage ring gets a few, so mines can be built as soon as they unlock.
+ * Every ring from the one where mines unlock gets a few, so mines can be built right away.
  */
 function placeCopper(tiles: Tile[], seed: number) {
   const at = (x: number, y: number) => (x >= 0 && y >= 0 && x < SIZE && y < SIZE ? tiles[y * SIZE + x] : undefined);
@@ -109,7 +109,7 @@ function placeCopper(tiles: Tile[], seed: number) {
     if (fbm(t.x / 2.5 + 300, t.y / 2.5, seed + 13) > 0.64 && hash2(t.x, t.y, seed + 15) < 0.5) t.node = 'copper';
   }
   // guarantee a couple of clusters in each later ring
-  for (let s = 1; s < STAGES.length; s++) {
+  for (let s = BUILDINGS.mine.stage; s < STAGES.length; s++) {
     const inner = STAGES[s - 1].radius;
     const outer = Math.min(STAGES[s].radius, 14);
     const ring = tiles.filter((t) => t.land && t.dist > inner && t.dist <= outer);
