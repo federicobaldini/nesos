@@ -9,6 +9,7 @@ type UiIcon =
   | 'music'
   | 'musicOff'
   | 'sound'
+  | 'daytime'
   | 'settings'
   | 'close'
   | 'sell'
@@ -82,6 +83,7 @@ const BODIES: Record<IconId, string> = {
   music: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.5" fill="#3a2c25"/><circle cx="17" cy="16" r="2.5" fill="#3a2c25"/>',
   musicOff: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.5" fill="#3a2c25"/><circle cx="17" cy="16" r="2.5" fill="#3a2c25"/><path d="M3 3l18 18" stroke="#c2493c" stroke-width="2.2"/>',
   sound: '<path d="M4 9h4l5-4v14l-5-4H4z" fill="#f4e7cf"/><path d="M16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/>',
+  daytime: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="#e8b84a"/><path d="M17 3v3M15.5 4.5h3" stroke="#e8b84a"/>',
   settings: '<circle cx="12" cy="12" r="6.5" fill="#f4e7cf"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   sell: '<circle cx="10" cy="13" r="6.5" fill="#e8b84a"/><path d="M10 10v6M14.5 6h6.5M18 3l3 3-3 3"/>',

@@ -1,5 +1,6 @@
 // Title screen and settings modal.
 import { audio } from '../audio/audio';
+import { DAY_MODES, daylight, type DayMode } from '../render/daylight';
 import { icon, type IconId } from './icons';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -37,9 +38,13 @@ export function setupSettings(onReset: () => void) {
   const modal = $('settings');
   const music = $('vol-music') as HTMLInputElement;
   const sfx = $('vol-sfx') as HTMLInputElement;
+  const day = $('day-mode') as HTMLSelectElement;
+  day.innerHTML = DAY_MODES.map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
+  day.addEventListener('change', () => daylight.setMode(day.value as DayMode));
   const open = () => {
     music.value = String(audio.musicVolume);
     sfx.value = String(audio.sfxVolume);
+    day.value = daylight.mode;
     modal.classList.remove('hidden');
   };
   const close = () => modal.classList.add('hidden');
