@@ -8,6 +8,7 @@ import {
   RESOURCE_IDS,
   RESOURCES,
   STAGES,
+  TECHS,
   type BuildingId,
   type Cost,
   type ResourceId,
@@ -21,6 +22,7 @@ export interface Controller {
   setBuild(id: Tool | null): void;
   select(b: Building | null): void;
   reset(): void;
+  openTech(): void;
 }
 
 export function fmt(n: number): string {
@@ -102,7 +104,7 @@ export class Hud {
   private toastsEl = $('toasts');
   private stageRows: { r: ResourceId; need: number; val: HTMLElement; bar: HTMLElement; row: HTMLElement; hint: HTMLElement }[] = [];
   private stageBtn: HTMLButtonElement | null = null;
-  private toolBtn!: HTMLButtonElement;
+  private techBtn!: HTMLButtonElement;
   private renderedStage = -1;
   private renderedInfo: Building | null = null;
   private infoStatus: HTMLElement | null = null;
@@ -250,7 +252,7 @@ export class Hud {
     } else {
       html += `<div class="unlocks">${icon('star')} Your island is complete. This is the end of the demo, but you can keep building!</div>`;
     }
-    html += `<button class="btn" data-action="tools"></button></div>`;
+    html += `<button class="btn" data-action="tech">${icon('scroll')} Technologies <span class="price tech-count"></span></button></div>`;
     this.stageEl.innerHTML = html;
     this.stageEl.classList.toggle('collapsed', this.collapsed);
     this.stageRows = [];
@@ -271,7 +273,7 @@ export class Hud {
       }
     }
     this.stageBtn = this.stageEl.querySelector('[data-action="stage"]');
-    this.toolBtn = this.stageEl.querySelector('[data-action="tools"]')!;
+    this.techBtn = this.stageEl.querySelector('[data-action="tech"]')!;
   }
 
   private renderInfo(b: Building | null) {
@@ -308,11 +310,8 @@ export class Hud {
   private onStageClick(e: MouseEvent) {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
     if (a === 'stage') this.game.upgradeStage();
-    else if (a === 'tools') {
-      const lv = this.game.toolLevel;
-      this.game.upgradeTools();
-      if (this.game.toolLevel > lv) audio.play('coin');
-    } else if (a === 'collapse') {
+    else if (a === 'tech') this.ctrl.openTech();
+    else if (a === 'collapse') {
       this.collapsed = !this.collapsed;
       this.stageEl.classList.toggle('collapsed', this.collapsed);
     }
@@ -395,16 +394,12 @@ export class Hud {
     }
     const sc = STAGES[g.stage].cost;
     if (this.stageBtn) this.stageBtn.disabled = !sc || !g.canAfford(sc);
-    const tc = g.toolCost();
-    const toolHtml = tc
-      ? `${icon('tools')} Better tools <small>×${g.clickPower * 2} per click</small> <span class="price">${icon('gold')}${fmt(tc.gold!)}</span>`
-      : `${icon('tools')} Tools maxed out`;
     // Only touch the DOM when it changes, so clicks on the button are never lost.
-    if (this.toolBtn.dataset.html !== toolHtml) {
-      this.toolBtn.dataset.html = toolHtml;
-      this.toolBtn.innerHTML = toolHtml;
-    }
-    this.toolBtn.disabled = !tc || !g.canAfford(tc);
+    const ready = TECHS.filter((t) => g.techState(t.id) === 'available' && g.canAfford(t.cost)).length;
+    const count = this.techBtn.querySelector<HTMLElement>('.tech-count')!;
+    const label = ready ? `${ready} ready` : `${g.techs.size}/${TECHS.length}`;
+    if (count.textContent !== label) count.textContent = label;
+    this.techBtn.classList.toggle('glow', ready > 0);
 
     if (this.renderedInfo !== this.ctrl.selected) this.renderInfo(this.ctrl.selected);
     this.infoEl.querySelectorAll<HTMLElement>('.sale').forEach((b) => b.classList.toggle('on', g.sell[b.dataset.r as ResourceId]));

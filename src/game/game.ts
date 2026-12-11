@@ -5,7 +5,9 @@ import {
   RESOURCE_IDS,
   RESOURCES,
   STAGES,
+  TECHS,
   type BuildingId,
+  type TechEffect,
   type Cost,
   type NodeType,
   type ResourceId,
@@ -31,7 +33,7 @@ export interface SaveData {
   res: Record<ResourceId, number>;
   sell: Record<ResourceId, boolean>;
   pop: number;
-  toolLevel: number;
+  techs?: string[];
   buildings: { type: BuildingId; x: number; y: number }[];
   roads?: number[];
   /** Tiles whose tree/rock was cleared with the demolish tool. */
@@ -53,7 +55,6 @@ const FOOD_PER_POP = 0.06;
 const POP_GROWTH = 0.2;
 const COST_GROWTH = 1.15;
 const HALL_POP = [3, 5, 8, 12];
-export const MAX_TOOL_LEVEL = 5;
 export const ROAD_COST: Cost = { stone: 1 };
 
 const DIRS4 = [
@@ -70,7 +71,8 @@ export class Game {
   res = zeroRes();
   sell = Object.fromEntries(RESOURCE_IDS.map((r) => [r, false])) as Record<ResourceId, boolean>;
   pop = 2;
-  toolLevel = 0;
+  /** Researched technology ids. */
+  techs = new Set<string>();
   buildings: Building[] = [];
   /** Smoothed net change per second, for the HUD. */
   rates = zeroRes();
@@ -96,7 +98,7 @@ export class Game {
       Object.assign(this.res, save.res);
       Object.assign(this.sell, save.sell);
       this.pop = save.pop;
-      this.toolLevel = save.toolLevel;
+      for (const id of save.techs ?? []) this.techs.add(id);
       this.refreshMaps();
       for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y);
       for (const i of save.roads ?? []) this.roads.add(i);
@@ -308,7 +310,7 @@ export class Game {
   }
 
   get clickPower() {
-    return 2 ** this.toolLevel;
+    return this.techMult((e) => (e.kind === 'click' ? e.mult : undefined));
   }
 
   gather(x: number, y: number): { res: ResourceId; amount: number } | null {
@@ -320,22 +322,45 @@ export class Game {
     return { res, amount };
   }
 
-  toolCost(): Cost | null {
-    if (this.toolLevel >= MAX_TOOL_LEVEL) return null;
-    return { gold: Math.round(15 * 4 ** this.toolLevel) };
+  // ---------- technologies ----------
+  techState(id: string): 'done' | 'available' | 'locked' {
+    if (this.techs.has(id)) return 'done';
+    const tech = TECHS.find((t) => t.id === id)!;
+    if (this.stage < tech.stage || !tech.requires.every((r) => this.techs.has(r))) return 'locked';
+    return 'available';
   }
 
-  upgradeTools() {
-    const c = this.toolCost();
-    if (!c || !this.canAfford(c)) return;
-    this.pay(c);
-    this.toolLevel++;
-    this.toast(`Better tools! Each click now gives ${this.clickPower}.`, 'good');
+  research(id: string): boolean {
+    const tech = TECHS.find((t) => t.id === id);
+    if (!tech || this.techState(id) !== 'available' || !this.canAfford(tech.cost)) return false;
+    this.pay(tech.cost);
+    this.techs.add(id);
+    this.toast(`Discovered: ${tech.name}. ${tech.desc}`, 'good');
+    return true;
+  }
+
+  private techEffects(): TechEffect[] {
+    return TECHS.filter((t) => this.techs.has(t.id)).flatMap((t) => t.effects);
+  }
+  private techMult(match: (e: TechEffect) => number | undefined) {
+    return this.techEffects().reduce((m, e) => m * (match(e) ?? 1), 1);
+  }
+  prodMult(type: BuildingId) {
+    return this.techMult((e) =>
+      e.kind === 'allProduction' ? e.mult : e.kind === 'production' && e.building === type ? e.mult : undefined,
+    );
+  }
+  get sellMult() {
+    return this.techMult((e) => (e.kind === 'sell' ? e.mult : undefined));
+  }
+  get housingBonus() {
+    return this.techEffects().reduce((n, e) => n + (e.kind === 'housing' ? e.add : 0), 0);
   }
 
   popCap() {
     let cap = HALL_POP[this.stage];
-    for (const b of this.buildings) if (b.status !== 'noRoad') cap += BUILDINGS[b.type].popCap ?? 0;
+    for (const b of this.buildings)
+      if (b.status !== 'noRoad' && BUILDINGS[b.type].popCap) cap += BUILDINGS[b.type].popCap! + this.housingBonus;
     return cap;
   }
 
@@ -396,9 +421,10 @@ export class Game {
       }
       let mult = morale;
       if (def.needsAdjacent) mult *= Math.min(3, this.adjacentNodes(b.x, b.y, def.needsAdjacent));
+      if (def.produces) mult *= this.prodMult(b.type);
       if (def.sells) {
         if (lighthouse) mult *= 1.5;
-        sellCap += def.sells * mult;
+        sellCap += def.sells * mult * this.sellMult;
       }
       let ratio = 1;
       if (def.consumes) {
@@ -454,7 +480,7 @@ export class Game {
       res: { ...this.res },
       sell: { ...this.sell },
       pop: this.pop,
-      toolLevel: this.toolLevel,
+      techs: [...this.techs],
       buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y })),
       roads: [...this.roads],
       cleared: [...this.cleared],

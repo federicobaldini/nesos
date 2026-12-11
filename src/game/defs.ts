@@ -221,3 +221,50 @@ export const STAGES: StageDef[] = [
   { name: 'Town', radius: 9.8, cost: { terracotta: 80, oil: 60, gold: 1000 }, unlocks: 'Kiln, more land' },
   { name: 'Polis', radius: 99, cost: null, unlocks: 'Beacon Tower, a marble temple, the whole island' },
 ];
+
+// ---------------- technology tree ----------------
+
+export type TechEffect =
+  | { kind: 'click'; mult: number }
+  | { kind: 'production'; building: BuildingId; mult: number }
+  | { kind: 'allProduction'; mult: number }
+  | { kind: 'sell'; mult: number }
+  | { kind: 'housing'; add: number };
+
+export type TechBranch = 'tools' | 'farming' | 'trade' | 'civic';
+export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
+  { id: 'tools', name: 'Tools' },
+  { id: 'farming', name: 'Farming' },
+  { id: 'trade', name: 'Trade' },
+  { id: 'civic', name: 'Civic life' },
+];
+
+export interface TechDef {
+  id: string;
+  name: string;
+  desc: string;
+  branch: TechBranch;
+  /** Column in the tree (0 = first). */
+  tier: number;
+  cost: Cost;
+  requires: string[];
+  /** Island stage (0-based) needed before it can be researched. */
+  stage: number;
+  effects: TechEffect[];
+}
+
+// SAMPLE CONTENT: the structure is final, names, costs and effects are placeholders to be designed.
+export const TECHS: TechDef[] = [
+  { id: 'bronzeTools', name: 'Bronze Tools', desc: 'Each click gathers twice as much.', branch: 'tools', tier: 0, cost: { gold: 15 }, requires: [], stage: 0, effects: [{ kind: 'click', mult: 2 }] },
+  { id: 'ironTools', name: 'Iron Tools', desc: 'Each click gathers twice as much again.', branch: 'tools', tier: 1, cost: { gold: 60 }, requires: ['bronzeTools'], stage: 0, effects: [{ kind: 'click', mult: 2 }] },
+  { id: 'masonry', name: 'Masonry', desc: 'Quarries cut 50% more marble.', branch: 'tools', tier: 2, cost: { gold: 200, planks: 20 }, requires: ['ironTools'], stage: 1, effects: [{ kind: 'production', building: 'quarry', mult: 1.5 }] },
+  { id: 'plough', name: 'Plough', desc: 'Barley fields grow 25% more.', branch: 'farming', tier: 0, cost: { gold: 30 }, requires: [], stage: 0, effects: [{ kind: 'production', building: 'garden', mult: 1.25 }] },
+  { id: 'grafting', name: 'Olive Grafting', desc: 'Olive groves yield 25% more.', branch: 'farming', tier: 1, cost: { gold: 80 }, requires: ['plough'], stage: 0, effects: [{ kind: 'production', building: 'olivegrove', mult: 1.25 }] },
+  { id: 'screwPress', name: 'Screw Press', desc: 'Oil presses work 50% faster.', branch: 'farming', tier: 2, cost: { gold: 250, planks: 30 }, requires: ['grafting'], stage: 1, effects: [{ kind: 'production', building: 'oilpress', mult: 1.5 }] },
+  { id: 'coinage', name: 'Coinage', desc: 'Harbors ship 25% more goods.', branch: 'trade', tier: 0, cost: { gold: 40 }, requires: [], stage: 0, effects: [{ kind: 'sell', mult: 1.25 }] },
+  { id: 'merchantShips', name: 'Merchant Ships', desc: 'Harbors ship 25% more goods.', branch: 'trade', tier: 1, cost: { gold: 150 }, requires: ['coinage'], stage: 1, effects: [{ kind: 'sell', mult: 1.25 }] },
+  { id: 'tradeLeague', name: 'Trade League', desc: 'Harbors ship 50% more goods.', branch: 'trade', tier: 2, cost: { gold: 600, oil: 20 }, requires: ['merchantShips'], stage: 2, effects: [{ kind: 'sell', mult: 1.5 }] },
+  { id: 'courtyards', name: 'Courtyard Houses', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 0, cost: { gold: 50 }, requires: [], stage: 0, effects: [{ kind: 'housing', add: 2 }] },
+  { id: 'wells', name: 'Public Wells', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 1, cost: { gold: 200, stone: 40 }, requires: ['courtyards'], stage: 1, effects: [{ kind: 'housing', add: 2 }] },
+  { id: 'philosophy', name: 'Philosophy', desc: 'All buildings produce 10% more.', branch: 'civic', tier: 2, cost: { gold: 800, oil: 30 }, requires: ['wells', 'screwPress'], stage: 2, effects: [{ kind: 'allProduction', mult: 1.1 }] },
+];

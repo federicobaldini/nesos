@@ -19,11 +19,12 @@ npm run build    # production build in dist/
 - Olive groves grow olives; oil presses turn them into valuable olive oil.
 - Harbors, built on the coast, sell every resource you mark with 💰 for gold.
 - Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks buildings: Oil Press, Carpenter, Kiln, Beacon Tower.
+- Technologies (T) cost drachmae and goods and give permanent bonuses. The tree is wired up with sample content, to be designed.
 - Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.
 
 ## Controls
 
-Left click: gather, select or build. Drag to paint roads. Right or middle drag, or WASD/arrow keys: pan. Scroll: zoom. Esc or right click: cancel.
+Left click: gather, select or build. Drag to paint roads. Right or middle drag, or WASD/arrow keys: pan. Scroll: zoom. T: technologies. Esc or right click: cancel.
 
 ## Code map
 
@@ -35,4 +36,6 @@ Left click: gather, select or build. Drag to paint roads. Right or middle drag, 
 - `src/audio/audio.ts`: generative ancient Greek music (lyre, aulos, frame drum, drone) and synthesized sound effects (Web Audio API, no audio files).
 - `src/ui/hud.ts`: DOM overlay (resource bar, categorized build menu with tooltips, stage and info panels, toasts).
 - `src/ui/menus.ts`: title screen and settings modal.
+- `src/ui/tech.ts`: technology tree modal.
+- `src/ui/icons.ts`: hand-made SVG icons (no emoji).
 - `src/main.ts`: input, game loop, saving.

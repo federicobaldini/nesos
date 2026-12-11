@@ -14,6 +14,7 @@
       <div id="resources"></div>
       <div class="top-right">
         <div id="pop" class="chip" title="Population / max · idle workers"></div>
+        <button id="btn-tech" class="round" title="Technologies (T)"></button>
         <button id="btn-music" class="round" title="Toggle music"></button>
         <button id="btn-settings" class="round" title="Settings"></button>
       </div>
@@ -41,10 +42,19 @@
           <tr><td>Drag</td><td>Paint roads / bulldoze</td></tr>
           <tr><td>Right drag · WASD</td><td>Move the camera</td></tr>
           <tr><td>Scroll</td><td>Zoom</td></tr>
-          <tr><td>R · X · 1–9</td><td>Road · bulldozer · buildings</td></tr>
+          <tr><td>R · X · 1–9</td><td>Road · demolish · buildings</td></tr>
+          <tr><td>T</td><td>Technologies</td></tr>
           <tr><td>Esc · right click</td><td>Cancel</td></tr>
         </table>
         <button class="btn danger" data-action="reset">Start a new island</button>
+      </div>
+    </div>
+
+    <div id="tech" class="modal hidden">
+      <div class="modal-card panel tech-card">
+        <div class="modal-head"><h2>Technologies</h2><button class="x" data-action="close"></button></div>
+        <p class="tech-sub">Spend drachmae and goods on discoveries. Each one improves your polis for good.</p>
+        <div class="tree-scroll"><div class="tree"></div></div>
       </div>
     </div>
 

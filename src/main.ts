@@ -6,6 +6,7 @@ import type { IconId } from './ui/icons';
 import { Renderer } from './render/renderer';
 import { Hud, fmt, type Controller } from './ui/hud';
 import { fillStaticIcons, setupSettings, setupTitleScreen } from './ui/menus';
+import { setupTechTree } from './ui/tech';
 
 const SAVE_KEY = 'isolotto-save-v2';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
@@ -44,6 +45,9 @@ const ctrl: Controller = {
     renderer.selected = b;
     hud.update();
   },
+  openTech() {
+    techTree.open();
+  },
   reset() {
     if (!confirm('Start a new island? Your current progress will be lost.')) return;
     resetting = true;
@@ -68,6 +72,7 @@ game.on((e) => {
 
 fillStaticIcons();
 const settings = setupSettings(() => ctrl.reset());
+const techTree = setupTechTree(game);
 
 // ---------- offline progress ----------
 let welcome: string | null = null;
@@ -186,6 +191,12 @@ canvas.addEventListener(
 const keys = new Set<string>();
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || settings.isOpen() || document.getElementById('title-screen')) return;
+  if (e.key.toLowerCase() === 't') {
+    if (techTree.isOpen()) techTree.close();
+    else techTree.open();
+    return;
+  }
+  if (techTree.isOpen()) return;
   const k = e.key.toLowerCase();
   keys.add(k);
   if (k === 'escape') {
@@ -266,6 +277,7 @@ function frame(now: number) {
   if (now - lastHud > 100) {
     lastHud = now;
     hud.update();
+    techTree.update();
   }
   requestAnimationFrame(frame);
 }

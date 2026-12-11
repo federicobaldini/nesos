@@ -13,6 +13,7 @@ export interface MenuHandlers {
 /** Fill the static icons declared in index.html. */
 export function fillStaticIcons() {
   $('btn-settings').innerHTML = icon('settings');
+  $('btn-tech').innerHTML = icon('scroll');
   document.querySelectorAll<HTMLElement>('.modal-head .x').forEach((b) => (b.innerHTML = icon('close')));
   document.querySelectorAll<HTMLElement>('[data-icon]').forEach((e) => e.insertAdjacentHTML('afterbegin', icon(e.dataset.icon as IconId) + ' '));
 }
