@@ -14,8 +14,10 @@ npm run build    # production build in dist/
 
 - Click pines, marble rocks and fig trees to gather wood, marble and food.
 - Build from the bottom bar (keys 1–9). Woodcutters and quarries get faster with adjacent trees or rocks, up to 3.
-- Every building must touch a road linked to the Agora, or it won't work. Drag to paint roads (R). The bulldozer (X) removes roads and buildings, and clears trees and rocks to free up space.
+- Every building must touch a road linked to the Agora, or it won't work. Drag to paint roads (R). Demolish (X) removes roads and buildings for a few drachmae, and clears trees and rocks for free.
 - Buildings need workers. Cottages raise the population cap, and people need food to grow. Hungry people work at half speed.
+- Choose each building's crew with +/- in its panel: every extra worker adds a little less output.
+- Carriers haul goods along the roads to the Agora or a Storehouse. Far from a depot, output drops; transport technologies upgrade porters to donkeys, ox carts and horse carts.
 - Olive groves grow olives; oil presses turn them into valuable olive oil.
 - Harbors, built on the coast, sell every resource you mark with 💰 for gold.
 - Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks buildings: Oil Press, Carpenter, Kiln, Beacon Tower.
