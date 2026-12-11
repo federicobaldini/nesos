@@ -247,10 +247,11 @@ export class ObjectLayer {
     }));
   }
 
-  /** One hoplite drilling in the yard for each soldier on duty; the yard is empty while they fight raiders. */
+  /** One hoplite drilling in the yard for each soldier at home; the yard is empty while they fight raiders. */
   private hopliteItems(b: Building, x: number, gy: number, t: number): DrawItem[] {
-    if (this.s.game.raids.ashore) return [];
-    return DRILL_RANKS.slice(0, b.assigned).map(([dx, dy]) => ({
+    const { raids, expeditions } = this.s.game;
+    if (raids.ashore) return [];
+    return DRILL_RANKS.slice(0, expeditions.homeAt(b)).map(([dx, dy]) => ({
       d: b.x + b.y + 0.4,
       x: b.x,
       fn: () => this.people.drawHoplite(this.s.ctx, x + dx, gy + dy, t, this.s.cam.zoom * this.s.dpr),

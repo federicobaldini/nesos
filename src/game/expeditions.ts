@@ -5,7 +5,7 @@ import type { Game } from './game';
 import { CENTER, type Point } from './island';
 import { pathLength, seaCourse } from './seaRoutes';
 import type { Rival } from './rivals';
-import { costEntries, type GameEvent } from './types';
+import { costEntries, type Building, type GameEvent } from './types';
 
 export type ExpeditionPhase = 'outbound' | 'fighting' | 'sacking' | 'homebound';
 
@@ -48,6 +48,15 @@ export class Expeditions {
   /** Hoplites away from the island, who cannot defend it. */
   get away() {
     return this.current ? Math.ceil(this.current.soldiers) : 0;
+  }
+  /** Hoplites of this barracks still at home: those away are counted out of the barracks in building order. */
+  homeAt(barracks: Building) {
+    let away = this.away;
+    for (const b of this.game.buildings) {
+      if (b === barracks) return Math.max(0, b.assigned - away);
+      if (b.type === 'barracks') away = Math.max(0, away - b.assigned);
+    }
+    return 0;
   }
   get rival(): Rival | null {
     return this.current ? this.game.rivals.list[this.current.rival] : null;
