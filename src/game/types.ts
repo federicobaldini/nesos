@@ -4,6 +4,7 @@ import { CENTER, SIZE } from './island';
 import type { RaidState } from './raids';
 import type { Expedition } from './expeditions';
 import type { RivalSave } from './rivals';
+import type { TradeSave } from './trade';
 
 export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'noNodes' | 'paused';
 
@@ -30,7 +31,9 @@ export interface SaveData {
   seed: number;
   stage: number;
   res: Record<ResourceId, number>;
-  sell: Record<ResourceId, boolean>;
+  /** Older saves: goods marked for sale, before trade orders. */
+  sell?: Partial<Record<ResourceId, boolean>>;
+  trade?: TradeSave;
   pop: number;
   techs?: string[];
   buildings: { type: BuildingId; x: number; y: number; paused?: boolean; annexed?: boolean }[];
@@ -84,7 +87,7 @@ function migrate(data: OldSave): SaveData {
   if (data.version === 2) data.stage = V2_STAGE_INDEX[data.stage] ?? data.stage;
   if (data.version < 4) {
     const res = data.res as Record<string, number>;
-    const sell = data.sell as Record<string, boolean>;
+    const sell = (data.sell ?? {}) as Record<string, boolean>;
     res.fish = res[OLD_FOOD] ?? 0;
     sell.fish = !!sell[OLD_FOOD];
     delete res[OLD_FOOD];

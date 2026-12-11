@@ -21,7 +21,6 @@ function blankSave(stage: number): SaveData {
     seed: SEED,
     stage,
     res: plenty(),
-    sell: Object.fromEntries(RESOURCE_IDS.map((r) => [r, false])) as SaveData['sell'],
     pop: 0,
     techs: [],
     buildings: [{ type: 'hall', x: CENTER, y: CENTER }],
@@ -41,7 +40,7 @@ export function citySave(): SaveData {
   const game = new Game({ ...blankSave(STAGES.length - 1), techs: TECHS.map((t) => t.id) });
   layRoads(game);
   fillBlocks(game);
-  for (const r of RESOURCE_IDS) game.sell[r] = true;
+  for (const r of RESOURCE_IDS) game.trade.setMode(r, 'sell');
   for (let s = 0; s < WARMUP_SECONDS; s++) {
     game.tick(1);
     Object.assign(game.res, plenty());

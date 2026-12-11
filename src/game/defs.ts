@@ -89,7 +89,7 @@ export const RESOURCE_GROUPS: { id: Exclude<ResourceGroup, 'core'>; name: string
 
 export interface ResourceDef {
   name: string;
-  /** Drachmae earned per unit when sold at a harbor (0 = not sellable). */
+  /** Value of one unit in drachmae, which trade partners' prices are multiples of (0 = not traded). */
   price: number;
   /** core: always in the top bar; the others are listed in the Goods panel. */
   group: ResourceGroup;
@@ -333,7 +333,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   harbor: {
     name: 'Harbor',
-    desc: 'Ships goods marked for sale to other cities for drachmae. Build on the coast, facing the open sea.',
+    desc: 'Sells and buys goods with the ports you trade with (the Trade button at the top). Build on the coast, facing the open sea.',
     stage: 0,
     cost: { wood: 25, stone: 10 },
     workers: 2,
@@ -430,7 +430,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   lighthouse: {
     name: 'Beacon Tower',
-    desc: 'Its fire guides merchant ships: harbors sell 50% faster. Build on the coast, facing the open sea. Only one.',
+    desc: 'Its fire guides merchant ships: harbors trade 50% faster. Build on the coast, facing the open sea. Only one.',
     stage: 5,
     cost: { terracotta: 60, bronze: 20, gold: 500 },
     workers: 1,
@@ -528,10 +528,94 @@ export const ROAD_COST: Cost = { stone: 1 };
 export const DEMOLISH_COST = { road: 1, building: 10 };
 /** Resources given by clearing a tree or rock with the demolish tool. */
 export const CLEAR_NODE_YIELD = 5;
-/** Harbors sell this much faster while the Beacon Tower burns. */
+/** Harbors trade this much faster while the Beacon Tower burns. */
 export const BEACON_SELL_MULT = 1.5;
 /** Most nodes that count toward a building's output. */
 export const MAX_ADJACENT_NODES = 3;
+
+// ---------------- trade ----------------
+
+export type PartnerId = 'coasts' | 'naukratis' | 'cyprus' | 'tyre' | 'pontus' | 'corinth';
+
+export interface PartnerDef {
+  name: string;
+  desc: string;
+  /** Island stage (0-based) from which a route can be opened. */
+  stage: number;
+  /** Paid once to open the route; nothing for a route open from the start. */
+  cost: Cost;
+  /** Goods it buys from the player, as multiples of the good's value; '*' covers every good not listed. */
+  buys: Partial<Record<ResourceId | '*', number>>;
+  /** Goods it sells to the player, as multiples of the good's value. */
+  sells: Partial<Record<ResourceId, number>>;
+}
+
+/**
+ * Far ports the harbors trade with. Each one pays well for a few goods and sells others.
+ * Every good's lowest asking price, after the cheapest-purchase technology, stays above the best price paid for it,
+ * so buying a good and selling it again never pays.
+ */
+export const PARTNERS: Record<PartnerId, PartnerDef> = {
+  coasts: {
+    name: 'Nearby coasts',
+    desc: 'Fishing villages along the shore: they take any good at its plain value and sell the basics dear.',
+    stage: 0,
+    cost: {},
+    buys: { '*': 1 },
+    sells: { wood: 2, stone: 2, fish: 2, grain: 2 },
+  },
+  naukratis: {
+    name: 'Naukratis',
+    desc: 'The Greek market on the Nile: rich in barley and papyrus, thirsty for oil and wine.',
+    stage: 1,
+    cost: { gold: 200 },
+    buys: { oil: 1.4, wine: 1.5 },
+    sells: { grain: 1.4, paper: 1.5 },
+  },
+  cyprus: {
+    name: 'Cyprus',
+    desc: 'The copper island: it sells ore and bronze, and needs timber for its furnaces and ships.',
+    stage: 2,
+    cost: { gold: 400, planks: 40 },
+    buys: { planks: 1.5, wine: 1.3, oil: 1.2 },
+    sells: { ore: 1.4, bronze: 1.8 },
+  },
+  tyre: {
+    name: 'Tyre',
+    desc: 'Phoenician dyers: they buy wool, oil and figs and sell cloth dyed purple.',
+    stage: 2,
+    cost: { gold: 500, oil: 20 },
+    buys: { wool: 1.3, oil: 1.3, figs: 1.5 },
+    sells: { cloth: 1.6 },
+  },
+  pontus: {
+    name: 'Pontus',
+    desc: 'Colonies on the far shores of the Black Sea: grain and wool for wine, oil, cloth and tiles.',
+    stage: 3,
+    cost: { gold: 900, wine: 40 },
+    buys: { wine: 1.6, oil: 1.5, terracotta: 1.5, cloth: 1.3 },
+    sells: { grain: 1.3, wool: 1.6 },
+  },
+  corinth: {
+    name: 'Corinth',
+    desc: 'The great market between two seas: it pays most for bronze and scrolls, and sells sawn timber.',
+    stage: 4,
+    cost: { gold: 1800, bronze: 40 },
+    buys: { bronze: 1.5, scrolls: 1.5, terracotta: 1.3 },
+    sells: { planks: 1.8 },
+  },
+};
+export const PARTNER_IDS = Object.keys(PARTNERS) as PartnerId[];
+
+export type OrderMode = 'hold' | 'sell' | 'buy';
+
+export const TRADE = {
+  /** Stock limits the player steps through: harbors sell what is above it, or buy until it is reached. */
+  limits: [0, 10, 25, 50, 100, 200, 500, 1000, 2000],
+  /** Limit of a new sell order, and of a new buy order. */
+  sellLimit: 0,
+  buyLimit: 50,
+};
 
 // ---------------- transport ----------------
 
@@ -734,10 +818,15 @@ export type TechEffect =
   | { kind: 'click'; mult: number }
   | { kind: 'production'; building: BuildingId; mult: number }
   | { kind: 'allProduction'; mult: number }
+  /** Goods harbors ship each second, sold or bought. */
   | { kind: 'sell'; mult: number }
+  /** Price of the goods bought from trade partners. */
+  | { kind: 'buyPrice'; mult: number }
+  /** Cost of opening a trade route. */
+  | { kind: 'routeCost'; mult: number }
   | { kind: 'housing'; add: number }
   | { kind: 'transport'; tier: number }
-  /** Sale price of one good. */
+  /** Value of one good, which every partner's price for it follows. */
   | { kind: 'price'; res: ResourceId; mult: number }
   /** Food eaten per citizen. */
   | { kind: 'foodUse'; mult: number }
@@ -797,7 +886,7 @@ export const TECHS: TechDef[] = [
   { id: 'masonry', name: 'Masonry', desc: 'Quarries cut 50% more marble.', branch: 'crafts', tier: 2, cost: { gold: 340, planks: 35 }, requires: ['ironTools'], stage: 1, effects: [{ kind: 'production', building: 'quarry', mult: 1.5 }] },
   { id: 'deepShafts', name: 'Deep Shafts', desc: 'Timbered galleries: copper mines dig 50% more ore.', branch: 'crafts', tier: 3, cost: { gold: 660, planks: 90 }, requires: ['masonry'], stage: 2, effects: [{ kind: 'production', building: 'mine', mult: 1.5 }] },
   { id: 'bronzeCasting', name: 'Bronze Casting', desc: 'Foundries cast 50% more bronze.', branch: 'crafts', tier: 4, cost: { gold: 1100, ore: 170 }, requires: ['deepShafts'], stage: 3, effects: [{ kind: 'production', building: 'foundry', mult: 1.5 }] },
-  { id: 'lostWax', name: 'Lost-Wax Casting', desc: 'Fine bronze statuettes: bronze sells for 50% more, kilns fire 30% more.', branch: 'crafts', tier: 5, cost: { gold: 2450, bronze: 110, wisdom: 70 }, requires: ['bronzeCasting'], stage: 4, effects: [{ kind: 'price', res: 'bronze', mult: 1.5 }, { kind: 'production', building: 'kiln', mult: 1.3 }] },
+  { id: 'lostWax', name: 'Lost-Wax Casting', desc: 'Fine bronze statuettes: bronze is worth 50% more, kilns fire 30% more.', branch: 'crafts', tier: 5, cost: { gold: 2450, bronze: 110, wisdom: 70 }, requires: ['bronzeCasting'], stage: 4, effects: [{ kind: 'price', res: 'bronze', mult: 1.5 }, { kind: 'production', building: 'kiln', mult: 1.3 }] },
 
   // Farming: food, olives and oil
   { id: 'plough', name: 'Plough', desc: 'Barley fields grow 25% more.', branch: 'farming', tier: 0, cost: { gold: 30 }, requires: [], stage: 0, effects: [{ kind: 'production', building: 'garden', mult: 1.25 }] },
@@ -808,11 +897,11 @@ export const TECHS: TechDef[] = [
   { id: 'granaries', name: 'Granaries', desc: 'Grain kept dry in sealed jars: people eat 25% less food.', branch: 'farming', tier: 5, cost: { gold: 1750, terracotta: 180, wisdom: 70 }, requires: ['cropRotation'], stage: 5, effects: [{ kind: 'foodUse', mult: 0.75 }] },
 
   // Sea & trade: fishing, harbors and prices
-  { id: 'coinage', name: 'Coinage', desc: 'Harbors ship 25% more goods.', branch: 'sea', tier: 0, cost: { gold: 40 }, requires: [], stage: 0, effects: [{ kind: 'sell', mult: 1.25 }] },
+  { id: 'coinage', name: 'Coinage', desc: 'Harbors ship 25% more goods, sold or bought.', branch: 'sea', tier: 0, cost: { gold: 40 }, requires: [], stage: 0, effects: [{ kind: 'sell', mult: 1.25 }] },
   { id: 'fishingNets', name: 'Fishing Nets', desc: 'Fishing huts catch 50% more fish.', branch: 'sea', tier: 1, cost: { gold: 80, wood: 50 }, requires: ['coinage'], stage: 0, effects: [{ kind: 'production', building: 'fishery', mult: 1.5 }] },
-  { id: 'merchantShips', name: 'Merchant Ships', desc: 'Harbors ship 25% more goods.', branch: 'sea', tier: 2, cost: { gold: 260, planks: 50 }, requires: ['fishingNets'], stage: 1, effects: [{ kind: 'sell', mult: 1.25 }] },
-  { id: 'tradeLeague', name: 'Trade League', desc: 'Harbors ship 50% more goods.', branch: 'sea', tier: 3, cost: { gold: 1300, oil: 45 }, requires: ['merchantShips'], stage: 3, effects: [{ kind: 'sell', mult: 1.5 }] },
-  { id: 'stampedAmphorae', name: 'Stamped Amphorae', desc: 'Trusted seals on every jar: olive oil and terracotta sell for 30% more.', branch: 'sea', tier: 4, cost: { gold: 1400, terracotta: 110, wisdom: 30 }, requires: ['tradeLeague'], stage: 4, effects: [{ kind: 'price', res: 'oil', mult: 1.3 }, { kind: 'price', res: 'terracotta', mult: 1.3 }] },
+  { id: 'merchantShips', name: 'Merchant Ships', desc: 'Harbors ship 25% more goods, and new trade routes cost half.', branch: 'sea', tier: 2, cost: { gold: 260, planks: 50 }, requires: ['fishingNets'], stage: 1, effects: [{ kind: 'sell', mult: 1.25 }, { kind: 'routeCost', mult: 0.5 }] },
+  { id: 'tradeLeague', name: 'Trade League', desc: 'Harbors ship 50% more goods, and partners sell to you 15% cheaper.', branch: 'sea', tier: 3, cost: { gold: 1300, oil: 45 }, requires: ['merchantShips'], stage: 3, effects: [{ kind: 'sell', mult: 1.5 }, { kind: 'buyPrice', mult: 0.85 }] },
+  { id: 'stampedAmphorae', name: 'Stamped Amphorae', desc: 'Trusted seals on every jar: olive oil and terracotta are worth 30% more.', branch: 'sea', tier: 4, cost: { gold: 1400, terracotta: 110, wisdom: 30 }, requires: ['tradeLeague'], stage: 4, effects: [{ kind: 'price', res: 'oil', mult: 1.3 }, { kind: 'price', res: 'terracotta', mult: 1.3 }] },
   { id: 'astronomy', name: 'Astronomy', desc: 'Sailors steer by the stars: harbors ship 30% more goods.', branch: 'sea', tier: 5, cost: { gold: 2800, wisdom: 140 }, requires: ['stampedAmphorae', 'mathematics'], stage: 5, effects: [{ kind: 'sell', mult: 1.3 }] },
 
   // Transport: carriers and roads
@@ -836,15 +925,15 @@ export const TECHS: TechDef[] = [
   { id: 'inkRecipes', name: 'Ink Recipes', desc: 'Better soot ink: scriptoria copy 30% more scrolls.', branch: 'learning', tier: 2, cost: { gold: 340, oil: 35 }, requires: ['writing'], stage: 4, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.3 }] },
   { id: 'philosophy', name: 'Philosophy', desc: 'All buildings produce 10% more.', branch: 'learning', tier: 3, cost: { gold: 880, wisdom: 35 }, requires: ['inkRecipes'], stage: 4, effects: [{ kind: 'allProduction', mult: 1.1 }] },
   { id: 'mathematics', name: 'Mathematics', desc: 'Schools and the Academy produce 50% more wisdom.', branch: 'learning', tier: 4, cost: { gold: 1400, wisdom: 70 }, requires: ['philosophy'], stage: 5, effects: [{ kind: 'production', building: 'school', mult: 1.5 }, { kind: 'production', building: 'academy', mult: 1.5 }] },
-  { id: 'library', name: 'Great Library', desc: 'Scriptoria copy 50% more scrolls and papyrus sells for 50% more.', branch: 'learning', tier: 5, cost: { gold: 2450, scrolls: 140, wisdom: 110 }, requires: ['mathematics'], stage: 6, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.5 }, { kind: 'price', res: 'paper', mult: 1.5 }] },
+  { id: 'library', name: 'Great Library', desc: 'Scriptoria copy 50% more scrolls and papyrus is worth 50% more.', branch: 'learning', tier: 5, cost: { gold: 2450, scrolls: 140, wisdom: 110 }, requires: ['mathematics'], stage: 6, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.5 }, { kind: 'price', res: 'paper', mult: 1.5 }] },
 
   // Household: bread, figs, wool and cloth, wine
   { id: 'donkeyMills', name: 'Donkey Mills', desc: 'A donkey at the millstone instead of hand querns: mills grind 50% more.', branch: 'household', tier: 0, cost: { gold: 45 }, requires: [], stage: 0, effects: [{ kind: 'production', building: 'mill', mult: 1.5 }] },
   { id: 'figDrying', name: 'Sun-dried Figs', desc: 'Figs dried on rooftops keep all year: fig orchards yield 50% more.', branch: 'household', tier: 1, cost: { gold: 100, wood: 50 }, requires: ['donkeyMills'], stage: 0, effects: [{ kind: 'production', building: 'orchard', mult: 1.5 }] },
   { id: 'shears', name: 'Iron Shears', desc: 'Sheep shorn instead of plucked: sheepfolds give 50% more wool.', branch: 'household', tier: 2, cost: { gold: 340, planks: 35 }, requires: ['figDrying'], stage: 1, effects: [{ kind: 'production', building: 'fold', mult: 1.5 }] },
   { id: 'warpLoom', name: 'Warp-weighted Loom', desc: 'Taller looms with clay weights: weavers make 50% more cloth.', branch: 'household', tier: 3, cost: { gold: 660, wool: 90 }, requires: ['shears'], stage: 2, effects: [{ kind: 'production', building: 'weaver', mult: 1.5 }] },
-  { id: 'symposium', name: 'Symposium', desc: 'Wine, songs and debate: wine sells for 50% more and vineyards grow 30% more.', branch: 'household', tier: 4, cost: { gold: 1400, wine: 110, wisdom: 30 }, requires: ['warpLoom'], stage: 4, effects: [{ kind: 'price', res: 'wine', mult: 1.5 }, { kind: 'production', building: 'vineyard', mult: 1.3 }] },
-  { id: 'purpleDye', name: 'Purple Dye', desc: 'Dye from sea snails, worth its weight in silver: cloth sells for 60% more.', branch: 'household', tier: 5, cost: { gold: 2450, cloth: 140, wisdom: 70 }, requires: ['symposium'], stage: 5, effects: [{ kind: 'price', res: 'cloth', mult: 1.6 }] },
+  { id: 'symposium', name: 'Symposium', desc: 'Wine, songs and debate: wine is worth 50% more and vineyards grow 30% more.', branch: 'household', tier: 4, cost: { gold: 1400, wine: 110, wisdom: 30 }, requires: ['warpLoom'], stage: 4, effects: [{ kind: 'price', res: 'wine', mult: 1.5 }, { kind: 'production', building: 'vineyard', mult: 1.3 }] },
+  { id: 'purpleDye', name: 'Purple Dye', desc: 'Dye from sea snails, worth its weight in silver: cloth is worth 60% more.', branch: 'household', tier: 5, cost: { gold: 2450, cloth: 140, wisdom: 70 }, requires: ['symposium'], stage: 5, effects: [{ kind: 'price', res: 'cloth', mult: 1.6 }] },
 
   // Warfare: hoplites in the barracks, the rival islands, their attacks and yours
   { id: 'envoys', name: 'Envoys', desc: 'Guest-friends on the rival islands bring news and stir up quarrels: rivals grow 25% slower.', branch: 'war', tier: 0, cost: { gold: 160, oil: 20 }, requires: [], stage: 1, effects: [{ kind: 'rivalGrowth', mult: 0.75 }] },

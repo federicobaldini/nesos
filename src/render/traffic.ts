@@ -158,7 +158,7 @@ export class Traffic {
     const here = b.y * SIZE + b.x;
     if (def.sells) {
       // the harbor fetches its most valuable good for sale from a depot
-      const res = RESOURCE_IDS.filter((r) => game.sell[r] && game.res[r] >= 1).sort((a, c) => game.bonuses.price(c) - game.bonuses.price(a))[0];
+      const res = RESOURCE_IDS.filter((r) => game.trade.shipping(r)).sort((a, c) => game.bonuses.price(c) - game.bonuses.price(a))[0];
       const road = game.haulPath(b);
       return res && road.length ? { res, path: [here, ...road].reverse() } : null;
     }
@@ -215,5 +215,5 @@ export class Traffic {
 }
 
 function usesGood(game: Game, def: BuildingDef, r: ResourceId) {
-  return (!!RESOURCES[r].edible && !!def.popCap) || !!def.consumes?.[r] || (!!def.sells && game.sell[r]);
+  return (!!RESOURCES[r].edible && !!def.popCap) || !!def.consumes?.[r] || (!!def.sells && game.trade.shipping(r));
 }

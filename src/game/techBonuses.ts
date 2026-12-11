@@ -35,6 +35,12 @@ export class TechBonuses {
   get sellMult() {
     return this.mult((e) => (e.kind === 'sell' ? e.mult : undefined));
   }
+  get buyPriceMult() {
+    return this.mult((e) => (e.kind === 'buyPrice' ? e.mult : undefined));
+  }
+  get routeCostMult() {
+    return this.mult((e) => (e.kind === 'routeCost' ? e.mult : undefined));
+  }
   get clickPower() {
     return this.mult((e) => (e.kind === 'click' ? e.mult : undefined));
   }
@@ -65,7 +71,7 @@ export class TechBonuses {
   get rivalGrowthMult() {
     return this.mult((e) => (e.kind === 'rivalGrowth' ? e.mult : undefined));
   }
-  /** Drachmae paid by harbors for one unit of a good. */
+  /** Value of one unit of a good in drachmae: trade partners pay and ask multiples of it. */
   price(r: ResourceId) {
     return RESOURCES[r].price * this.mult((e) => (e.kind === 'price' && e.res === r ? e.mult : undefined));
   }

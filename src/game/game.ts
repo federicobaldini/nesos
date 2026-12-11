@@ -10,7 +10,6 @@ import {
   HAUL_MAX_LOSS,
   NODES,
   RAID,
-  RESOURCE_IDS,
   ROAD_COST,
   STAGES,
   TECHS,
@@ -30,6 +29,7 @@ import { Rivals, type Rival } from './rivals';
 import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
 import { TechBonuses } from './techBonuses';
+import { Trade } from './trade';
 import { costEntries, tileCoords, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
 
 /** Resources a new island starts with. */
@@ -41,7 +41,6 @@ export class Game {
   readonly tiles: Tile[];
   stage = 0;
   res = zeroRes();
-  sell = Object.fromEntries(RESOURCE_IDS.map((r) => [r, false])) as Record<ResourceId, boolean>;
   pop = START_POP;
   /** Researched technology ids. */
   techs = new Set<string>();
@@ -58,6 +57,8 @@ export class Game {
   readonly map: IslandMap;
   readonly network: RoadNetwork;
   readonly raids = new Raids(this, (e) => this.emit(e));
+  /** Trade routes and the standing order for each good. */
+  readonly trade = new Trade(this, (e) => this.emit(e));
   /** The player's own attacks on the rival islands. */
   readonly expeditions = new Expeditions(this, (e) => this.emit(e));
   /** The rival islands out at sea, where the raiders come from. */
@@ -87,7 +88,7 @@ export class Game {
   private load(save: SaveData) {
     this.stage = Math.min(save.stage, STAGES.length - 1);
     Object.assign(this.res, save.res);
-    Object.assign(this.sell, save.sell);
+    this.trade.load(save.trade, save.sell);
     this.pop = save.pop;
     for (const id of save.techs ?? []) this.techs.add(id);
     for (const i of save.inlets ?? []) this.map.inlets.add(i);
@@ -121,7 +122,7 @@ export class Game {
       seed: this.seed,
       stage: this.stage,
       res: { ...this.res },
-      sell: { ...this.sell },
+      trade: this.trade.toSave(),
       pop: this.pop,
       techs: [...this.techs],
       buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y, ...(b.paused ? { paused: true } : {}), ...(b.annexed ? { annexed: true } : {}) })),
@@ -263,7 +264,7 @@ export class Game {
   canAfford(c: Cost) {
     return costEntries(c).every(([r, v]) => this.res[r] >= v);
   }
-  private pay(c: Cost) {
+  pay(c: Cost) {
     for (const [r, v] of costEntries(c)) this.res[r] -= v;
   }
   private refund(c: Cost, share = 1) {
@@ -295,7 +296,7 @@ export class Game {
     this.addBuilding(type, x, y);
     if (!BUILDINGS[type].decor && !this.isLinked({ x, y })) this.toast('Connect it to the Agora with a road (R) so it can work.');
     if (type === 'harbor' && this.count('harbor') === 1)
-      this.toast('Your harbor sells the goods marked for sale: use the coin buttons on the resources at the top.');
+      this.toast('Your harbor trades for you: open the Trade panel at the top to choose what to sell or buy, and with whom.');
     return true;
   }
 

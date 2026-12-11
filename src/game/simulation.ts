@@ -1,4 +1,4 @@
-// One simulation step: feed and grow the population, staff buildings, run production, and sell at the harbors.
+// One simulation step: feed and grow the population, staff buildings, run production, and trade at the harbors.
 import {
   BEACON_SELL_MULT,
   BUILDINGS,
@@ -7,7 +7,6 @@ import {
   MAX_ADJACENT_NODES,
   POP_GROWTH,
   RESOURCE_IDS,
-  RESOURCES,
   type ResourceId,
 } from './defs';
 import type { Game } from './game';
@@ -31,7 +30,7 @@ export function simulate(game: Game, dt: number) {
   const beacon = game.buildings.some((b) => b.type === 'lighthouse' && b.status === 'ok');
   let sellCap = 0;
   for (const b of game.buildings) sellCap += runBuilding(game, b, morale, beacon, dt, flow);
-  sell(game, sellCap * dt, dt, flow);
+  game.trade.step(sellCap * dt, dt, flow);
   const k = Math.min(1, dt * RATE_SMOOTHING);
   for (const r of RESOURCE_IDS) game.rates[r] += (flow[r] - game.rates[r]) * k;
 }
@@ -87,7 +86,7 @@ function idleStatus(game: Game, b: Building) {
   return null;
 }
 
-/** Run one building: use its inputs, make its outputs. Returns the goods per second it can sell. */
+/** Run one building: use its inputs, make its outputs. Returns the goods per second it can ship. */
 function runBuilding(game: Game, b: Building, morale: number, beacon: boolean, dt: number, flow: Flow) {
   const def = BUILDINGS[b.type];
   if (def.decor) return 0;
@@ -127,20 +126,4 @@ function consume(game: Game, inputs: Partial<Flow>, mult: number, dt: number, fl
     flow[r] -= used / dt;
   }
   return ratio;
-}
-
-/** Harbors ship the most valuable selected goods first, up to their capacity. */
-function sell(game: Game, budget: number, dt: number, flow: Flow) {
-  const order = RESOURCE_IDS.filter((r) => game.sell[r] && RESOURCES[r].price > 0).sort((a, b) => game.bonuses.price(b) - game.bonuses.price(a));
-  for (const r of order) {
-    if (budget <= 0) break;
-    const amt = Math.min(budget, game.res[r]);
-    if (amt <= 0) continue;
-    game.res[r] -= amt;
-    budget -= amt;
-    const gold = amt * game.bonuses.price(r);
-    game.res.gold += gold;
-    flow[r] -= amt / dt;
-    flow.gold += gold / dt;
-  }
 }
