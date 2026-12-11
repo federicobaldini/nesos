@@ -31,20 +31,33 @@ const from = new Int32Array(SIZE * SIZE);
 const seen = new Uint32Array(SIZE * SIZE);
 let search = 0;
 
-/** Tiles where buildings stand, kept until the buildings change. */
-let blocked: { revision: string; tiles: Set<number> } | null = null;
+/** Cost of the tiles that are not plain ground: buildings everywhere, and the woods and streets of the rival towns. Kept until they change. */
+let costly: { revision: string; tiles: Map<number, number> } | null = null;
 
-function buildingTiles(game: Game) {
-  const revision = `${game.mapRevision}|${game.buildings.length}|${game.buildings[game.buildings.length - 1]?.id}`;
-  if (blocked?.revision !== revision) blocked = { revision, tiles: new Set(game.buildings.map((b) => tileIndex(b.x, b.y))) };
-  return blocked.tiles;
+function costlyTiles(game: Game) {
+  const rivals = game.rivals.free.map((r) => `${r.stage}|${r.standing().length}|${r.nodes().length}`).join('|');
+  const revision = `${game.mapRevision}|${game.buildings.length}|${game.buildings[game.buildings.length - 1]?.id}|${rivals}`;
+  if (costly?.revision === revision) return costly.tiles;
+  const tiles = new Map<number, number>();
+  for (const r of game.rivals.free) {
+    for (const k of r.roads()) {
+      const [x, y] = k.split(',').map(Number);
+      tiles.set(tileIndex(x, y), ROAD_COST);
+    }
+    for (const t of r.nodes()) tiles.set(tileIndex(t.x, t.y), NODE_COST);
+    for (const b of r.standing()) tiles.set(tileIndex(b.x, b.y), BUILDING_COST);
+  }
+  for (const b of game.buildings) tiles.set(tileIndex(b.x, b.y), BUILDING_COST);
+  costly = { revision, tiles };
+  return tiles;
 }
 
 /** Cost of walking onto a tile; Infinity over water. */
-function tileCost(game: Game, x: number, y: number, buildings: Set<number>) {
+function tileCost(game: Game, x: number, y: number, costs: Map<number, number>) {
   if (!game.inBounds(x, y) || !game.isGround(x, y)) return Infinity;
+  const known = costs.get(tileIndex(x, y));
+  if (known !== undefined) return known;
   if (!game.isActive(x, y)) return GROUND_COST;
-  if (buildings.has(tileIndex(x, y))) return BUILDING_COST;
   if (game.tileAt(x, y)!.node) return NODE_COST;
   return game.isRoad(x, y) ? ROAD_COST : GROUND_COST;
 }
@@ -60,7 +73,7 @@ export function landPath(game: Game, fx: number, fy: number, tx: number, ty: num
   const gy = Math.round(ty);
   const goal = tileIndex(gx, gy);
   if (!game.inBounds(sx, sy) || !game.inBounds(gx, gy)) return [[tx, ty]];
-  const buildings = buildingTiles(game);
+  const costs = costlyTiles(game);
   const open = new Heap();
   search++;
   const start = tileIndex(sx, sy);
@@ -79,7 +92,7 @@ export function landPath(game: Game, fx: number, fy: number, tx: number, ty: num
     for (const [dx, dy, len] of STEPS) {
       const nx = x + dx;
       const ny = y + dy;
-      const step = tileCost(game, nx, ny, buildings);
+      const step = tileCost(game, nx, ny, costs);
       // no cutting a corner of the shore
       if (step === Infinity || (dx && dy && (!game.isGround(x + dx, y) || !game.isGround(x, y + dy)))) continue;
       const n = tileIndex(nx, ny);
