@@ -262,7 +262,7 @@ function amphora(ctx: Ctx, x: number, y: number, s = 1) {
 }
 
 /** Greek ship: dark hull, painted eye on the prow, square striped sail when `sail` is set. */
-function ship(ctx: Ctx, x: number, y: number, t: number, sail: boolean) {
+export function ship(ctx: Ctx, x: number, y: number, t: number, sail: boolean) {
   const by = y + Math.sin(t * 2 + x) * 1.5;
   poly(ctx, [x - 14, by - 6, x + 12, by - 5, x + 16, by - 9, x + 9, by + 3, x - 10, by + 3], PAL.hull);
   poly(ctx, [x - 13, by - 4, x + 12, by - 3, x + 11, by - 1, x - 12, by - 2], PAL.terracotta);

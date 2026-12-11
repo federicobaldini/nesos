@@ -3,7 +3,7 @@ import { BUILDINGS, RESOURCES, RESOURCE_IDS, type BuildingId, type ResourceId, t
 import type { Building, Game } from '../game/game';
 import { CENTER, SIZE } from '../game/island';
 import { iconImage, type IconId } from '../ui/icons';
-import { HH, HW, diamond, diamondPath, drawBuilding, drawCarrier, drawNode, drawPerson, poly, shade } from './art';
+import { HH, HW, diamond, diamondPath, drawBuilding, drawCarrier, drawNode, drawPerson, poly, shade, ship } from './art';
 
 export const LAND_H = 10;
 
@@ -53,6 +53,8 @@ const MAX_TRIP = 40;
 const MAX_STROLLERS = 20;
 /** Seconds between trips of a building working at full speed. */
 const TRIP_EVERY = 30;
+/** Ships and fishing boats: seconds of one round (moored, out to sea and back). */
+const VOYAGE_PERIOD = { harbor: 70, fishery: 45 };
 /** Seconds per tile for each transport tier. */
 const TIER_PACE = [0.95, 0.85, 1.0, 0.6];
 
@@ -434,11 +436,32 @@ export class Renderer {
             stage: game.stage,
             variant: b.id,
             working: b.status === 'ok',
-            water: wd ? iso(wd[0], wd[1]) : undefined,
           });
           ctx.restore();
         },
       });
+      // harbor ships and fishing boats: moored most of the time, now and then out to sea and back
+      if (wd && (b.type === 'harbor' || b.type === 'fishery')) {
+        const room = this.seaRoom(b, wd[0], wd[1]);
+        const v = b.status === 'ok' ? this.voyage(b, t, room) : { dist: 0, back: false };
+        const k = 0.95 + v.dist;
+        const bx = b.x + wd[0] * k;
+        const by = b.y + wd[1] * k;
+        const sp = iso(bx, by);
+        const out = iso(wd[0], wd[1]).x;
+        const flip = v.dist > 0 && (v.back ? out > 0 : out < 0);
+        items.push({
+          d: bx + by,
+          x: bx,
+          fn: () => {
+            ctx.save();
+            ctx.translate(sp.x, gy - p.y + sp.y + 10);
+            if (flip) ctx.scale(-1, 1);
+            ship(ctx, 0, 0, t + b.id, b.type === 'harbor');
+            ctx.restore();
+          },
+        });
+      }
     }
 
 
@@ -573,6 +596,24 @@ export class Renderer {
       if (!res || !path || path.length < 2 || path.length > MAX_TRIP) continue;
       this.carriers.push({ path, start: t, pace: TIER_PACE[tier] * (0.9 + Math.random() * 0.2), res, tier, variant: Math.floor(Math.random() * 1000) });
     }
+  }
+
+  /** How far (in tiles) a coastal building's boat is from its mooring, and whether it is heading back. */
+  private voyage(b: Building, t: number, room: number): { dist: number; back: boolean } {
+    const period = b.type === 'harbor' ? VOYAGE_PERIOD.harbor : VOYAGE_PERIOD.fishery;
+    const ph = (((t + b.id * 17.3) % period) + period) % period / period;
+    const ease = (k: number) => k * k * (3 - 2 * k);
+    if (ph < 0.5 || room < 1) return { dist: 0, back: false };
+    if (ph < 0.72) return { dist: room * ease((ph - 0.5) / 0.22), back: false };
+    if (ph < 0.78) return { dist: room, back: false };
+    return { dist: room * (1 - ease((ph - 0.78) / 0.22)), back: true };
+  }
+
+  /** Open water in front of a coastal building, in tiles (boats sail at most this far). */
+  private seaRoom(b: Building, dx: number, dy: number) {
+    let k = 1;
+    while (k < 7 && !this.game.isActive(b.x + dx * (k + 1), b.y + dy * (k + 1))) k++;
+    return k - 0.95;
   }
 
   /** Idle citizens stroll on the roads around the Agora and the storehouses. */
