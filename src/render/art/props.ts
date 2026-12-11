@@ -1,0 +1,119 @@
+// Small props shared by buildings: logs, sacks, amphorae, columns, statues, olive trees and ships.
+import { HW, HH, PAL, shade, poly, box, circle, type Ctx } from './primitives';
+
+export function logs(ctx: Ctx, x: number, y: number) {
+  for (const [dx, dy] of [
+    [0, 0],
+    [6, 3],
+    [3, -3],
+  ]) {
+    circle(ctx, x + dx, y + dy, 3.2, '#8a5a34');
+    circle(ctx, x + dx, y + dy, 1.6, '#e0b57c');
+  }
+}
+
+export function sack(ctx: Ctx, x: number, y: number) {
+  ctx.beginPath();
+  ctx.ellipse(x, y - 3, 3.4, 3.6, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#d8c39a';
+  ctx.fill();
+  ctx.fillStyle = '#b29a6c';
+  ctx.fillRect(x - 1.2, y - 7.5, 2.4, 1.6);
+}
+
+/** Amphora with a black-figure band. */
+export function amphora(ctx: Ctx, x: number, y: number, s = 1) {
+  ctx.beginPath();
+  ctx.ellipse(x, y - 5 * s, 3.5 * s, 5 * s, 0, 0, Math.PI * 2);
+  ctx.fillStyle = PAL.terracotta;
+  ctx.fill();
+  ctx.fillStyle = PAL.blackFigure;
+  ctx.fillRect(x - 3.4 * s, y - 6.5 * s, 6.8 * s, 2.6 * s);
+  ctx.fillRect(x - 1.5 * s, y - 12 * s, 3 * s, 3 * s);
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.fillRect(x - 2 * s, y - 9 * s, 1.2 * s, 2.5 * s);
+}
+
+/** Greek ship: dark hull, painted eye on the prow, square striped sail when `sail` is set. */
+export function ship(ctx: Ctx, x: number, y: number, t: number, sail: boolean) {
+  const by = y + Math.sin(t * 2 + x) * 1.5;
+  poly(ctx, [x - 14, by - 6, x + 12, by - 5, x + 16, by - 9, x + 9, by + 3, x - 10, by + 3], PAL.hull);
+  poly(ctx, [x - 13, by - 4, x + 12, by - 3, x + 11, by - 1, x - 12, by - 2], PAL.terracotta);
+  circle(ctx, x + 10, by - 5, 1.6, '#f6f1e4');
+  circle(ctx, x + 10.3, by - 5, 0.8, PAL.blackFigure);
+  if (sail) {
+    ctx.strokeStyle = PAL.woodDark;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 1, by - 5);
+    ctx.lineTo(x - 1, by - 28);
+    ctx.stroke();
+    const w = Math.sin(t * 1.5) * 1;
+    poly(ctx, [x - 10, by - 26, x + 8, by - 26, x + 8 + w, by - 11, x - 10 + w, by - 11], PAL.sail);
+    for (let i = 0; i < 3; i++)
+      poly(ctx, [x - 10 + i * 6, by - 26, x - 7 + i * 6, by - 26, x - 7 + i * 6 + w, by - 11, x - 10 + i * 6 + w, by - 11], 'rgba(207,106,67,0.75)');
+  } else {
+    // oars
+    ctx.strokeStyle = PAL.woodDark;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 3; i++) {
+      const a = Math.sin(t * 3 + i) * 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 6 + i * 6, by - 2);
+      ctx.lineTo(x - 9 + i * 6 + a, by + 6);
+      ctx.stroke();
+    }
+  }
+}
+
+/** Doric column standing on (x, y). */
+export function column(ctx: Ctx, x: number, y: number, h: number, r = 2.2) {
+  ctx.fillStyle = PAL.marble;
+  ctx.fillRect(x - r, y - h, r * 2, h);
+  ctx.fillStyle = PAL.marbleShade;
+  ctx.fillRect(x, y - h, r, h);
+  ctx.fillStyle = 'rgba(120,100,80,0.18)';
+  ctx.fillRect(x - r * 0.4, y - h, 0.6, h);
+  ctx.fillStyle = PAL.marble;
+  ctx.fillRect(x - r - 1, y - h - 1.5, r * 2 + 2, 2);
+}
+
+/** Columns along the two front edges of a footprint with scale k at ground (x, y). */
+export function colonnade(ctx: Ctx, x: number, y: number, k: number, h: number, perSide: number, sides: 'left' | 'both' = 'both') {
+  const hw = HW * k;
+  const hh = HH * k;
+  const pts: [number, number][] = [];
+  for (let i = 0; i < perSide; i++) {
+    const u = (i + 0.5) / perSide;
+    pts.push([x - hw + u * hw, y + u * hh]);
+    if (sides === 'both') pts.push([x + u * hw, y + hh - u * hh]);
+  }
+  pts.sort((a, b) => a[1] - b[1]);
+  for (const [px, py] of pts) column(ctx, px, py, h);
+}
+
+export function statue(ctx: Ctx, x: number, y: number) {
+  box(ctx, x, y, 0.12, 7, PAL.marble);
+  const top = y - 7;
+  ctx.fillStyle = '#a07a45';
+  ctx.fillRect(x - 2, top - 10, 4, 10);
+  circle(ctx, x, top - 12, 2.2, '#a07a45');
+  ctx.fillRect(x + 1, top - 10, 5, 1.5);
+}
+
+
+export function oliveTree(ctx: Ctx, x: number, y: number, t: number, s = 1) {
+  ctx.strokeStyle = '#7d6a55';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x - 2, y - 4 * s, x + 1, y - 7 * s);
+  ctx.stroke();
+  const sw = Math.sin(t * 1.2 + x) * 0.5;
+  circle(ctx, x - 3 + sw, y - 9 * s, 4.5 * s, PAL.oliveDark);
+  circle(ctx, x + 3 + sw, y - 9 * s, 4.5 * s, PAL.olive);
+  circle(ctx, x + sw, y - 12 * s, 4.5 * s, shade(PAL.olive, 1.1));
+  ctx.fillStyle = '#3f3a52';
+  ctx.fillRect(x - 2 + sw, y - 10 * s, 1.5, 1.5);
+  ctx.fillRect(x + 3 + sw, y - 12 * s, 1.5, 1.5);
+}

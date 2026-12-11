@@ -4,7 +4,11 @@ import type { Building, Game } from '../game/game';
 import { CENTER, SIZE, hash2 } from '../game/island';
 import { iconImage, type IconId } from '../ui/icons';
 import { daylight, type Light } from './daylight';
-import { HH, HW, diamond, diamondPath, drawBuilding, drawCarrier, drawNode, drawPerson, poly, shade, ship } from './art';
+import { drawBuilding } from './art/buildings';
+import { drawNode } from './art/nodes';
+import { drawCarrier, drawPerson } from './art/people';
+import { HH, HW, diamond, diamondPath, poly, shade } from './art/primitives';
+import { ship } from './art/props';
 
 export const LAND_H = 10;
 
