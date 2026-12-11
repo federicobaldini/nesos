@@ -1,4 +1,4 @@
-// Synthesized instruments (lyre, aulos, bass, pad, frame drum, drone, waves) and the noise and tone building blocks.
+// Synthesized instruments (lyre, aulos, bass, pad, frame drum, war horn, drone, waves) and the noise and tone building blocks.
 
 /** The audio graph every instrument plays into. */
 export interface Rig {
@@ -210,4 +210,42 @@ export function tone(rig: Rig, t: number, type: OscillatorType, f0: number, f1: 
   o.connect(g).connect(rig.sfx);
   o.start(t);
   o.stop(t + dur + 0.02);
+}
+
+/** Horn notes slide up into pitch from this many semitones below, over this many seconds, as a player's lips settle. */
+const HORN_SCOOP = 1.5;
+const HORN_SCOOP_TIME = 0.12;
+
+/**
+ * War horn on the effects bus: two slightly detuned saws through a low-pass that opens as the breath swells,
+ * with a soft attack and release so it blows rather than buzzes, and a little of it in the hall reverb.
+ */
+export function warHorn(rig: Rig, t: number, midi: number, dur: number, gain: number) {
+  const { ctx } = rig;
+  const f = midiToHz(midi);
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.Q.value = 1.2;
+  lp.frequency.setValueAtTime(f * 1.5, t);
+  lp.frequency.linearRampToValueAtTime(f * 5, t + 0.25);
+  lp.frequency.linearRampToValueAtTime(f * 3, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(gain, t + 0.14);
+  g.gain.setValueAtTime(gain, t + dur - 0.25);
+  g.gain.linearRampToValueAtTime(0, t + dur);
+  lp.connect(g).connect(rig.sfx);
+  const send = ctx.createGain();
+  send.gain.value = 0.25;
+  g.connect(send).connect(rig.reverb);
+  for (const detune of [-6, 6]) {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.detune.value = detune;
+    o.frequency.setValueAtTime(f * 2 ** (-HORN_SCOOP / 12), t);
+    o.frequency.exponentialRampToValueAtTime(f, t + HORN_SCOOP_TIME);
+    o.connect(lp);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
 }

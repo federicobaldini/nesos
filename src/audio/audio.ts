@@ -10,11 +10,14 @@ const SETTINGS_KEY = 'isolotto-audio';
 /** Milliseconds between music scheduling passes. */
 const SCHEDULE_EVERY = 100;
 const REVERB_SECONDS = 2.2;
+/** Seconds between the clashes of arms heard from one battle, picked at random in this range: more battles, more often. */
+const CLASH_GAP: [number, number] = [0.45, 1.1];
 
 export class AudioEngine {
   private rig: Rig | null = null;
   private music: Music | null = null;
   private night = 0;
+  private nextClash = 0;
   musicVolume = 0.5;
   sfxVolume = 0.7;
 
@@ -65,6 +68,16 @@ export class AudioEngine {
 
   play(name: Sfx) {
     if (this.rig && this.sfxVolume > 0) playSfx(this.rig, name);
+  }
+
+  /** Clashes of arms while `battles` fights go on, `dt` seconds after the last call. */
+  battle(battles: number, dt: number) {
+    if (!battles) return;
+    this.nextClash -= dt * battles;
+    if (this.nextClash > 0) return;
+    const [lo, hi] = CLASH_GAP;
+    this.nextClash = lo + Math.random() * (hi - lo);
+    this.play('clash');
   }
 
   private persist() {

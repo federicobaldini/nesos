@@ -72,7 +72,7 @@ const hud = new Hud(game, ctrl);
 game.on((e) => {
   if (e.type === 'toast') {
     hud.toast(e.text, e.kind);
-    if (e.kind === 'error') audio.play('error');
+    if (e.kind === 'error' && !e.quiet) audio.play('error');
   } else if (e.type === 'stage') {
     audio.play('stage');
     renderer.onStageUp(e.from);
@@ -82,7 +82,8 @@ game.on((e) => {
 });
 
 function onRaid(e: Extract<GameEvent, { type: 'raid' }>) {
-  if (e.what === 'sighted' || e.what === 'landed') audio.play('horn');
+  if (e.what === 'sighted') audio.play('horn');
+  if (e.what === 'landed') audio.play('charge');
   if (e.what !== 'burned' || e.x === undefined || e.y === undefined) return;
   audio.play('demolish');
   renderer.addParticle(e.x, e.y, '', 'demolish');
@@ -367,6 +368,7 @@ function frame(now: number) {
   for (simTime += dt; simTime >= SIM_STEP; simTime -= SIM_STEP) game.tick(SIM_STEP);
   daylight.advance(dt);
   audio.setNight(daylight.sample().night);
+  audio.battle(game.raids.battles, dt);
   renderer.draw(animTime, simTime);
   if (now - lastHud > 100) {
     lastHud = now;

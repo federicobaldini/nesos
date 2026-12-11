@@ -45,8 +45,8 @@ export class RivalPanel {
       audio.play('click');
       this.update();
     } else if (a === 'send' && r) {
-      if (this.game.expeditions.send(r, this.kind, this.count)) audio.play('horn');
-      else audio.play('error');
+      // a sent expedition sounds its own horn, through the game's raid event
+      if (!this.game.expeditions.send(r, this.kind, this.count)) audio.play('error');
       this.update();
     }
   }

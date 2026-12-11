@@ -1,12 +1,18 @@
 // Synthesized sound effects for gathering, building, coins, stage-ups, raids and the interface.
-import { noiseHit, pluck, tone, type Rig } from './instruments';
+import { noiseHit, pluck, tone, warHorn, type Rig } from './instruments';
 
-export type Sfx = 'chop' | 'stone' | 'rustle' | 'build' | 'road' | 'demolish' | 'coin' | 'stage' | 'click' | 'error' | 'horn';
+export type Sfx = 'chop' | 'stone' | 'rustle' | 'build' | 'road' | 'demolish' | 'coin' | 'stage' | 'click' | 'error' | 'horn' | 'charge' | 'clash';
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** A lyre note on the effects bus, without reverb. */
 const chime = (rig: Rig, t: number, midi: number, gain: number) => pluck(rig, rig.sfx, t, midi, 0.6, gain, 4000, 0);
+
+/** A low war drum on the effects bus. */
+function drum(rig: Rig, t: number, gain: number) {
+  tone(rig, t, 'sine', 95, 48, 0.35, gain);
+  noiseHit(rig, rig.sfx, t, 0.07, gain * 0.4, 'lowpass', 700);
+}
 
 export function playSfx(rig: Rig, name: Sfx) {
   const t = rig.ctx.currentTime + 0.005;
@@ -53,11 +59,23 @@ export function playSfx(rig: Rig, name: Sfx) {
       tone(rig, t, 'sine', 900, 700, 0.035, 0.08);
       break;
     case 'horn':
-      // a war horn sounding twice: a low swell, then a longer call
-      tone(rig, t, 'sawtooth', 110, 116, 0.5, 0.05);
-      tone(rig, t, 'triangle', 220, 232, 0.5, 0.08);
-      tone(rig, t + 0.6, 'sawtooth', 110, 98, 1.1, 0.05);
-      tone(rig, t + 0.6, 'triangle', 220, 196, 1.1, 0.08);
+      // a war horn sounding twice far off: a short call, then a long one rising a fifth
+      warHorn(rig, t, 45, 0.55, 0.07);
+      warHorn(rig, t + 0.7, 45, 0.5, 0.07);
+      warHorn(rig, t + 1.15, 52, 1.1, 0.07);
+      break;
+    case 'charge':
+      // war drums, then the horn sounding the charge
+      [0, 0.22, 0.44].forEach((d, i) => drum(rig, t + d, i === 2 ? 0.5 : 0.35));
+      warHorn(rig, t + 0.6, 52, 0.35, 0.08);
+      warHorn(rig, t + 1, 57, 0.9, 0.08);
+      break;
+    case 'clash':
+      // bronze on bronze: two bright inharmonic rings over a short scrape, and the thud of a shield
+      tone(rig, t, 'triangle', 2300 * p, 2200 * p, 0.18, 0.035);
+      tone(rig, t, 'triangle', 3570 * p, 3500 * p, 0.12, 0.025);
+      noiseHit(rig, bus, t, 0.06, 0.12, 'bandpass', 4200 * p, 1.5);
+      noiseHit(rig, bus, t, 0.09, 0.18, 'lowpass', 500, 0.8);
       break;
     case 'error':
       tone(rig, t, 'square', 220, 220, 0.07, 0.04);
