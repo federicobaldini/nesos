@@ -47,6 +47,14 @@
   background: var(--paper-2);
   padding: 4px 8px;
 }
+.backup {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.backup .btn {
+  margin-top: 0;
+}
 .controls {
   width: 100%;
   font-size: 12.5px;

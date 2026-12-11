@@ -48,6 +48,12 @@
           <tr><td>P</td><td>Pause or resume the selected building</td></tr>
           <tr><td>Esc · right click</td><td>Cancel</td></tr>
         </table>
+        <h3>Backup</h3>
+        <div class="backup">
+          <button class="btn" data-action="export" data-icon="download">Export save</button>
+          <button class="btn" data-action="import" data-icon="upload">Import save</button>
+        </div>
+        <input id="import-file" type="file" accept=".json,application/json" hidden />
         <button class="btn danger" data-action="reset">Start a new island</button>
       </div>
     </div>

@@ -1,31 +1,21 @@
 import './styles/index.css';
 import { BUILD_ORDER, STAGES, type Tool } from './game/defs';
 import { Game } from './game/game';
-import type { Building, SaveData } from './game/types';
+import { parseSave, type Building } from './game/types';
 import { audio, type Sfx } from './audio/audio';
 import type { IconId } from './ui/icons';
 import { Renderer } from './render/renderer';
 import { fmt } from './ui/dom';
 import { Hud, type Controller } from './ui/hud';
 import { daylight } from './render/daylight';
+import { downloadSave, readSaveFile } from './ui/backup';
 import { fillStaticIcons, setupSettings, setupTitleScreen } from './ui/menus';
 import { setupTechTree } from './ui/tech';
 
 const SAVE_KEY = 'isolotto-save-v2';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
 
-function loadSave(): SaveData | undefined {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (!raw) return undefined;
-    const data = JSON.parse(raw) as SaveData;
-    return data.version === 2 ? data : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-const save = loadSave();
+const save = parseSave(localStorage.getItem(SAVE_KEY) ?? '');
 const game = new Game(save);
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const renderer = new Renderer(canvas, game);
@@ -60,6 +50,20 @@ const ctrl: Controller = {
   },
 };
 
+async function importSave(file: File) {
+  const data = await readSaveFile(file);
+  if (!data) {
+    hud.toast('That file is not a Nesos save.', 'error');
+    return;
+  }
+  if (!confirm('Load this backup? Your current island will be replaced.')) return;
+  // a restored island resumes where it was: no offline earnings for the time the file sat on disk
+  data.savedAt = Date.now();
+  resetting = true;
+  localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+  location.reload();
+}
+
 renderer.highlight = ctrl.highlight;
 const hud = new Hud(game, ctrl);
 
@@ -76,7 +80,11 @@ game.on((e) => {
 });
 
 fillStaticIcons();
-const settings = setupSettings(() => ctrl.reset());
+const settings = setupSettings({
+  onReset: () => ctrl.reset(),
+  onExport: () => downloadSave(game.toSave(), STAGES[game.stage].name),
+  onImport: importSave,
+});
 const techTree = setupTechTree(game);
 
 // ---------- offline progress ----------

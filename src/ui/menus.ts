@@ -33,8 +33,20 @@ export function setupTitleScreen(h: MenuHandlers) {
   fresh.addEventListener('click', () => h.onNewIsland());
 }
 
-export function setupSettings(onReset: () => void) {
+export interface SettingsHandlers {
+  onReset(): void;
+  onExport(): void;
+  onImport(file: File): void;
+}
+
+export function setupSettings(h: SettingsHandlers) {
   const modal = $('settings');
+  const fileInput = $('import-file') as HTMLInputElement;
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (file) h.onImport(file);
+  });
   const music = $('vol-music') as HTMLInputElement;
   const sfx = $('vol-sfx') as HTMLInputElement;
   const day = $('day-mode') as HTMLSelectElement;
@@ -58,7 +70,9 @@ export function setupSettings(onReset: () => void) {
     const target = e.target as HTMLElement;
     const a = target.closest<HTMLElement>('[data-action]')?.dataset.action;
     if (target === modal || a === 'close') close();
-    else if (a === 'reset') onReset();
+    else if (a === 'reset') h.onReset();
+    else if (a === 'export') h.onExport();
+    else if (a === 'import') fileInput.click();
   });
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.classList.contains('hidden')) close();

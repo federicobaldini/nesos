@@ -37,6 +37,17 @@ export interface SaveData {
   savedAt: number;
 }
 
+/** Reads a save from JSON text: undefined when it is not a save of the current format. */
+export function parseSave(raw: string): SaveData | undefined {
+  try {
+    const data = JSON.parse(raw) as SaveData;
+    const valid = data?.version === 2 && Number.isFinite(data.seed) && Array.isArray(data.buildings) && typeof data.res === 'object';
+    return valid ? data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export type ToastKind = 'info' | 'error' | 'good';
 export type GameEvent = { type: 'toast'; text: string; kind: ToastKind } | { type: 'stage'; from: number; to: number };
 
