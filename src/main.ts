@@ -1,6 +1,7 @@
 import './style.css';
 import { BUILD_ORDER, NODES, RESOURCES, STAGES, type Tool } from './game/defs';
 import { Game, type Building, type SaveData } from './game/game';
+import { audio, type Sfx } from './audio/audio';
 import { Renderer } from './render/renderer';
 import { Hud, fmt, type Controller } from './ui/hud';
 
@@ -49,8 +50,11 @@ const ctrl: Controller = {
 const hud = new Hud(game, ctrl);
 
 game.on((e) => {
-  if (e.type === 'toast') hud.toast(e.text, e.kind);
-  else if (e.type === 'stage') {
+  if (e.type === 'toast') {
+    hud.toast(e.text, e.kind);
+    if (e.kind === 'error') audio.play('error');
+  } else if (e.type === 'stage') {
+    audio.play('stage');
     renderer.onStageUp(e.from);
     if (ctrl.selected && !game.buildings.includes(ctrl.selected)) ctrl.select(null);
     hud.toast(`🎉 Your island is now a ${STAGES[e.to].name}! New land has risen from the sea.`, 'good');
@@ -95,11 +99,17 @@ function paintAt(sx: number, sy: number, first: boolean) {
   if (key === lastPainted) return;
   lastPainted = key;
   if (ctrl.buildType === 'road') {
-    if (game.placeRoad(t.x, t.y, !first)) renderer.addParticle(t.x, t.y, '🪨');
+    if (game.placeRoad(t.x, t.y, !first)) {
+      renderer.addParticle(t.x, t.y, '🪨');
+      audio.play('road');
+    }
   } else if (ctrl.buildType === 'bulldoze') {
     const b = game.buildingAt(t.x, t.y);
     const what = game.clearTile(t.x, t.y);
-    if (what) renderer.addParticle(t.x, t.y, what === 'node' ? '🪓' : '💥');
+    if (what) {
+      renderer.addParticle(t.x, t.y, what === 'node' ? '🪓' : '💥');
+      audio.play(what === 'node' ? 'chop' : 'demolish');
+    }
     if (b && b === ctrl.selected) ctrl.select(null);
   }
 }
@@ -197,6 +207,7 @@ function handleClick(sx: number, sy: number) {
     if (game.place(tool, t.x, t.y)) {
       renderer.popBuilding(game.buildingAt(t.x, t.y)!);
       renderer.addParticle(t.x, t.y, '🔨');
+      audio.play('build');
     }
     return;
   }
@@ -211,10 +222,21 @@ function handleClick(sx: number, sy: number) {
   if (got && node) {
     renderer.addParticle(t.x, t.y, `+${got.amount} ${RESOURCES[NODES[node].gives].icon}`);
     renderer.wobbleTile(t.x, t.y);
+    const sounds: Record<string, Sfx> = { wood: 'chop', stone: 'stone', food: 'rustle' };
+    audio.play(sounds[got.res] ?? 'click');
     return;
   }
   ctrl.select(null);
 }
+
+// ---------- audio ----------
+// Browsers only allow audio after a user gesture.
+const unlockAudio = () => audio.start();
+window.addEventListener('pointerdown', unlockAudio);
+window.addEventListener('keydown', unlockAudio);
+document.addEventListener('click', (e) => {
+  if ((e.target as HTMLElement).closest('button')) audio.play('click');
+});
 
 // ---------- main loop ----------
 let last = performance.now();

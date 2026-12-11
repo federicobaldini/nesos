@@ -32,5 +32,6 @@ Left click: gather, select or build. Drag to paint roads. Right or middle drag, 
 - `src/game/game.ts`: simulation (production chains, workers, food, selling, stages, save).
 - `src/render/art.ts`: procedural isometric sprites.
 - `src/render/renderer.ts`: camera, water, tiles, depth sorting, picking, particles.
+- `src/audio/audio.ts`: generative Mediterranean music and synthesized sound effects (Web Audio API, no audio files).
 - `src/ui/hud.ts`: DOM overlay (resource bar, build menu, panels, toasts).
 - `src/main.ts`: input, game loop, saving.

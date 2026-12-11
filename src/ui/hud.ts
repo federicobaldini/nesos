@@ -11,6 +11,7 @@ import {
   type Cost,
   type ResourceId,
 } from '../game/defs';
+import { audio } from '../audio/audio';
 import { ROAD_COST, costEntries, type Building, type Game, type ToastKind } from '../game/game';
 
 export interface Controller {
@@ -111,6 +112,15 @@ export class Hud {
     this.popEl = el('span', 'amt');
     pop.append(el('span', 'ic', '👥'), this.popEl);
     bar.appendChild(pop);
+    const mute = el('button', 'chip icon-btn');
+    const label = () => (mute.textContent = audio.musicVolume > 0 ? '🎵' : '🔇');
+    label();
+    mute.title = 'Toggle music';
+    mute.addEventListener('click', () => {
+      audio.setMusicVolume(audio.musicVolume > 0 ? 0 : 0.5);
+      label();
+    });
+    bar.appendChild(mute);
   }
 
   private buildBuildBar() {
@@ -202,7 +212,11 @@ export class Hud {
   private onStageClick(e: MouseEvent) {
     const a = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
     if (a === 'stage') this.game.upgradeStage();
-    else if (a === 'tools') this.game.upgradeTools();
+    else if (a === 'tools') {
+      const lv = this.game.toolLevel;
+      this.game.upgradeTools();
+      if (this.game.toolLevel > lv) audio.play('coin');
+    }
     else if (a === 'reset') this.ctrl.reset();
     this.update();
   }
