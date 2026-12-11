@@ -116,6 +116,8 @@ export interface BuildingDef {
   /** Units of goods sold per second. */
   sells?: number;
   placement: Placement;
+  /** Coastal building that must face the open sea, not an inland lake. */
+  openSea?: boolean;
   maxCount?: number;
   buildable: boolean;
 }
@@ -228,12 +230,13 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   harbor: {
     name: 'Harbor',
-    desc: 'Ships goods marked for sale to other cities for drachmae. Build on the coast.',
+    desc: 'Ships goods marked for sale to other cities for drachmae. Build on the coast, facing the open sea.',
     stage: 0,
     cost: { wood: 25, stone: 10 },
     workers: 2,
     sells: 1.2,
     placement: 'coast',
+    openSea: true,
     buildable: true,
   },
   storehouse: {
@@ -314,11 +317,12 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   lighthouse: {
     name: 'Beacon Tower',
-    desc: 'Its fire guides merchant ships: harbors sell 50% faster. Build on the coast. Only one.',
+    desc: 'Its fire guides merchant ships: harbors sell 50% faster. Build on the coast, facing the open sea. Only one.',
     stage: 3,
     cost: { terracotta: 60, bronze: 20, gold: 500 },
     workers: 1,
     placement: 'coast',
+    openSea: true,
     maxCount: 1,
     buildable: true,
   },
