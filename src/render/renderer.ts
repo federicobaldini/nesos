@@ -78,6 +78,8 @@ export class Renderer {
   hover: { x: number; y: number } | null = null;
   ghost: Tool | null = null;
   selected: Building | null = null;
+  /** Building types picked out on the map: the rest of the island fades back. */
+  highlight = new Set<BuildingId>();
   now = 0;
 
   private particles: Particle[] = [];
@@ -353,6 +355,20 @@ export class Renderer {
 
   private drawCursor() {
     const { ctx, game } = this;
+    if (this.highlight.size) {
+      const pulse = 0.55 + Math.sin(this.now * 4) * 0.25;
+      for (const b of game.buildings) {
+        if (!this.highlight.has(b.type)) continue;
+        const p = iso(b.x, b.y);
+        const gy = p.y - this.lift[b.y * SIZE + b.x];
+        ctx.fillStyle = `rgba(255,211,77,${0.25 * pulse})`;
+        diamondPath(ctx, p.x, gy, 1);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(255,190,40,${pulse})`;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+    }
     if (this.selected) {
       const p = iso(this.selected.x, this.selected.y);
       ctx.strokeStyle = '#ffd34d';
@@ -421,7 +437,16 @@ export class Renderer {
         else wob = Math.sin(age * 40) * 4 * (1 - age / 0.5);
       }
       const node = tile.node;
-      items.push({ d: tile.x + tile.y, x: tile.x, fn: () => drawNode(ctx, node, p.x, gy, tile.rnd, wob, t) });
+      const fade = this.highlight.size > 0;
+      items.push({
+        d: tile.x + tile.y,
+        x: tile.x,
+        fn: () => {
+          if (fade) ctx.globalAlpha = 0.45;
+          drawNode(ctx, node, p.x, gy, tile.rnd, wob, t);
+          ctx.globalAlpha = 1;
+        },
+      });
     }
 
     for (const b of game.buildings) {
@@ -443,6 +468,7 @@ export class Renderer {
           ctx.save();
           ctx.translate(p.x, gy);
           ctx.scale(1, s);
+          if (this.highlight.size && !this.highlight.has(b.type)) ctx.globalAlpha = 0.3;
           drawBuilding(ctx, b.type, 0, 0, t, {
             stage: game.stage,
             variant: b.id,
