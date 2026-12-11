@@ -27,9 +27,47 @@ export interface Expedition {
   /** Whether they beat the defenders, and what they carry home. */
   won: boolean;
   loot: Cost;
-  /** Where they set off from and where they land, in tile coordinates. */
-  from: [number, number];
-  to: [number, number];
+  /** The way there, in tile coordinates, from where they set off to where they land. */
+  path: Point[];
+}
+
+type Point = [number, number];
+
+/** Warships keep at least this far from the island's centre, in tiles, so they sail round it and never over it. */
+const SEA_LANE = 24;
+/** Step along the lane round the island, in radians. */
+const LANE_STEP = 0.15;
+
+/** Length of a path, in tiles. */
+const pathLength = (p: Point[]) => p.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+
+/** The point a share `k` of the way along a path, and the direction it heads there. */
+export function alongPath(p: Point[], k: number): { at: Point; dir: Point } {
+  let left = Math.max(0, Math.min(1, k)) * pathLength(p);
+  for (let i = 1; i < p.length; i++) {
+    const [a, b] = [p[i - 1], p[i]];
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (left <= d || i === p.length - 1) {
+      const f = d ? Math.min(1, left / d) : 0;
+      return { at: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], dir: [b[0] - a[0], b[1] - a[1]] };
+    }
+    left -= d;
+  }
+  return { at: p[0], dir: [0, 0] };
+}
+
+/** A sea route from the harbor out to the lane round the island, along it, and across to the rival. */
+function seaRoute(from: Point, to: Point): Point[] {
+  const angle = (p: Point) => Math.atan2(p[1] - CENTER, p[0] - CENTER);
+  const lane = (a: number): Point => [CENTER + Math.cos(a) * SEA_LANE, CENTER + Math.sin(a) * SEA_LANE];
+  const a0 = angle(from);
+  let turn = angle(to) - a0;
+  turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const path: Point[] = [from];
+  const steps = Math.ceil(Math.abs(turn) / LANE_STEP);
+  for (let i = 0; i <= steps; i++) path.push(lane(a0 + (turn * i) / Math.max(1, steps)));
+  path.push(to);
+  return path;
 }
 
 /** Seconds a raid takes to strip the island once the defenders are beaten. */
@@ -69,17 +107,19 @@ export class Expeditions {
   }
 
   /** How they would go, and how long each way takes. */
-  route(r: Rival): { byLand: boolean; from: [number, number]; to: [number, number]; travel: number } {
+  route(r: Rival): { byLand: boolean; path: Point[]; travel: number } {
     if (r.bordering) {
-      const from: [number, number] = [CENTER, CENTER];
-      const to: [number, number] = [r.x, r.y];
-      return { byLand: true, from, to, travel: Math.hypot(to[0] - from[0], to[1] - from[1]) / EXPEDITION.marchSpeed };
+      // from the agora along the land bridge, which runs straight to the rival's centre
+      const path: Point[] = [
+        [CENTER, CENTER],
+        [r.x, r.y],
+      ];
+      return { byLand: true, path, travel: pathLength(path) / EXPEDITION.marchSpeed };
     }
     const h = this.harbor(r);
     const dir = h ? this.game.waterDir(h.x, h.y) : null;
-    const from: [number, number] = h && dir ? [h.x + dir[0], h.y + dir[1]] : [CENTER, CENTER];
-    const to = r.mooring;
-    return { byLand: false, from, to, travel: Math.hypot(to[0] - from[0], to[1] - from[1]) / (EXPEDITION.shipSpeed * this.game.bonuses.fleetSpeed) };
+    const path = seaRoute(h && dir ? [h.x + dir[0], h.y + dir[1]] : [CENTER, CENTER], r.mooring);
+    return { byLand: false, path, travel: pathLength(path) / (EXPEDITION.shipSpeed * this.game.bonuses.fleetSpeed) };
   }
 
   /** The player's harbor nearest the rival, where warships set out from. */
@@ -107,8 +147,7 @@ export class Expeditions {
       wounds: 0,
       won: false,
       loot: {},
-      from: way.from,
-      to: way.to,
+      path: way.path,
     };
     const how = way.byLand ? 'march across the border' : 'sail';
     this.notify({ type: 'toast', text: `${n} hoplites ${how} to ${ATTACK_KINDS[kind].verb} ${r.name}.`, kind: 'info' });
