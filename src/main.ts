@@ -85,6 +85,7 @@ const settings = setupSettings({
   onReset: () => ctrl.reset(),
   onExport: () => downloadSave(game.toSave(), STAGES[game.stage].name),
   onImport: importSave,
+  onQuality: () => renderer.resize(),
 });
 const techTree = setupTechTree(game);
 

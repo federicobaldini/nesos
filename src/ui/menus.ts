@@ -1,6 +1,7 @@
 // Title screen and settings modal.
 import { audio } from '../audio/audio';
 import { DAY_MODES, daylight, type DayMode } from '../render/daylight';
+import { QUALITY_LEVELS, quality } from '../render/quality';
 import { $ } from './dom';
 import { icon, type IconId } from './icons';
 
@@ -37,6 +38,7 @@ export interface SettingsHandlers {
   onReset(): void;
   onExport(): void;
   onImport(file: File): void;
+  onQuality(): void;
 }
 
 export function setupSettings(h: SettingsHandlers) {
@@ -52,10 +54,12 @@ export function setupSettings(h: SettingsHandlers) {
   const day = $('day-mode') as HTMLSelectElement;
   day.innerHTML = DAY_MODES.map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
   day.addEventListener('change', () => daylight.setMode(day.value as DayMode));
+  const showQuality = setupQuality(h.onQuality);
   const open = () => {
     music.value = String(audio.musicVolume);
     sfx.value = String(audio.sfxVolume);
     day.value = daylight.mode;
+    showQuality();
     modal.classList.remove('hidden');
   };
   const close = () => modal.classList.add('hidden');
@@ -80,3 +84,22 @@ export function setupSettings(h: SettingsHandlers) {
   return { open, close, isOpen: () => !modal.classList.contains('hidden') };
 }
 
+/** Low / Medium / High segmented control; returns a function that shows the current level. */
+function setupQuality(onChange: () => void) {
+  const group = $('quality');
+  const hint = $('quality-hint');
+  group.innerHTML = QUALITY_LEVELS.map((q) => `<button type="button" role="radio" data-level="${q.id}">${q.name}</button>`).join('');
+  const show = () => {
+    group.querySelectorAll<HTMLElement>('[data-level]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.level === quality.level)));
+    hint.textContent = quality.spec.hint;
+  };
+  group.addEventListener('click', (e) => {
+    const level = (e.target as HTMLElement).closest<HTMLElement>('[data-level]')?.dataset.level;
+    const spec = QUALITY_LEVELS.find((q) => q.id === level);
+    if (!spec || spec.id === quality.level) return;
+    quality.setLevel(spec.id);
+    show();
+    onChange();
+  });
+  return show;
+}

@@ -10,6 +10,7 @@ type UiIcon =
   | 'musicOff'
   | 'sound'
   | 'daytime'
+  | 'screen'
   | 'settings'
   | 'close'
   | 'download'
@@ -86,6 +87,7 @@ const BODIES: Record<IconId, string> = {
   musicOff: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.5" fill="#3a2c25"/><circle cx="17" cy="16" r="2.5" fill="#3a2c25"/><path d="M3 3l18 18" stroke="#c2493c" stroke-width="2.2"/>',
   sound: '<path d="M4 9h4l5-4v14l-5-4H4z" fill="#f4e7cf"/><path d="M16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/>',
   daytime: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="#e8b84a"/><path d="M17 3v3M15.5 4.5h3" stroke="#e8b84a"/>',
+  screen: '<rect x="3" y="4" width="18" height="12" rx="1.5" fill="#bfe0ef"/><path d="M9 20h6M12 16v4"/><path d="M6 12l3-3 2 2 3-4 4 5" stroke="#2f6fa8"/>',
   settings: '<circle cx="12" cy="12" r="6.5" fill="#f4e7cf"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   download: '<path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" fill="#f4e7cf"/><path d="M12 3v11M7.5 9.5L12 14l4.5-4.5"/>',
   upload: '<path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" fill="#f4e7cf"/><path d="M12 14V3M7.5 7.5L12 3l4.5 4.5"/>',
