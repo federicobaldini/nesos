@@ -68,7 +68,10 @@ function recentre(data: OldSave) {
   data.roads = data.roads?.map(index);
   data.cleared = data.cleared?.map(index);
   data.inlets = data.inlets?.map(index);
-  for (const f of data.raid?.fronts ?? []) Object.assign(f, { landX: f.landX + k, landY: f.landY + k, x: f.x + k, y: f.y + k });
+  for (const f of data.raid?.fronts ?? []) {
+    Object.assign(f, { landX: f.landX + k, landY: f.landY + k, x: f.x + k, y: f.y + k });
+    if (f.squad) Object.assign(f.squad, { x: f.squad.x + k, y: f.squad.y + k });
+  }
 }
 
 /** Brings an older save up to the current format. */
@@ -99,7 +102,8 @@ export function parseSave(raw: string): SaveData | undefined {
 
 export type ToastKind = 'info' | 'error' | 'good';
 export type GameEvent =
-  | { type: 'toast'; text: string; kind: ToastKind }
+  /** `quiet`: the toast comes with a sound of its own, not the error buzz. */
+  | { type: 'toast'; text: string; kind: ToastKind; quiet?: boolean }
   | { type: 'stage'; from: number; to: number }
   | { type: 'raid'; what: 'sighted' | 'landed' | 'burned' | 'over'; x?: number; y?: number };
 

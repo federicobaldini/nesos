@@ -588,8 +588,12 @@ export const RAID = {
   speed: 0.8,
   /** Seconds the raiders' ships take to sail home after the raid. */
   sailTime: 12,
-  /** Share of the enemy's strength that falls each second of fighting (one hoplite has strength 1). */
-  killRate: 0.12,
+  /** Tiles per second hoplites march from the barracks to meet a band: faster than the raiders, so they catch up. */
+  hopliteSpeed: 1.4,
+  /** Hoplites this close to a band, in tiles, are fighting it: the band stops to face them. */
+  engageRange: 0.3,
+  /** Share of the enemy's strength that falls each second of fighting (one hoplite has strength 1): low enough that a battle lasts a while. */
+  killRate: 0.05,
   /** Fighting strength of one raider. */
   raiderStrength: 0.6,
   /** Hoplites short of bread fight at this share of their strength. */
