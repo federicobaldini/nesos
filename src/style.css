@@ -759,6 +759,11 @@ kbd {
 .links path.done {
   stroke: var(--terracotta);
 }
+/* prerequisites from another branch */
+.links path.cross {
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
 .tech-node {
   position: absolute;
   text-align: left;

@@ -7,7 +7,7 @@ import { icon, type IconId } from './icons';
 import { fmt } from './hud';
 
 const NODE_W = 180;
-const NODE_H = 92;
+const NODE_H = 104;
 const GAP_X = 40;
 const GAP_Y = 18;
 
@@ -18,6 +18,11 @@ function techIcon(t: TechDef): IconId {
   if (e.kind === 'sell') return 'harbor';
   if (e.kind === 'housing') return 'house';
   if (e.kind === 'transport') return 'cart';
+  if (e.kind === 'price') return e.res;
+  if (e.kind === 'foodUse') return 'food';
+  if (e.kind === 'growth') return 'people';
+  if (e.kind === 'haulFree') return 'road';
+  if (e.kind === 'buildCost') return 'tools';
   return 'scroll';
 }
 
@@ -46,14 +51,16 @@ export function setupTechTree(game: Game) {
   });
   const lines = TECHS.flatMap((t) =>
     t.requires.map((r) => {
-      const a = pos(TECHS.find((o) => o.id === r)!);
+      const from = TECHS.find((o) => o.id === r)!;
+      const a = pos(from);
+      const cross = from.branch !== t.branch;
       const b = pos(t);
       const x1 = a.x + NODE_W;
       const y1 = a.y + NODE_H / 2;
       const x2 = b.x;
       const y2 = b.y + NODE_H / 2;
       const mx = (x1 + x2) / 2;
-      return `<path data-from="${r}" data-to="${t.id}" d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`;
+      return `<path ${cross ? 'class="cross" ' : ''}data-from="${r}" data-to="${t.id}" d="M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}"/>`;
     }),
   );
   tree.insertAdjacentHTML('beforeend', `<svg class="links" width="100%" height="100%">${lines.join('')}</svg>`);
