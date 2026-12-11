@@ -1,7 +1,7 @@
-// Synthesized sound effects for gathering, building, coins, stage-ups and the interface.
+// Synthesized sound effects for gathering, building, coins, stage-ups, raids and the interface.
 import { noiseHit, pluck, tone, type Rig } from './instruments';
 
-export type Sfx = 'chop' | 'stone' | 'rustle' | 'build' | 'road' | 'demolish' | 'coin' | 'stage' | 'click' | 'error';
+export type Sfx = 'chop' | 'stone' | 'rustle' | 'build' | 'road' | 'demolish' | 'coin' | 'stage' | 'click' | 'error' | 'horn';
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -51,6 +51,13 @@ export function playSfx(rig: Rig, name: Sfx) {
       break;
     case 'click':
       tone(rig, t, 'sine', 900, 700, 0.035, 0.08);
+      break;
+    case 'horn':
+      // a war horn sounding twice: a low swell, then a longer call
+      tone(rig, t, 'sawtooth', 110, 116, 0.5, 0.05);
+      tone(rig, t, 'triangle', 220, 232, 0.5, 0.08);
+      tone(rig, t + 0.6, 'sawtooth', 110, 98, 1.1, 0.05);
+      tone(rig, t + 0.6, 'triangle', 220, 196, 1.1, 0.08);
       break;
     case 'error':
       tone(rig, t, 'square', 220, 220, 0.07, 0.04);

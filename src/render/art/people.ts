@@ -1,4 +1,4 @@
-// Citizens, hoplites and the carriers (donkeys, ox carts, horses) that haul goods.
+// Citizens, hoplites, sea raiders and the carriers (donkeys, ox carts, horses) that haul goods.
 import { PAL, shade, poly, circle, type Ctx } from './primitives';
 
 // ---------------- people ----------------
@@ -102,6 +102,54 @@ export function drawHoplite(ctx: Ctx, x: number, y: number, t: number) {
   poly(ctx, [x - 2, y - 12, x - 0.5, y - 13.8, x + 2.2, y - 12.6, x + 1, y - 11.6], HOPLITE_TUNIC);
   circle(ctx, x - 1.6, y - 5.5, 3, shade(BRONZE, 0.85));
   circle(ctx, x - 1.6, y - 5.5, 1.1, HOPLITE_TUNIC);
+}
+
+const RAIDER_TUNIC = '#3f3846';
+const RAIDER_SKIN = '#b98458';
+const WICKER = '#9a7a46';
+/** Sword swings per second, in radians. */
+const SWING_PACE = 7;
+
+/** Raiders all swing in step, like the hoplites. */
+export function raiderPose(t: number) {
+  const pose = snapPose(t, SWING_PACE, 0);
+  return { key: `raider|${pose.index}`, t: pose.t };
+}
+
+/** A sea raider facing left: feathered crown, wicker shield, sword swinging. (x, y) is where the feet touch the ground. */
+export function drawRaider(ctx: Ctx, x: number, y: number, t: number) {
+  const swing = Math.sin(t * SWING_PACE);
+  ctx.fillStyle = 'rgba(60,50,20,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 3.2, 1.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = shade(RAIDER_SKIN, 0.8);
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(x - 0.8, y - 3);
+  ctx.lineTo(x - 1.4, y);
+  ctx.moveTo(x + 0.8, y - 3);
+  ctx.lineTo(x + 1.2, y);
+  ctx.stroke();
+  poly(ctx, [x - 2.6, y - 2.6, x + 2.6, y - 2.6, x + 1.8, y - 8.5, x - 1.8, y - 8.5], RAIDER_TUNIC);
+  const hx = x - 2.4;
+  const hy = y - 7;
+  ctx.strokeStyle = '#d9d4c8';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(hx, hy);
+  ctx.lineTo(hx - 3 - swing * 2, hy - 5 + swing * 3);
+  ctx.stroke();
+  circle(ctx, x, y - 10.3, 1.9, RAIDER_SKIN);
+  ctx.strokeStyle = '#efe6d2';
+  ctx.beginPath();
+  for (let i = -1; i <= 1; i++) {
+    ctx.moveTo(x + i * 1.1, y - 11.8);
+    ctx.lineTo(x + i * 1.6, y - 14.4);
+  }
+  ctx.stroke();
+  circle(ctx, x + 1.8, y - 5.5, 2.6, WICKER);
+  circle(ctx, x + 1.8, y - 5.5, 0.9, shade(WICKER, 0.7));
 }
 
 // ---------------- carriers ----------------

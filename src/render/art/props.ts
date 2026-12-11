@@ -1,4 +1,4 @@
-// Small props shared by buildings: logs, sacks, amphorae, columns, statues, olive trees and ships.
+// Small props shared by buildings: logs, sacks, amphorae, columns, statues, olive trees, ships and fire.
 import { HW, HH, PAL, shade, poly, box, circle, type Ctx } from './primitives';
 
 export function logs(ctx: Ctx, x: number, y: number) {
@@ -60,8 +60,14 @@ export function amphora(ctx: Ctx, x: number, y: number, s = 1) {
   ctx.fillRect(x - 2 * s, y - 9 * s, 1.2 * s, 2.5 * s);
 }
 
+/** Sail cloth and stripes: merchants sail under bleached linen, raiders under black. */
+const SAILS = {
+  trade: { cloth: PAL.sail, stripe: 'rgba(207,106,67,0.75)' },
+  raider: { cloth: '#38323d', stripe: 'rgba(158,47,42,0.85)' },
+};
+
 /** Greek ship: dark hull, painted eye on the prow, square striped sail when `sail` is set. */
-export function ship(ctx: Ctx, x: number, y: number, t: number, sail: boolean) {
+export function ship(ctx: Ctx, x: number, y: number, t: number, sail: boolean, look: keyof typeof SAILS = 'trade') {
   const by = y + Math.sin(t * 2 + x) * 1.5;
   poly(ctx, [x - 14, by - 6, x + 12, by - 5, x + 16, by - 9, x + 9, by + 3, x - 10, by + 3], PAL.hull);
   poly(ctx, [x - 13, by - 4, x + 12, by - 3, x + 11, by - 1, x - 12, by - 2], PAL.terracotta);
@@ -75,9 +81,9 @@ export function ship(ctx: Ctx, x: number, y: number, t: number, sail: boolean) {
     ctx.lineTo(x - 1, by - 28);
     ctx.stroke();
     const w = Math.sin(t * 1.5) * 1;
-    poly(ctx, [x - 10, by - 26, x + 8, by - 26, x + 8 + w, by - 11, x - 10 + w, by - 11], PAL.sail);
+    poly(ctx, [x - 10, by - 26, x + 8, by - 26, x + 8 + w, by - 11, x - 10 + w, by - 11], SAILS[look].cloth);
     for (let i = 0; i < 3; i++)
-      poly(ctx, [x - 10 + i * 6, by - 26, x - 7 + i * 6, by - 26, x - 7 + i * 6 + w, by - 11, x - 10 + i * 6 + w, by - 11], 'rgba(207,106,67,0.75)');
+      poly(ctx, [x - 10 + i * 6, by - 26, x - 7 + i * 6, by - 26, x - 7 + i * 6 + w, by - 11, x - 10 + i * 6 + w, by - 11], SAILS[look].stripe);
   } else {
     // oars
     ctx.strokeStyle = PAL.woodDark;
@@ -142,4 +148,27 @@ export function oliveTree(ctx: Ctx, x: number, y: number, t: number, s = 1) {
   ctx.fillStyle = '#3f3a52';
   ctx.fillRect(x - 2 + sw, y - 10 * s, 1.5, 1.5);
   ctx.fillRect(x + 3 + sw, y - 12 * s, 1.5, 1.5);
+}
+
+/** Flames licking up from (x, y), growing with `k` (0-1). */
+export function fire(ctx: Ctx, x: number, y: number, t: number, k: number) {
+  const tongues: [number, number, number][] = [
+    [-7, 0.8, 0],
+    [6, 0.9, 2.1],
+    [0, 1.2, 4.2],
+    [-2, 0.7, 1.3],
+  ];
+  for (const [dx, size, ph] of tongues) {
+    const h = (10 + 6 * Math.sin(t * 9 + ph)) * size * k;
+    const fx = x + dx * k + Math.sin(t * 6 + ph);
+    poly(ctx, [fx - 3 * size, y, fx + 3 * size, y, fx + Math.sin(t * 7 + ph) * 2, y - h], '#e8742c');
+    poly(ctx, [fx - 1.6 * size, y, fx + 1.6 * size, y, fx + Math.sin(t * 8 + ph) * 1.5, y - h * 0.6], '#f6c84a');
+  }
+  ctx.fillStyle = 'rgba(60,55,55,0.35)';
+  for (let i = 0; i < 3; i++) {
+    const rise = (t * 0.6 + i / 3) % 1;
+    ctx.beginPath();
+    ctx.arc(x + Math.sin(t + i * 2) * 4, y - 14 * k - rise * 26, (3 + rise * 6) * k, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }

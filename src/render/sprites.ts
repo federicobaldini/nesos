@@ -1,5 +1,5 @@
 // Sprite caches: art is painted once into small canvases and stamped wherever it appears, instead of redrawn shape by shape.
-import { drawHoplite, drawPerson, hoplitePose, personPose } from './art/people';
+import { drawHoplite, drawPerson, drawRaider, hoplitePose, personPose, raiderPose } from './art/people';
 import type { Ctx } from './art/primitives';
 
 /** Sprites are painted at zoom steps of a quarter octave, so zooming with the wheel keeps reusing them. */
@@ -19,6 +19,8 @@ const MOVING_BOX: PaintBox = { left: 56, right: 56, up: 100, down: 36 };
 const PERSON_BOX: PaintBox = { left: 8, right: 8, up: 18, down: 4 };
 /** Room for the hoplite's shield on the left and his spear raised on the right. */
 const HOPLITE_BOX: PaintBox = { left: 8, right: 12, up: 20, down: 4 };
+/** The raider swings his sword out on the left. */
+const RAIDER_BOX: PaintBox = { left: 10, right: 8, up: 18, down: 4 };
 
 interface Sprite {
   canvas: HTMLCanvasElement | null;
@@ -76,10 +78,16 @@ export class SpriteCache {
   }
 }
 
-/** Citizens and hoplites on screen at once: cached in a few looks and poses. */
+/** Citizens, hoplites and raiders on screen at once: cached in a few looks and poses. */
 export class PeopleSprites {
   private cache = new SpriteCache(PERSON_BOX);
   private hoplites = new SpriteCache(HOPLITE_BOX);
+  private raiders = new SpriteCache(RAIDER_BOX);
+
+  drawRaider(ctx: Ctx, x: number, y: number, t: number, scale: number) {
+    const pose = raiderPose(t);
+    this.raiders.draw(ctx, pose.key, x, y, scale, (c) => drawRaider(c, 0, 0, pose.t));
+  }
 
   drawHoplite(ctx: Ctx, x: number, y: number, t: number, scale: number) {
     const pose = hoplitePose(t);

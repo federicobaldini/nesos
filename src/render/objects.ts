@@ -5,6 +5,7 @@ import { SIZE, type Tile } from '../game/island';
 import { artFps, artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
 import { drawNode } from './art/nodes';
 import { boatItem } from './boats';
+import { raidItems } from './raiders';
 import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache } from './sprites';
 import { Traffic } from './traffic';
 import { LAND_H, clamp, easeOutBack, inView, iso, type DrawItem, type Scene } from './view';
@@ -68,6 +69,7 @@ export class ObjectLayer {
     const ghost = this.ghostItem(t);
     if (ghost) items.push(ghost);
     for (const it of this.traffic.items(t)) if (this.visible(it.px, it.py)) items.push(it);
+    for (const it of raidItems(this.s, this.people, t)) if (this.visible(it.px, it.py)) items.push(it);
     items.sort((a, b) => a.d - b.d || a.x - b.x);
     for (const it of items) it.fn();
   }
@@ -154,8 +156,9 @@ export class ObjectLayer {
     }));
   }
 
-  /** One hoplite drilling in the yard for each soldier on duty. */
+  /** One hoplite drilling in the yard for each soldier on duty; the yard is empty while they fight raiders. */
   private hopliteItems(b: Building, x: number, gy: number, t: number): DrawItem[] {
+    if (this.s.game.raids.ashore) return [];
     return DRILL_RANKS.slice(0, b.assigned).map(([dx, dy]) => ({
       d: b.x + b.y + 0.4,
       x: b.x,
