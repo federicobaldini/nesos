@@ -3,7 +3,7 @@ import { RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type GameMo
 import { CENTER, SIZE } from './island';
 import type { BoonSave } from './boons';
 import type { RaidState } from './raids';
-import type { Expedition } from './expeditions';
+import type { Expedition, HopliteRest } from './expeditions';
 import type { RivalSave } from './rivals';
 import type { TradeSave } from './trade';
 
@@ -55,6 +55,8 @@ export interface SaveData {
   tribute?: { rival: number; left: number };
   /** The player's attack under way. */
   expedition?: Expedition;
+  /** Hoplites resting after the last expedition. */
+  hopliteRest?: HopliteRest;
   savedAt: number;
 }
 

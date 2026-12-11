@@ -66,6 +66,9 @@ export class TechBonuses {
   get reinforceMult() {
     return this.mult((e) => (e.kind === 'reinforce' ? e.mult : undefined));
   }
+  get hopliteRestMult() {
+    return this.mult((e) => (e.kind === 'hopliteRest' ? e.mult : undefined));
+  }
   get fleetSpeed() {
     return this.mult((e) => (e.kind === 'fleetSpeed' ? e.mult : undefined));
   }

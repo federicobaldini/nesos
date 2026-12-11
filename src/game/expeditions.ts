@@ -35,8 +35,15 @@ export interface Expedition {
   path: Point[];
 }
 
+/** Hoplites home from an expedition, resting before they can fight again, and the seconds left. */
+export interface HopliteRest {
+  men: number;
+  left: number;
+}
+
 export class Expeditions {
   current: Expedition | null = null;
+  rest: HopliteRest | null = null;
   /** The last sea course worked out, and what it depends on: courses change only when the map does. */
   private course: { key: string; path: Point[] } | null = null;
 
@@ -45,9 +52,16 @@ export class Expeditions {
     private notify: (e: GameEvent) => void,
   ) {}
 
-  /** Hoplites away from the island, who cannot defend it. */
-  get away() {
+  /** Hoplites on the expedition under way. */
+  get abroad() {
     return this.current ? Math.ceil(this.current.soldiers) : 0;
+  }
+  get resting() {
+    return this.rest?.men ?? 0;
+  }
+  /** Hoplites who cannot defend the island: away on the expedition, or resting after one. */
+  get away() {
+    return this.abroad + this.resting;
   }
   /** Hoplites of this barracks still at home: those away are counted out of the barracks in building order. */
   homeAt(barracks: Building) {
@@ -74,6 +88,7 @@ export class Expeditions {
     if (this.current) return 'Your hoplites are already away on an expedition.';
     if (r.annexed) return `${r.name} is already yours.`;
     if (this.game.raids.ashore || this.game.raids.landingIn) return 'Not while your island is under attack.';
+    if (!this.game.hoplites().count && this.rest) return `Your hoplites are resting after the last expedition: ${Math.ceil(this.rest.left)}s.`;
     if (!this.game.hoplites().count) return 'You need hoplites on duty in a Barracks.';
     if (!r.bordering && !this.harbor(r)) return `${r.name} lies across the sea: build a Harbor for your warships.`;
     return null;
@@ -133,6 +148,7 @@ export class Expeditions {
   }
 
   tick(dt: number) {
+    this.recover(dt);
     const e = this.current;
     if (!e) return;
     const r = this.game.rivals.list[e.rival];
@@ -140,6 +156,12 @@ export class Expeditions {
     if (e.phase === 'outbound' && e.time >= e.travel) this.arrive(e, r);
     else if (e.phase === 'homebound' && e.time >= e.travel) this.home(e, r);
     else if (e.phase !== 'outbound' && e.phase !== 'homebound') this.besiege(e, r, dt);
+  }
+
+  private recover(dt: number) {
+    if (!this.rest) return;
+    this.rest.left -= dt;
+    if (this.rest.left <= 0) this.rest = null;
   }
 
   private next(e: Expedition, phase: ExpeditionPhase) {
@@ -208,6 +230,7 @@ export class Expeditions {
     this.game.raids.retaliate(r);
     for (const [res, v] of costEntries(e.loot)) this.game.res[res] += v;
     const back = Math.ceil(e.soldiers);
+    if (back) this.rest = { men: this.resting + back, left: EXPEDITION.restTime * this.game.bonuses.hopliteRestMult };
     const fell = e.sent - back;
     const losses = fell ? `, ${fell} fell` : ', none lost';
     const loot = costEntries(e.loot)
@@ -220,7 +243,8 @@ export class Expeditions {
     this.notify({ type: 'toast', text, kind: e.won ? 'good' : 'info' });
   }
 
-  load(saved: Expedition | undefined) {
+  load(saved: Expedition | undefined, rest: HopliteRest | undefined) {
+    this.rest = rest ? { ...rest } : null;
     this.current = saved ? { ...saved, loot: { ...saved.loot }, siege: saved.siege && loadSiege(saved.siege) } : null;
   }
   toSave(): Expedition | undefined {
