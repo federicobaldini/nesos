@@ -21,6 +21,7 @@ npm run build    # production build in dist/
 - Production chains: olives → olive oil; wood → planks; marble → terracotta; copper ore + wood → bronze; papyrus + oil → scrolls.
 - Schools and the Academy read scrolls and produce wisdom, needed for advanced technologies and to become a Polis.
 - Harbors, built on the coast, sell every resource you mark for sale for drachmae.
+- Click the population counter to see who works where, which buildings have problems, and to highlight one or more building types on the map.
 - The top bar shows drachmae, food and wisdom. Every other good is in the Goods panel, grouped, where you can mark it for sale or pin it to the bar.
 - Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks new buildings.
 - Technologies (T): 34 discoveries in six branches (crafts, farming, sea & trade, transport, civic life, learning). They cost drachmae, goods and wisdom, and give permanent bonuses.
