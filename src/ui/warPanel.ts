@@ -4,7 +4,7 @@ import type { Game } from '../game/game';
 import type { Rival } from '../game/rivals';
 import { $, setHtml } from './dom';
 import { icon } from './icons';
-import { armyHint, expeditionLine } from './rivalPanel';
+import { armyHint, expeditionLine, restLine } from './rivalPanel';
 
 export class WarPanel {
   private root = $('war-panel');
@@ -41,11 +41,12 @@ export class WarPanel {
     if (!this.open) return;
     const g = this.game;
     const onDuty = g.hoplites().count;
-    const away = g.expeditions.away;
+    const { abroad, resting } = g.expeditions;
     const per = BUILDINGS.barracks.workers;
-    const army = `${icon('shield')} <b>${onDuty}</b> hoplites on duty${away ? ` · <b>${away}</b> away` : ''}`;
+    const army = `${icon('shield')} <b>${onDuty}</b> hoplites on duty${abroad ? ` · <b>${abroad}</b> away` : ''}${resting ? ` · <b>${resting}</b> resting` : ''}`;
     const more = `Each Barracks trains up to ${per} hoplites from your idle citizens and feeds them bread: build more Barracks for a bigger army.`;
-    const campaign = g.expeditions.current ? `<p class="status">${icon('info')} ${expeditionLine(g)}</p>` : '';
+    const status = [g.expeditions.current ? expeditionLine(g) : '', restLine(g)].filter(Boolean);
+    const campaign = status.map((line) => `<p class="status">${icon('info')} ${line}</p>`).join('');
     const rows = g.rivals.list.map((r) => this.row(r)).join('');
     setHtml(
       this.root,

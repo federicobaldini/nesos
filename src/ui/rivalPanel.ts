@@ -83,6 +83,7 @@ export class RivalPanel {
     const lines = [`${icon('people')} ${Math.floor(r.town.pop)} citizens · ${icon('house')} ${r.buildings().length} buildings`, `${icon('shield')} ${Math.round(r.garrison)} defenders ready`];
     if (g.tribute?.rival === r.index) lines.push(`${icon('warning')} You pay it tribute: win an attack against it to stop`);
     if (g.expeditions.current) lines.push(`${icon('info')} ${expeditionLine(g)}`);
+    if (g.expeditions.rest) lines.push(`${icon('info')} ${restLine(g)}`);
     setHtml(q('.status'), lines.join('<br>'));
     q('.status').className = `status ${g.tribute?.rival === r.index ? 'bad' : ''}`;
 
@@ -115,6 +116,12 @@ export function armyHint(game: Game, otherwise: string) {
   const empty = g.places - g.count - game.expeditions.away;
   if (empty <= 0) return otherwise;
   return `${icon('warning')} ${empty} of ${g.places} places in your Barracks stand empty: no idle citizens to train. Build cottages, or pause other buildings to free their workers.`;
+}
+
+/** Hoplites resting after an expedition, in a line, or '' if none are. */
+export function restLine(game: Game) {
+  const rest = game.expeditions.rest;
+  return rest ? `${rest.men} hoplites resting after the expedition: ready in ${Math.ceil(rest.left)}s` : '';
 }
 
 /** What the expedition under way is doing, in a line. */
