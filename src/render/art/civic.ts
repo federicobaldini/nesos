@@ -1,7 +1,7 @@
 // Art for homes, the Agora and civic buildings: houses, storehouse, harbor, learning and the beacon tower.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import { drawPerson } from './people';
-import type { BuildingId } from '../../game/defs';
+import { STAGES, type AgoraLook, type BuildingId } from '../../game/defs';
 import { HW, HH, PAL, shade, poly, diamond, box, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, type Ctx } from './primitives';
 import { logs, sack, amphora, ship, column, colonnade, statue, oliveTree } from './props';
 
@@ -197,8 +197,8 @@ function drawLighthouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingAr
   }
 }
 
-function drawAgora(ctx: Ctx, x: number, y: number, t: number, stage: number) {
-  if (stage === 0) {
+function drawAgora(ctx: Ctx, x: number, y: number, t: number, look: AgoraLook) {
+  if (look === 'camp') {
     // settlers' camp: striped tent + campfire
     groundShadow(ctx, x - 4, y - 2, 0.5);
     pyramid(ctx, x - 5, y - 2, 0.5, 26, '#f3ead8');
@@ -213,7 +213,7 @@ function drawAgora(ctx: Ctx, x: number, y: number, t: number, stage: number) {
     poly(ctx, [x + 12, y + 5, x + 16, y + 5, x + 14 + Math.sin(t * 11), y - 3 * f], '#ffe066');
     return;
   }
-  if (stage === 1) {
+  if (look === 'megaron') {
     // megaron: hall with a two-column porch
     groundShadow(ctx, x, y, 0.7);
     box(ctx, x + 2, y - 1, 0.5, 16, PAL.plaster);
@@ -222,7 +222,7 @@ function drawAgora(ctx: Ctx, x: number, y: number, t: number, stage: number) {
     gable(ctx, x, y - 16, 0.68, 10, PAL.terracotta, PAL.marble);
     return;
   }
-  if (stage === 2) {
+  if (look === 'stoa') {
     // agora with a stoa and a bronze statue
     groundShadow(ctx, x, y, 0.85);
     box(ctx, x + 3, y - 2, 0.6, 15, PAL.plasterWarm);
@@ -231,7 +231,7 @@ function drawAgora(ctx: Ctx, x: number, y: number, t: number, stage: number) {
     statue(ctx, x + 18, y + 8);
     return;
   }
-  // stage 3+: marble temple on a stepped base, painted frieze, tiled roof
+  // marble temple on a stepped base, painted frieze, tiled roof
   groundShadow(ctx, x, y, 1);
   box(ctx, x, y, 0.95, 3, PAL.marbleShade);
   box(ctx, x, y - 3, 0.88, 3, '#e8e2d6');
@@ -247,7 +247,7 @@ function drawAgora(ctx: Ctx, x: number, y: number, t: number, stage: number) {
 }
 
 export const CIVIC_ART: Partial<Record<BuildingId, BuildingArt>> = {
-  hall: (ctx, x, y, t, o) => drawAgora(ctx, x, y, t, o.stage),
+  hall: (ctx, x, y, t, o) => drawAgora(ctx, x, y, t, STAGES[o.stage].agora),
   house: drawHouse,
   storehouse: drawStorehouse,
   harbor: drawHarbor,

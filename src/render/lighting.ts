@@ -1,5 +1,5 @@
 // Lighting passes: the time-of-day tint, lamps and fires after dusk, sunlight and the vignette.
-import type { BuildingId } from '../game/defs';
+import { STAGES, type BuildingId } from '../game/defs';
 import { SIZE } from '../game/island';
 import type { Light } from './daylight';
 import { inView, iso, type Scene } from './view';
@@ -51,7 +51,7 @@ function drawLamps(s: Scene, l: Light, t: number) {
     const src = LAMPS[b.type];
     if (!src || (src.whenWorking && (b.status !== 'ok' || b.paused))) continue;
     const p = iso(b.x, b.y);
-    const [ox, oy] = b.type === 'hall' && game.stage === 0 ? CAMPFIRE_OFFSET : [0, src.h];
+    const [ox, oy] = b.type === 'hall' && STAGES[game.stage].agora === 'camp' ? CAMPFIRE_OFFSET : [0, src.h];
     const x = p.x + ox;
     const y = p.y - s.lift[b.y * SIZE + b.x] + oy;
     if (!inView(s, x, y, src.r, src.r)) continue;
