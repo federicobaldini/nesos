@@ -24,7 +24,8 @@ type UiIcon =
   | 'stoa'
   | 'scroll'
   | 'tools'
-  | 'fig';
+  | 'fig'
+  | 'cart';
 export type IconId = ResourceId | BuildingId | UiIcon;
 
 const BODIES: Record<IconId, string> = {
@@ -50,7 +51,9 @@ const BODIES: Record<IconId, string> = {
   kiln: '<path d="M3 20c0-8 4-13 9-13s9 5 9 13z" fill="#dca86a"/><path d="M9 20c0-3 1.2-5 3-5s3 2 3 5" fill="#ff9a3c"/><path d="M15 7.5V4h2.5v5"/>',
   harbor: '<circle cx="12" cy="5" r="2"/><path d="M12 7v13M8 10h8M4 14c0 4 4 6 8 6s8-2 8-6"/>',
   lighthouse: '<path d="M9 21l1-12h4l1 12z" fill="#f3efe6"/><path d="M8 9h8M10.5 14h3"/><path d="M12 2c2 2 2.5 3.5 2.5 4.5a2.5 2.5 0 0 1-5 0c0-1 .5-2.5 2.5-4.5z" fill="#ff9a3c"/>',
+  storehouse: '<path d="M3 10l9-5 9 5z" fill="#cf6a43"/><path d="M5 10h14v10H5z" fill="#f1e2c6"/><path d="M9.5 20v-3.5a2.5 2.5 0 0 1 5 0V20" fill="#9a6a43"/><path d="M7.5 13h2M14.5 13h2"/>',
   // tools and UI
+  cart: '<path d="M3 9h13v6H3z" fill="#c48e55"/><path d="M16 12h5"/><circle cx="8" cy="17.5" r="3" fill="#e0b57c"/><circle cx="8" cy="17.5" r=".8" fill="#3a2c25" stroke="none"/><path d="M5 6l2 3M11 5l1 4" stroke="#7a9160"/>',
   road: '<path d="M5 21L9 3h6l4 18z" fill="#e8dabb"/><path d="M12 5v2.5M12 10.5v3M12 16.5v3" stroke="#a08a62"/>',
   demolish: '<path d="M5 20l9-9"/><path d="M10.5 5.5l5.5-2.5 5 5-2.5 5.5-3-3-2-2z" fill="#9a6a43"/>',
   people: '<circle cx="9" cy="7.5" r="3" fill="#f1e2c6"/><path d="M3 20c0-4 2.5-6.5 6-6.5s6 2.5 6 6.5z" fill="#cf6a43"/><circle cx="16.5" cy="8.5" r="2.5" fill="#f1e2c6"/><path d="M15.5 13.5c3 0 5.5 2 5.5 6.5h-4" fill="#2f6fa8"/>',

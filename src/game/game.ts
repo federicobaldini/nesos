@@ -1,11 +1,15 @@
 // Core simulation: resources, population, buildings, selling and island stages.
 import {
   BUILDINGS,
+  HAUL_FREE_TILES,
+  HAUL_MAX_LOSS,
   NODES,
   RESOURCE_IDS,
   RESOURCES,
   STAGES,
   TECHS,
+  TRANSPORT_TIERS,
+  type BuildingDef,
   type BuildingId,
   type TechEffect,
   type Cost,
@@ -24,6 +28,25 @@ export interface Building {
   status: Status;
   /** Current output multiplier (for display). */
   eff: number;
+  /** Workers the player wants here. */
+  staff: number;
+  /** Workers actually at work this tick. */
+  assigned: number;
+  /** Road tiles to the nearest depot (-1 = none reachable). */
+  haul: number;
+}
+
+/** Each extra worker adds a bit less than the previous one. */
+const CREW_FALLOFF = 0.85;
+function crewOutput(n: number) {
+  return (1 - CREW_FALLOFF ** n) / (1 - CREW_FALLOFF);
+}
+/** Output multiplier of `n` workers relative to the building's default crew. */
+export function crewMult(def: BuildingDef, n: number) {
+  return def.workers > 0 ? crewOutput(n) / crewOutput(def.workers) : 1;
+}
+export function maxWorkers(def: BuildingDef) {
+  return def.maxWorkers ?? def.workers;
 }
 
 export interface SaveData {
@@ -34,7 +57,7 @@ export interface SaveData {
   sell: Record<ResourceId, boolean>;
   pop: number;
   techs?: string[];
-  buildings: { type: BuildingId; x: number; y: number }[];
+  buildings: { type: BuildingId; x: number; y: number; staff?: number }[];
   roads?: number[];
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   cleared?: number[];
@@ -106,7 +129,7 @@ export class Game {
       for (const id of save.techs ?? []) this.techs.add(id);
       for (const i of save.inlets ?? []) this.inlets.add(i);
       this.refreshMaps();
-      for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y);
+      for (const b of save.buildings) this.addBuilding(b.type, b.x, b.y, b.staff);
       for (const i of save.roads ?? []) this.roads.add(i);
       for (const i of save.cleared ?? []) {
         this.cleared.add(i);
@@ -202,6 +225,91 @@ export class Game {
       }
     }
   }
+  // ---------- hauling ----------
+  /** Road tile -> road tiles to the nearest depot, and the next tile on the way there. */
+  private haulDist = new Map<number, number>();
+  private haulNext = new Map<number, number>();
+
+  isDepot(b: Building) {
+    return !!BUILDINGS[b.type].depot && (b.type === 'hall' || (b.status === 'ok' && b.assigned > 0));
+  }
+  /** Breadth-first search over the linked roads, outward from every working depot. */
+  private refreshHaul() {
+    this.haulDist.clear();
+    this.haulNext.clear();
+    const queue: number[] = [];
+    for (const d of this.buildings) {
+      if (!this.isDepot(d)) continue;
+      for (const [dx, dy] of DIRS4) {
+        const i = (d.y + dy) * SIZE + d.x + dx;
+        if (this.isConnectedRoad(d.x + dx, d.y + dy) && !this.haulDist.has(i)) {
+          this.haulDist.set(i, 1);
+          this.haulNext.set(i, d.y * SIZE + d.x);
+          queue.push(i);
+        }
+      }
+    }
+    for (let q = 0; q < queue.length; q++) {
+      const i = queue[q];
+      const x = i % SIZE;
+      const y = (i - x) / SIZE;
+      for (const [dx, dy] of DIRS4) {
+        const j = (y + dy) * SIZE + x + dx;
+        if (this.isConnectedRoad(x + dx, y + dy) && !this.haulDist.has(j)) {
+          this.haulDist.set(j, this.haulDist.get(i)! + 1);
+          this.haulNext.set(j, i);
+          queue.push(j);
+        }
+      }
+    }
+    for (const b of this.buildings) {
+      b.haul = -1;
+      if (this.isDepot(b)) {
+        b.haul = 0;
+        continue;
+      }
+      for (const [dx, dy] of DIRS4) {
+        const n = this.buildingAt(b.x + dx, b.y + dy);
+        if (n && this.isDepot(n)) b.haul = 0;
+        const d = this.haulDist.get((b.y + dy) * SIZE + b.x + dx);
+        if (d !== undefined && (b.haul < 0 || d < b.haul)) b.haul = d;
+      }
+    }
+  }
+  /** Tiles a carrier walks from building `b` to its depot (the last one is the depot itself). */
+  haulPath(b: Building): number[] {
+    let best = -1;
+    let bestD = Infinity;
+    for (const [dx, dy] of DIRS4) {
+      const i = (b.y + dy) * SIZE + b.x + dx;
+      const n = this.buildingAt(b.x + dx, b.y + dy);
+      if (n && this.isDepot(n)) return [i];
+      const d = this.haulDist.get(i);
+      if (d !== undefined && d < bestD) [best, bestD] = [i, d];
+    }
+    const path: number[] = [];
+    for (let i = best, guard = 0; i >= 0 && guard < 400; guard++) {
+      path.push(i);
+      const next = this.haulNext.get(i);
+      if (next === undefined) break;
+      if (!this.roads.has(next)) {
+        path.push(next);
+        break;
+      }
+      i = next;
+    }
+    return path;
+  }
+  get transportTier() {
+    return this.techEffects().reduce((t, e) => (e.kind === 'transport' ? Math.max(t, e.tier) : t), 0);
+  }
+  /** Share of output lost on the way to the depot. */
+  haulLoss(b: Building) {
+    if (b.haul < 0) return 0;
+    const extra = Math.max(0, b.haul - HAUL_FREE_TILES);
+    return Math.min(HAUL_MAX_LOSS, extra * TRANSPORT_TIERS[this.transportTier].lossPerTile);
+  }
+
   isConnectedRoad(x: number, y: number) {
     if (this.networkDirty) this.refreshNetwork();
     return this.connected.has(y * SIZE + x);
@@ -302,8 +410,17 @@ export class Game {
     return true;
   }
 
-  private addBuilding(type: BuildingId, x: number, y: number) {
-    this.buildings.push({ id: this.nextId++, type, x, y, status: 'ok', eff: 0 });
+  private addBuilding(type: BuildingId, x: number, y: number, staff?: number) {
+    const def = BUILDINGS[type];
+    staff = Math.max(Math.min(def.workers, 1), Math.min(maxWorkers(def), staff ?? def.workers));
+    this.buildings.push({ id: this.nextId++, type, x, y, status: 'ok', eff: 0, staff, assigned: 0, haul: -1 });
+  }
+
+  /** Change how many workers the player wants in a building. */
+  setStaff(b: Building, n: number) {
+    const def = BUILDINGS[b.type];
+    if (def.workers === 0) return;
+    b.staff = Math.max(1, Math.min(maxWorkers(def), n));
   }
 
   private payDemolish(gold: number) {
@@ -437,7 +554,23 @@ export class Game {
     // Hungry people work at half speed.
     const morale = 0.5 + 0.5 * this.fed;
 
+    // Staff buildings: first one worker each, in building order, then fill up to the wanted crew.
     let free = Math.floor(this.pop + 1e-6);
+    for (const b of this.buildings) b.assigned = 0;
+    const linked = this.buildings.filter((b) => BUILDINGS[b.type].workers > 0 && this.isLinked(b));
+    for (const b of linked)
+      if (free > 0) {
+        b.assigned = 1;
+        free--;
+      }
+    for (const b of linked) {
+      const more = Math.min(free, b.staff - b.assigned);
+      if (more > 0) {
+        b.assigned += more;
+        free -= more;
+      }
+    }
+    this.refreshHaul();
     const lighthouse = this.buildings.some((b) => b.type === 'lighthouse' && b.status === 'ok');
     let sellCap = 0;
 
@@ -448,15 +581,13 @@ export class Game {
         b.eff = 0;
         continue;
       }
-      if (def.workers > 0) {
-        if (free < def.workers) {
-          b.status = 'noWorkers';
-          b.eff = 0;
-          continue;
-        }
-        free -= def.workers;
+      if (def.workers > 0 && b.assigned === 0) {
+        b.status = 'noWorkers';
+        b.eff = 0;
+        continue;
       }
-      let mult = morale;
+      let mult = morale * crewMult(def, b.assigned);
+      if (def.workers > 0 && !def.depot) mult *= 1 - this.haulLoss(b);
       if (def.needsAdjacent) mult *= Math.min(3, this.adjacentNodes(b.x, b.y, def.needsAdjacent));
       if (def.produces) mult *= this.prodMult(b.type);
       if (def.sells) {
@@ -518,7 +649,7 @@ export class Game {
       sell: { ...this.sell },
       pop: this.pop,
       techs: [...this.techs],
-      buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y })),
+      buildings: this.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y, staff: b.staff })),
       roads: [...this.roads],
       cleared: [...this.cleared],
       inlets: [...this.inlets],

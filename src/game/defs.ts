@@ -14,6 +14,7 @@ export type BuildingId =
   | 'sawmill'
   | 'kiln'
   | 'harbor'
+  | 'storehouse'
   | 'lighthouse';
 export type Cost = Partial<Record<ResourceId, number>>;
 /** What the player can place: a building, a road, or the demolish tool. */
@@ -52,7 +53,12 @@ export interface BuildingDef {
   /** Island stage (0-based) that unlocks this building. */
   stage: number;
   cost: Cost;
+  /** Workers assigned when built: output is balanced around this crew. */
   workers: number;
+  /** Most workers the player can assign (defaults to `workers`). */
+  maxWorkers?: number;
+  /** Goods are hauled here: buildings near a depot lose nothing to transport. */
+  depot?: boolean;
   popCap?: number;
   produces?: Cost; // units per second
   consumes?: Cost; // units per second
@@ -72,6 +78,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: {},
     workers: 0,
+    depot: true,
     placement: 'land',
     buildable: false,
   },
@@ -91,6 +98,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 10 },
     workers: 1,
+    maxWorkers: 3,
     produces: { wood: 0.35 },
     needsAdjacent: 'tree',
     placement: 'land',
@@ -102,6 +110,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 20 },
     workers: 1,
+    maxWorkers: 3,
     produces: { stone: 0.3 },
     needsAdjacent: 'rock',
     placement: 'land',
@@ -113,6 +122,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 15, stone: 5 },
     workers: 1,
+    maxWorkers: 3,
     produces: { food: 0.45 },
     placement: 'grass',
     buildable: true,
@@ -123,6 +133,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 18 },
     workers: 1,
+    maxWorkers: 2,
     produces: { food: 0.6 },
     placement: 'coast',
     buildable: true,
@@ -133,6 +144,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 20, stone: 10 },
     workers: 1,
+    maxWorkers: 3,
     produces: { olives: 0.35 },
     placement: 'grass',
     buildable: true,
@@ -143,6 +155,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 1,
     cost: { wood: 30, stone: 40 },
     workers: 2,
+    maxWorkers: 4,
     consumes: { olives: 0.6 },
     produces: { oil: 0.2 },
     placement: 'land',
@@ -154,6 +167,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 1,
     cost: { wood: 40, stone: 25 },
     workers: 2,
+    maxWorkers: 4,
     consumes: { wood: 0.6 },
     produces: { planks: 0.3 },
     placement: 'land',
@@ -165,6 +179,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 2,
     cost: { planks: 30, stone: 50 },
     workers: 2,
+    maxWorkers: 4,
     consumes: { stone: 0.6 },
     produces: { terracotta: 0.3 },
     placement: 'land',
@@ -176,8 +191,19 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     stage: 0,
     cost: { wood: 25, stone: 10 },
     workers: 2,
+    maxWorkers: 4,
     sells: 1.2,
     placement: 'coast',
+    buildable: true,
+  },
+  storehouse: {
+    name: 'Storehouse',
+    desc: 'A depot where carriers unload goods. Buildings far from the Agora work faster with one nearby.',
+    stage: 1,
+    cost: { wood: 40, stone: 30 },
+    workers: 1,
+    depot: true,
+    placement: 'land',
     buildable: true,
   },
   lighthouse: {
@@ -203,7 +229,22 @@ export const BUILD_ORDER: BuildingId[] = [
   'sawmill',
   'kiln',
   'harbor',
+  'storehouse',
   'lighthouse',
+];
+
+// ---------------- transport ----------------
+
+/** Road tiles a carrier walks to a depot before output starts to drop. */
+export const HAUL_FREE_TILES = 5;
+/** Highest share of output lost to long hauls. */
+export const HAUL_MAX_LOSS = 0.5;
+/** Carriers get better with technologies: each tier loses less output per extra road tile. */
+export const TRANSPORT_TIERS: { name: string; lossPerTile: number }[] = [
+  { name: 'Porters', lossPerTile: 0.03 },
+  { name: 'Pack donkeys', lossPerTile: 0.02 },
+  { name: 'Ox carts', lossPerTile: 0.012 },
+  { name: 'Horse carts', lossPerTile: 0.006 },
 ];
 
 export interface StageDef {
@@ -229,13 +270,15 @@ export type TechEffect =
   | { kind: 'production'; building: BuildingId; mult: number }
   | { kind: 'allProduction'; mult: number }
   | { kind: 'sell'; mult: number }
-  | { kind: 'housing'; add: number };
+  | { kind: 'housing'; add: number }
+  | { kind: 'transport'; tier: number };
 
-export type TechBranch = 'tools' | 'farming' | 'trade' | 'civic';
+export type TechBranch = 'tools' | 'farming' | 'trade' | 'transport' | 'civic';
 export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
   { id: 'tools', name: 'Tools' },
   { id: 'farming', name: 'Farming' },
   { id: 'trade', name: 'Trade' },
+  { id: 'transport', name: 'Transport' },
   { id: 'civic', name: 'Civic life' },
 ];
 
@@ -264,6 +307,9 @@ export const TECHS: TechDef[] = [
   { id: 'coinage', name: 'Coinage', desc: 'Harbors ship 25% more goods.', branch: 'trade', tier: 0, cost: { gold: 40 }, requires: [], stage: 0, effects: [{ kind: 'sell', mult: 1.25 }] },
   { id: 'merchantShips', name: 'Merchant Ships', desc: 'Harbors ship 25% more goods.', branch: 'trade', tier: 1, cost: { gold: 150 }, requires: ['coinage'], stage: 1, effects: [{ kind: 'sell', mult: 1.25 }] },
   { id: 'tradeLeague', name: 'Trade League', desc: 'Harbors ship 50% more goods.', branch: 'trade', tier: 2, cost: { gold: 600, oil: 20 }, requires: ['merchantShips'], stage: 2, effects: [{ kind: 'sell', mult: 1.5 }] },
+  { id: 'packDonkeys', name: 'Pack Donkeys', desc: 'Donkeys carry the goods: long hauls lose less.', branch: 'transport', tier: 0, cost: { gold: 35 }, requires: [], stage: 0, effects: [{ kind: 'transport', tier: 1 }] },
+  { id: 'wheel', name: 'Ox Carts', desc: 'Carts on wheels haul even more per trip.', branch: 'transport', tier: 1, cost: { gold: 180, planks: 20 }, requires: ['packDonkeys'], stage: 1, effects: [{ kind: 'transport', tier: 2 }] },
+  { id: 'horseCarts', name: 'Horse Carts', desc: 'Fast horse carts: distance barely matters.', branch: 'transport', tier: 2, cost: { gold: 550, oil: 20 }, requires: ['wheel'], stage: 2, effects: [{ kind: 'transport', tier: 3 }] },
   { id: 'courtyards', name: 'Courtyard Houses', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 0, cost: { gold: 50 }, requires: [], stage: 0, effects: [{ kind: 'housing', add: 2 }] },
   { id: 'wells', name: 'Public Wells', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 1, cost: { gold: 200, stone: 40 }, requires: ['courtyards'], stage: 1, effects: [{ kind: 'housing', add: 2 }] },
   { id: 'philosophy', name: 'Philosophy', desc: 'All buildings produce 10% more.', branch: 'civic', tier: 2, cost: { gold: 800, oil: 30 }, requires: ['wells', 'screwPress'], stage: 2, effects: [{ kind: 'allProduction', mult: 1.1 }] },

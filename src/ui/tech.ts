@@ -17,6 +17,7 @@ function techIcon(t: TechDef): IconId {
   if (e.kind === 'production') return e.building;
   if (e.kind === 'sell') return 'harbor';
   if (e.kind === 'housing') return 'house';
+  if (e.kind === 'transport') return 'cart';
   return 'scroll';
 }
 
