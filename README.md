@@ -24,7 +24,9 @@ npm run build    # production build in dist/
 - Click the population counter to see who works where, which buildings have problems, and to highlight one or more building types on the map.
 - The top bar shows drachmae, food and wisdom. Every other good is in the Goods panel, grouped, where you can mark it for sale or pin it to the bar.
 - Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks new buildings.
-- Technologies (T): 34 discoveries in six branches (crafts, farming, sea & trade, transport, civic life, learning). They cost drachmae, goods and wisdom, and give permanent bonuses.
+- Technologies (T): 47 discoveries in eight branches (crafts, farming, sea & trade, transport, civic life, learning, household, warfare). They cost drachmae, goods and wisdom, and give permanent bonuses.
+- Three rival islands share the sea and grow stage by stage on their own. From the Village stage their raiders sail over to pillage and burn: Barracks hoplites fight them off. Raiders that come home with loot speed their island's growth; raiders lost set it back.
+- Difficulty (Settings): Peaceful (rivals never raid), Easy, Normal or Hard, which sets how far the strongest rival may grow ahead of you, how big its raids are and how often they come.
 - Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.
 
 ## Controls
