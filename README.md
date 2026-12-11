@@ -1,50 +1,91 @@
 # Nesos
 
-A cozy island builder set in ancient Greece, running in the browser. Built with TypeScript, Vite and Canvas 2D, with no image assets: all art is drawn in code.
+A cozy island builder set in ancient Greece (*nesos* is ancient Greek for "island"). Grow a camp into a marble polis, trade with the ports of the Mediterranean, win the favour of the gods and hold your own against rival islands. It runs in the browser, and everything you see and hear is made in code: there are no image or audio files.
 
-## Run
+**[Play it in your browser](https://federicobaldini.github.io/island-game/)**
+
+![A polis at its border with a rival island, while 60 hoplites sail to attack another](docs/screenshots/polis.jpg)
+
+## Getting started
+
+Pick a mode on the title screen: **Solo**, or **1 to 3 rivals**. A short tutorial, in the card under the stage panel, walks you through the first steps and ticks each one off as you do it. You can skip it with the X, and restart it from Settings.
+
+![The tutorial on a new island](docs/screenshots/tutorial.jpg)
+
+## How to play
+
+### Building
+
+- **Gather by hand**: click pines, marble rocks and fig trees for wood, marble and figs.
+- **Build** from the bottom bar (keys 1–9). Woodcutters, quarries and copper mines work faster for each pine, marble rock or copper vein next to them, up to 3.
+- **Roads**: every building must touch a road linked to the Agora, or it won't work. Drag to lay roads (R). Demolish (X) removes roads and buildings for a few drachmae, and clears trees and rocks for free.
+- **Work a building by hand**: click a building to select it, then each further click makes what it produces. A workshop uses up its inputs on each click (1 barley for 1 bread at the mill, for example). Bronze Tools and Iron Tools make every click count double.
+
+### People and food
+
+- Cottages give room for more people; people need food to grow, and hungry people work at half speed.
+- Each building takes a fixed number of workers and produces in proportion to how many are there. Free citizens fill buildings by themselves.
+- Click the population counter to see who works where and which buildings have problems, and to highlight building types on the map. P pauses or resumes the selected building.
+
+### Goods and production chains
+
+- Carriers haul goods along the roads to the Agora or a Storehouse. The further from a depot, the less arrives; transport technologies upgrade porters to donkeys, ox carts and horse carts.
+- Chains: barley → bread; olives → olive oil; grapes → wine; wool → cloth; wood → planks; marble → terracotta; copper ore + wood → bronze; papyrus + oil → scrolls.
+- Schools and the Academy read scrolls and produce **wisdom**, needed for advanced technologies and the last stages.
+- The top bar shows drachmae, food and wisdom; every other good is in the Goods panel, where you can pin it to the bar.
+
+### Trade
+
+Harbors, built on the coast facing the open sea, trade with the ports in the **Trade** window: the nearby coasts at first, then Naukratis, Cyprus, Tyre, Pontus and Corinth once you open a route to them. Each port buys and sells different goods at its own prices. For every good you choose **Hold**, **Sell** (ships what is above the stock you keep) or **Buy** (fills your stock up to a limit).
+
+![The Trade window: ports on the left, an order for each good on the right](docs/screenshots/trade.jpg)
+
+### Stages
+
+Pay the stage cost to grow Camp → Hamlet → Village → Market Town → Town → City → Polis. Each stage raises new land from the sea and unlocks new buildings.
+
+### Technologies
+
+Press T for the technology tree: 49 discoveries in eight branches (crafts, farming, sea & trade, transport, civic life, learning, household, warfare). They cost drachmae, goods and wisdom, and each gives a permanent bonus.
+
+![The technology tree](docs/screenshots/tech.jpg)
+
+### The gods
+
+From the Hamlet on, build a Sanctuary and press G to make offerings to Poseidon, Dionysus, Hermes, Athena and Hephaestus. Each god grants four boons, from timed events to bonuses for how you lay out your town (right angles, twin buildings, road loops); some carry a price. Once a god has granted all four, Pandora's Jar can be opened: 10% more from every building, but every few minutes a misfortune flies out.
+
+### Rivals and war
+
+- With rivals, other islands share the sea. They grow by the same rules as yours, with a real economy run by their own governor.
+- From the Village on they attack: a **raid** carries off goods, a **destruction** burns buildings, a **conquest** marches on the Agora and, if it holds it, makes you pay tribute for 10 minutes. Hoplites march out of the Barracks to meet each band; until they arrive, the attackers pillage and burn.
+- Islands grow toward each other: once both reach the City stage their land meets, a wall marks the border, and armies can cross it on foot.
+- Open the **War** panel (shield button) or click a rival island to send your hoplites against it: raid it for loot, burn it to set it back, or conquer it by holding its agora, which annexes its land, roads and buildings to your island. Each Barracks holds 4 hoplites. Over the sea you need a Harbor. While your army is away, fewer defend home, and hoplites back from an expedition need to rest before they can fight again.
+- **Difficulty** (Settings): Peaceful (rivals never attack), Easy (they never try to conquer), Normal or Hard.
+
+### Saving
+
+Progress saves automatically in the browser. In Solo, up to 2 hours of time away are simulated when you come back; with rivals, time stops while you are away. Settings can export your save to a file and import it again, for example to move it to another computer.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Left click | Gather, select, build, work a selected building |
+| Left drag | Lay roads |
+| Right or middle drag, WASD, arrow keys | Pan |
+| Scroll | Zoom |
+| 1–9, R, X | Build menu, road tool, demolish |
+| T, G | Technologies, gods |
+| P | Pause or resume the selected building |
+| Esc, right click | Cancel; Esc with nothing to cancel pauses the game |
+
+## Run it locally
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm run build    # production build in dist/
+npm run build    # type-check and production build in dist/
+npm run perf     # performance test in headless Chrome (see perf/README.md)
 ```
 
-## Gameplay
-
-- Click pines, marble rocks and fig trees to gather wood, marble and food.
-- Build from the bottom bar (keys 1–9). Woodcutters, quarries and copper mines get faster with adjacent pines, marble rocks or copper veins, up to 3.
-- Every building must touch a road linked to the Agora, or it won't work. Drag to paint roads (R). Demolish (X) removes roads and buildings for a few drachmae, and clears trees and rocks for free.
-- Buildings need workers. Cottages raise the population cap, and people need food to grow. Hungry people work at half speed.
-- Each building holds a fixed number of workers and produces in proportion to how many are present; free citizens fill buildings automatically.
-- Carriers haul goods along the roads to the Agora or a Storehouse. Far from a depot, output drops; transport technologies upgrade porters to donkeys, ox carts and horse carts.
-- Production chains: olives → olive oil; wood → planks; marble → terracotta; copper ore + wood → bronze; papyrus + oil → scrolls.
-- Schools and the Academy read scrolls and produce wisdom, needed for advanced technologies and to become a Polis.
-- Harbors, built on the coast, sell every resource you mark for sale for drachmae.
-- Click the population counter to see who works where, which buildings have problems, and to highlight one or more building types on the map.
-- The top bar shows drachmae, food and wisdom. Every other good is in the Goods panel, grouped, where you can mark it for sale or pin it to the bar.
-- Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks new buildings.
-- Technologies (T): 48 discoveries in eight branches (crafts, farming, sea & trade, transport, civic life, learning, household, warfare). They cost drachmae, goods and wisdom, and give permanent bonuses.
-- Three rival islands share the sea and grow stage by stage on their own. From the Village stage they attack: a raid carries off goods, a destruction burns buildings, a conquest marches on the Agora and, if it holds it, makes you pay tribute for 10 minutes. Barracks hoplites march out to meet each band and fight it off; until they arrive, the attackers pillage and burn. Attackers that come home with loot speed their island's growth; attackers lost set it back.
-- The islands grow toward each other: once both reach the City stage their land meets, a wall marks the border, and armies can then cross it on foot.
-- Open the War panel (shield button at the top) or click a rival island to send your own hoplites against it: raid it for drachmae and goods, burn it to set it back, or conquer it to annex it, so its land, roads and buildings become part of your island and you can build there. Each Barracks holds 4 hoplites: more Barracks, bigger army. Over the sea you need a Harbor (ships find their way round the coasts); while your hoplites are away, fewer defend your island.
-- Difficulty (Settings): Peaceful (rivals never attack), Easy (they never try to conquer), Normal or Hard, which sets how far the strongest rival may grow ahead of you, how big and frequent its attacks are, and how often it comes to conquer.
-- Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.
-
-## Controls
-
-Left click: gather, select or build. Drag to paint roads. Right or middle drag, or WASD/arrow keys: pan. Scroll: zoom. T: technologies. Esc or right click: cancel.
-
-## Code map
-
-- `src/game/defs.ts`: all data (resources, buildings, stages, costs). Balance the game here.
-- `src/game/island.ts`: procedural island generation from a seed.
-- `src/game/game.ts`: simulation (production chains, workers, food, selling, stages, save).
-- `src/render/art.ts`: procedural isometric sprites.
-- `src/render/renderer.ts`: camera, water, tiles, depth sorting, picking, particles.
-- `src/audio/audio.ts`: generative ancient Greek music (lyre, aulos, frame drum, drone) and synthesized sound effects (Web Audio API, no audio files).
-- `src/ui/hud.ts`: DOM overlay (resource bar, categorized build menu with tooltips, stage and info panels, toasts).
-- `src/ui/menus.ts`: title screen and settings modal.
-- `src/ui/tech.ts`: technology tree modal.
-- `src/ui/icons.ts`: hand-made SVG icons (no emoji).
-- `src/main.ts`: input, game loop, saving.
+Built with TypeScript, Vite and the Canvas 2D API; music and sound effects are synthesized live with the Web Audio API. Every push to `main` is built and published to GitHub Pages by `.github/workflows/pages.yml`.
