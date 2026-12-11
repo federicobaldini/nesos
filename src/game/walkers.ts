@@ -26,6 +26,7 @@ export function walkTo(game: Game, w: Walker, tx: number, ty: number, speed: num
   if (w.route?.goal !== goal) w.route = { goal, path: landPath(game, w.x, w.y, tx, ty) };
   const path = w.route.path;
   if (path.length) path[path.length - 1] = [tx, ty];
+  dropPassed(w, path);
   let budget = speed * dt;
   const x0 = w.x;
   const y0 = w.y;
@@ -43,6 +44,16 @@ export function walkTo(game: Game, w: Walker, tx: number, ty: number, speed: num
   w.vx = (w.x - x0) / dt;
   w.vy = (w.y - y0) / dt;
   return !path.length;
+}
+
+/** Waypoints a walker was shoved past by its neighbours lie behind it: turning back for them would make it fight the push. */
+function dropPassed(w: Walker, path: Point[]) {
+  while (path.length > 1) {
+    const [ax, ay] = path[0];
+    const [bx, by] = path[1];
+    if (Math.hypot(bx - w.x, by - w.y) >= Math.hypot(bx - ax, by - ay)) return;
+    path.shift();
+  }
 }
 
 /** Walk straight toward a spot; true once there. */

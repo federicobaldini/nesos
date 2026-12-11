@@ -179,7 +179,10 @@ export class Siege {
     if (Math.hypot(b.x - a.x, b.y - a.y) <= WORK_REACH || this.walk(a, b, dt)) this.work(a, b, dt);
   }
 
-  /** Squads of a side crowding each other step apart, each half the way, never off the land. */
+  /**
+   * Squads of a side crowding each other step apart, each half the way, never off the land. A marching squad is never
+   * pushed back against its way, or a column on a narrow road would hold itself up: it shoulders the others aside instead.
+   */
   private keepApart(list: Squad[]) {
     for (let i = 0; i < list.length; i++)
       for (let j = i + 1; j < list.length; j++) {
@@ -195,6 +198,12 @@ export class Siege {
   }
 
   private nudge(q: Squad, dx: number, dy: number) {
+    const speed = Math.hypot(q.vx, q.vy);
+    const against = speed > 0 ? (dx * q.vx + dy * q.vy) / speed : 0;
+    if (against < 0) {
+      dx -= (against * q.vx) / speed;
+      dy -= (against * q.vy) / speed;
+    }
     if (q.foe !== null || !this.game.isGround(Math.round(q.x + dx), Math.round(q.y + dy))) return;
     q.x += dx;
     q.y += dy;
