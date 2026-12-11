@@ -903,6 +903,7 @@ export type TechEffect =
   | { kind: 'raidLoot'; mult: number }
   /** Time between raids. */
   | { kind: 'raidInterval'; mult: number }
+  | { kind: 'reinforce'; mult: number }
   /** Speed at which the rival islands grow. */
   | { kind: 'rivalGrowth'; mult: number }
   /** Speed of the player's warships. */
@@ -1004,7 +1005,7 @@ export const TECHS: TechDef[] = [
   { id: 'hiddenStores', name: 'Hidden Storerooms', desc: 'Goods kept in cellars and hillside caves: raiders carry off 40% less.', branch: 'war', tier: 1, cost: { gold: 220, stone: 90 }, requires: [], stage: 2, effects: [{ kind: 'raidLoot', mult: 0.6 }] },
   { id: 'phalanx', name: 'Phalanx', desc: 'Hoplites drill shoulder to shoulder behind locked shields: soldiers fight 50% stronger.', branch: 'war', tier: 2, cost: { gold: 380, bread: 60 }, requires: [], stage: 2, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
   { id: 'bronzeArmor', name: 'Bronze Armor', desc: 'Crested helmets, cuirasses and greaves: soldiers fight 50% stronger.', branch: 'war', tier: 3, cost: { gold: 900, bronze: 40 }, requires: ['phalanx'], stage: 3, effects: [{ kind: 'soldierStrength', mult: 1.5 }] },
-  { id: 'strategoi', name: 'Strategoi', desc: 'Elected generals lead the army with a plan: soldiers fight 30% stronger.', branch: 'war', tier: 4, cost: { gold: 1500, wisdom: 40 }, requires: ['bronzeArmor', 'philosophy'], stage: 4, effects: [{ kind: 'soldierStrength', mult: 1.3 }] },
+  { id: 'strategoi', name: 'Strategoi', desc: 'Elected generals lead the army with a plan: soldiers fight 30% stronger, and under attack the barracks send fresh hoplites twice as fast.', branch: 'war', tier: 4, cost: { gold: 1500, wisdom: 40 }, requires: ['bronzeArmor', 'philosophy'], stage: 4, effects: [{ kind: 'soldierStrength', mult: 1.3 }, { kind: 'reinforce', mult: 0.5 }] },
   { id: 'triremes', name: 'Trireme Patrols', desc: 'Warships with bronze rams guard the coast and carry your hoplites: attacks come half as often and expeditions sail 50% faster.', branch: 'war', tier: 5, cost: { gold: 2600, planks: 300, bronze: 90 }, requires: ['strategoi'], stage: 5, effects: [{ kind: 'raidInterval', mult: 2 }, { kind: 'fleetSpeed', mult: 1.5 }] },
   { id: 'hegemony', name: 'Hegemony', desc: 'Your island leads a league of cities that fight beside you: soldiers fight 30% stronger and expeditions bring back 50% more loot.', branch: 'war', tier: 6, cost: { gold: 4000, bronze: 120, wisdom: 90 }, requires: ['triremes'], stage: 6, effects: [{ kind: 'soldierStrength', mult: 1.3 }, { kind: 'expeditionLoot', mult: 1.5 }] },
 ];

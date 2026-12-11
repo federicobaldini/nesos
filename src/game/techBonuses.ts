@@ -62,6 +62,10 @@ export class TechBonuses {
   get raidIntervalMult() {
     return this.mult((e) => (e.kind === 'raidInterval' ? e.mult : undefined));
   }
+  /** Multiplies the time the barracks take to send a fresh hoplite into a raid. */
+  get reinforceMult() {
+    return this.mult((e) => (e.kind === 'reinforce' ? e.mult : undefined));
+  }
   get fleetSpeed() {
     return this.mult((e) => (e.kind === 'fleetSpeed' ? e.mult : undefined));
   }

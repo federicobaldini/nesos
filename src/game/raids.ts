@@ -215,7 +215,7 @@ export class Raids {
       return;
     }
     s.training = (s.training ?? 0) + dt;
-    if (s.training < RAID.trainTime) return;
+    if (s.training < RAID.trainTime * this.game.bonuses.reinforceMult) return;
     s.training = 0;
     s.mustered++;
   }
