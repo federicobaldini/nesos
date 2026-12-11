@@ -18,10 +18,11 @@ npm run build    # production build in dist/
 - Buildings need workers. Cottages raise the population cap, and people need food to grow. Hungry people work at half speed.
 - Choose each building's crew with +/- in its panel: every extra worker adds a little less output.
 - Carriers haul goods along the roads to the Agora or a Storehouse. Far from a depot, output drops; transport technologies upgrade porters to donkeys, ox carts and horse carts.
-- Olive groves grow olives; oil presses turn them into valuable olive oil.
-- Harbors, built on the coast, sell every resource you mark with 💰 for gold.
-- Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks buildings: Oil Press, Carpenter, Kiln, Beacon Tower.
-- Technologies (T) cost drachmae and goods and give permanent bonuses. The tree is wired up with sample content, to be designed.
+- Production chains: olives → olive oil; wood → planks; marble → terracotta; copper ore + wood → bronze; papyrus + oil → scrolls.
+- Schools and the Academy read scrolls and produce wisdom, needed for advanced technologies and to become a Polis.
+- Harbors, built on the coast, sell every resource you mark with the coin button for drachmae.
+- Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks new buildings.
+- Technologies (T) cost drachmae, goods and wisdom, and give permanent bonuses. Names, costs and effects are still sample content.
 - Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.
 
 ## Controls
