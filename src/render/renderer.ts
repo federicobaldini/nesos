@@ -56,7 +56,7 @@ const TRIP_EVERY = 30;
 /** Ships and fishing boats: seconds of one round (moored, out to sea and back). */
 const VOYAGE_PERIOD = { harbor: 70, fishery: 45 };
 /** Seconds per tile for each transport tier. */
-const TIER_PACE = [0.95, 0.85, 1.0, 0.6];
+const TIER_PACE = [1.4, 1.25, 1.5, 0.9];
 
 /**
  * Most goods still travel on foot: animals and carts take only a share of the trips
@@ -664,7 +664,7 @@ export class Renderer {
       w.from = w.to;
       w.to = choice.length ? choice[Math.floor(Math.random() * choice.length)] : w.to;
       w.start = t + (choice.length ? 0 : 1 + Math.random() * 2);
-      w.dur = 1.1 + Math.random() * 0.5;
+      w.dur = 1.6 + Math.random() * 0.6;
     }
   }
 
