@@ -24,9 +24,11 @@ npm run build    # production build in dist/
 - Click the population counter to see who works where, which buildings have problems, and to highlight one or more building types on the map.
 - The top bar shows drachmae, food and wisdom. Every other good is in the Goods panel, grouped, where you can mark it for sale or pin it to the bar.
 - Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks new buildings.
-- Technologies (T): 47 discoveries in eight branches (crafts, farming, sea & trade, transport, civic life, learning, household, warfare). They cost drachmae, goods and wisdom, and give permanent bonuses.
-- Three rival islands share the sea and grow stage by stage on their own. From the Village stage their raiders sail over to pillage and burn: Barracks hoplites fight them off. Raiders that come home with loot speed their island's growth; raiders lost set it back.
-- Difficulty (Settings): Peaceful (rivals never raid), Easy, Normal or Hard, which sets how far the strongest rival may grow ahead of you, how big its raids are and how often they come.
+- Technologies (T): 48 discoveries in eight branches (crafts, farming, sea & trade, transport, civic life, learning, household, warfare). They cost drachmae, goods and wisdom, and give permanent bonuses.
+- Three rival islands share the sea and grow stage by stage on their own. From the Village stage they attack: a raid carries off goods, a destruction burns buildings, a conquest marches on the Agora and, if it holds it, makes you pay tribute for 10 minutes. Barracks hoplites fight them off. Attackers that come home with loot speed their island's growth; attackers lost set it back.
+- In the last stages a rival raises a land bridge until its land meets yours: a wall marks the border, and armies can then cross it on foot.
+- Click a rival island to send your own hoplites against it: raid it for drachmae and goods, burn it to set it back, or conquer it so it pays you tribute and stops attacking. Over the sea you need a Harbor; while your hoplites are away, fewer defend your island.
+- Difficulty (Settings): Peaceful (rivals never attack), Easy (they never try to conquer), Normal or Hard, which sets how far the strongest rival may grow ahead of you, how big and frequent its attacks are, and how often it comes to conquer.
 - Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.
 
 ## Controls
