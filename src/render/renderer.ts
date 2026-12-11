@@ -8,6 +8,7 @@ import { HH, HW } from './art/primitives';
 import { drawCursor } from './cursor';
 import { daylight } from './daylight';
 import { drawSunAndVignette, drawTimeOfDay } from './lighting';
+import { quality } from './quality';
 import { ObjectLayer } from './objects';
 import { Overlays } from './overlays';
 import { Terrain } from './terrain';
@@ -54,7 +55,7 @@ export class Renderer implements Scene {
   }
 
   resize() {
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = quality.ratio();
     this.w = window.innerWidth;
     this.h = window.innerHeight;
     this.canvas.width = Math.round(this.w * this.dpr);

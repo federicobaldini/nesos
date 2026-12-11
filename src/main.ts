@@ -8,6 +8,7 @@ import { Renderer } from './render/renderer';
 import { fmt } from './ui/dom';
 import { Hud, type Controller } from './ui/hud';
 import { daylight } from './render/daylight';
+import { quality } from './render/quality';
 import { downloadSave, readSaveFile } from './ui/backup';
 import { fillStaticIcons, setupSettings, setupTitleScreen } from './ui/menus';
 import { setupTechTree } from './ui/tech';
@@ -280,8 +281,13 @@ document.addEventListener('click', (e) => {
 });
 
 // ---------- main loop ----------
-/** A calm builder looks the same at 30 frames a second, for half the CPU and GPU of 60 or more. */
-const MAX_FPS = 30;
+/** A still scene looks the same at 30 frames a second, for half the CPU and GPU of 60 or more. */
+const IDLE_FPS = 30;
+/**
+ * Scrolling judders at 30, so while the camera moves the performance setting may draw faster;
+ * the higher rate holds this long after it stops, so brief pauses in a drag stay smooth.
+ */
+const MOVING_HOLD_MS = 400;
 /** Screens refresh a little unevenly: accept a frame this many milliseconds early. */
 const FRAME_SLACK_MS = 4;
 /** The economy advances in fixed steps of this many seconds, not once per frame. */
@@ -290,9 +296,21 @@ const MAX_FRAME_SECONDS = 0.25;
 let last = performance.now();
 let lastHud = 0;
 let simTime = 0;
+const lastCam = { x: NaN, y: NaN, zoom: NaN };
+let camMovedAt = -Infinity;
+
+function targetFps(now: number) {
+  const { x, y, zoom } = renderer.cam;
+  if (x !== lastCam.x || y !== lastCam.y || zoom !== lastCam.zoom) {
+    Object.assign(lastCam, { x, y, zoom });
+    camMovedAt = now;
+  }
+  return now - camMovedAt < MOVING_HOLD_MS ? quality.spec.movingFps : IDLE_FPS;
+}
+
 function frame(now: number) {
   requestAnimationFrame(frame);
-  if (now - last < 1000 / MAX_FPS - FRAME_SLACK_MS) return;
+  if (now - last < 1000 / targetFps(now) - FRAME_SLACK_MS) return;
   const dt = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
   last = now;
   for (simTime += dt; simTime >= SIM_STEP; simTime -= SIM_STEP) game.tick(SIM_STEP);

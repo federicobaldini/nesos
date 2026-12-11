@@ -2,5 +2,5 @@
   "start": { "maxFps": 31, "maxDrawCallsPerSec": 8000, "maxMainThreadPct": 10, "maxGpuCpuPct": 14, "maxTotalCpuPct": 50, "maxHeapMB": 5, "maxCanvasMB": 45 },
   "city": { "maxFps": 31, "maxDrawCallsPerSec": 65000, "maxMainThreadPct": 18, "maxGpuCpuPct": 22, "maxTotalCpuPct": 60, "maxHeapMB": 6, "maxCanvasMB": 60 },
   "city-night": { "maxFps": 31, "maxDrawCallsPerSec": 65000, "maxMainThreadPct": 18, "maxGpuCpuPct": 22, "maxTotalCpuPct": 60, "maxHeapMB": 6, "maxCanvasMB": 60 },
-  "city-pan": { "maxFps": 31, "maxDrawCallsPerSec": 115000, "maxMainThreadPct": 20, "maxGpuCpuPct": 22, "maxTotalCpuPct": 65, "maxHeapMB": 6, "maxCanvasMB": 60 }
+  "city-pan": { "maxFps": 61, "maxDrawCallsPerSec": 115000, "maxMainThreadPct": 20, "maxGpuCpuPct": 22, "maxTotalCpuPct": 65, "maxHeapMB": 6, "maxCanvasMB": 60 }
 }
