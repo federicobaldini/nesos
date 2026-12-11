@@ -1,6 +1,5 @@
 // Title screen and settings modal.
 import { audio } from '../audio/audio';
-import { ART_STYLES, setArtStyle, type ArtStyle } from '../render/art';
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -54,25 +53,3 @@ export function setupSettings(onReset: () => void) {
   return { open, close, isOpen: () => !modal.classList.contains('hidden') };
 }
 
-const STYLE_KEY = 'isolotto-style';
-
-/** Art style picker: switches sprite rendering, canvas post-effects and the UI theme together. */
-export function setupArtStyle(onChange: () => void) {
-  const saved = localStorage.getItem(STYLE_KEY) as ArtStyle | null;
-  const apply = (style: ArtStyle) => {
-    setArtStyle(style);
-    document.body.dataset.style = style;
-    localStorage.setItem(STYLE_KEY, style);
-    onChange();
-  };
-  const row = document.createElement('label');
-  row.className = 'row';
-  row.innerHTML = '🎨 Art style';
-  const select = document.createElement('select');
-  for (const s of ART_STYLES) select.add(new Option(s.name, s.id));
-  select.value = ART_STYLES.some((s) => s.id === saved) ? saved! : 'diorama';
-  select.addEventListener('change', () => apply(select.value as ArtStyle));
-  row.appendChild(select);
-  $('style-slot').appendChild(row);
-  apply(select.value as ArtStyle);
-}

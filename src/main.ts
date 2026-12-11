@@ -4,7 +4,7 @@ import { Game, type Building, type SaveData } from './game/game';
 import { audio, type Sfx } from './audio/audio';
 import { Renderer } from './render/renderer';
 import { Hud, fmt, type Controller } from './ui/hud';
-import { setupArtStyle, setupSettings, setupTitleScreen } from './ui/menus';
+import { setupSettings, setupTitleScreen } from './ui/menus';
 
 const SAVE_KEY = 'isolotto-save-v2';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
@@ -66,7 +66,6 @@ game.on((e) => {
 });
 
 const settings = setupSettings(() => ctrl.reset());
-setupArtStyle(() => renderer.resize());
 
 // ---------- offline progress ----------
 let welcome: string | null = null;

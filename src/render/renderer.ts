@@ -2,7 +2,7 @@
 import { BUILDINGS, type BuildingId, type Tool } from '../game/defs';
 import type { Building, Game } from '../game/game';
 import { CENTER, SIZE } from '../game/island';
-import { HH, HW, diamond, diamondPath, drawBuilding, drawNode, look, poly, shade } from './art';
+import { HH, HW, diamond, diamondPath, drawBuilding, drawNode, poly, shade } from './art';
 
 export const LAND_H = 10;
 
@@ -56,8 +56,7 @@ export class Renderer {
   }
 
   resize() {
-    // Pixel art renders at a third of the resolution; CSS upscales it with crisp pixels.
-    this.dpr = look.style === 'pixel' ? 1 / 3 : Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.w = window.innerWidth;
     this.h = window.innerHeight;
     this.canvas.width = Math.round(this.w * this.dpr);
@@ -158,7 +157,7 @@ export class Renderer {
     const bg = ctx.createLinearGradient(0, 0, 0, this.h);
     bg.addColorStop(0, '#2f9bcc');
     bg.addColorStop(1, '#1f78ad');
-    ctx.fillStyle = look.flat ? '#2a8cc2' : bg;
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, this.w, this.h);
 
     ctx.setTransform(
@@ -170,12 +169,8 @@ export class Renderer {
       this.dpr * (this.h / 2 - this.cam.y * z),
     );
 
-    // Ink outlines are for sprites only, not for every ground tile.
-    const outline = look.outline;
-    look.outline = null;
     this.drawWater(t);
     this.drawLand(t);
-    look.outline = outline;
     this.drawCursor();
     this.drawObjects(t);
     this.drawStatusIcons(t);
@@ -183,9 +178,8 @@ export class Renderer {
     this.drawLighting();
   }
 
-  /** Screen-space finishing pass for the diorama style: warm sunlight and a soft vignette. */
+  /** Screen-space finishing pass: warm sunlight and a soft vignette. */
   private drawLighting() {
-    if (look.style !== 'diorama') return;
     const { ctx } = this;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     const sun = ctx.createRadialGradient(this.w * 0.2, -this.h * 0.1, 0, this.w * 0.2, -this.h * 0.1, this.w * 0.9);
@@ -208,7 +202,7 @@ export class Renderer {
         const p = iso(x, y);
         const inb = game.inBounds(x, y);
         const s = inb ? this.shallow[y * SIZE + x] : 0;
-        const wave = look.flat ? 0.5 : Math.sin(t * 1.1 + x * 0.8 + y * 0.45) * 0.5 + 0.5;
+        const wave = Math.sin(t * 1.1 + x * 0.8 + y * 0.45) * 0.5 + 0.5;
         if (s > 0) {
           diamond(ctx, p.x, p.y, 1.02, shade(SHALLOW[s], 0.96 + wave * 0.08));
         } else if (wave > 0.75) {
@@ -218,7 +212,7 @@ export class Renderer {
         }
       }
     // foam ring hugging the coast
-    const foam = look.flat ? 0.45 : 0.25 + Math.sin(t * 2) * 0.08;
+    const foam = 0.25 + Math.sin(t * 2) * 0.08;
     ctx.fillStyle = `rgba(255,255,255,${foam})`;
     for (const tile of game.tiles) {
       if (!game.isCoast(tile.x, tile.y)) continue;

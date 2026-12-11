@@ -29,39 +29,8 @@ export const PAL = {
   boatRed: '#c9483b',
 };
 
-export type ArtStyle = 'diorama' | 'storybook' | 'pixel' | 'flat';
-export const ART_STYLES: { id: ArtStyle; name: string }[] = [
-  { id: 'diorama', name: 'Diorama' },
-  { id: 'storybook', name: 'Storybook' },
-  { id: 'pixel', name: 'Pixel art' },
-  { id: 'flat', name: 'Flat' },
-];
-
-/** Global look settings read by every sprite. */
-export const look = { style: 'diorama' as ArtStyle, outline: null as string | null, flat: false };
-
-export function setArtStyle(style: ArtStyle) {
-  look.style = style;
-  look.outline = style === 'storybook' ? 'rgba(62,42,30,0.8)' : null;
-  look.flat = style === 'flat';
-  shadeCache.clear();
-}
-
-/** Fill the current path, adding an ink outline in the storybook style (not on shadows/translucent fills). */
-export function fillOut(ctx: Ctx) {
-  ctx.fill();
-  if (look.outline && ctx.globalAlpha === 1 && !String(ctx.fillStyle).startsWith('rgba')) {
-    ctx.strokeStyle = look.outline;
-    ctx.lineWidth = 0.9;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-  }
-}
-
 const shadeCache = new Map<string, string>();
 export function shade(hex: string, f: number): string {
-  // Flat style: only three tones per color (top, lit side, shaded side).
-  if (look.flat) f = f >= 0.97 ? 1 : f >= 0.84 ? 0.9 : 0.78;
   const key = hex + f;
   let c = shadeCache.get(key);
   if (c) return c;
@@ -78,7 +47,7 @@ export function poly(ctx: Ctx, pts: number[], fill: string) {
   for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
   ctx.closePath();
   ctx.fillStyle = fill;
-  fillOut(ctx);
+  ctx.fill();
 }
 
 export function diamond(ctx: Ctx, x: number, y: number, k: number, fill: string) {
@@ -145,13 +114,13 @@ function dome(ctx: Ctx, x: number, y: number, r: number, color: string) {
   ctx.bezierCurveTo(x - r, y - r * 1.35, x + r, y - r * 1.35, x + r, y);
   ctx.ellipse(x, y, r, r * 0.5, 0, 0, Math.PI);
   ctx.fillStyle = shade(color, 0.78);
-  fillOut(ctx);
+  ctx.fill();
   ctx.beginPath();
   ctx.moveTo(x - r, y);
   ctx.bezierCurveTo(x - r, y - r * 1.35, x + r * 0.2, y - r * 1.3, x + r * 0.15, y + r * 0.5);
   ctx.ellipse(x, y, r, r * 0.5, 0, Math.PI * 0.45, Math.PI);
   ctx.fillStyle = shade(color, 1);
-  fillOut(ctx);
+  ctx.fill();
 }
 
 /** Rectangle on the left (front-left) face of a box. u: 0..1 along the face, v: pixels up. */
@@ -179,7 +148,7 @@ function circle(ctx: Ctx, x: number, y: number, r: number, c: string) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fillStyle = c;
-  fillOut(ctx);
+  ctx.fill();
 }
 
 function groundShadow(ctx: Ctx, x: number, y: number, k: number) {
@@ -223,7 +192,7 @@ function amphora(ctx: Ctx, x: number, y: number, s = 1) {
   ctx.beginPath();
   ctx.ellipse(x, y - 5 * s, 3.5 * s, 5 * s, 0, 0, Math.PI * 2);
   ctx.fillStyle = PAL.terracotta;
-  fillOut(ctx);
+  ctx.fill();
   ctx.fillStyle = PAL.terracottaDark;
   ctx.fillRect(x - 1.5 * s, y - 12 * s, 3 * s, 3 * s);
   ctx.fillStyle = 'rgba(255,255,255,0.25)';
@@ -254,7 +223,7 @@ export function drawNode(ctx: Ctx, type: NodeType, x: number, y: number, rnd: nu
   ctx.fillStyle = 'rgba(60,50,20,0.2)';
   ctx.beginPath();
   ctx.ellipse(x, y + 2, 12, 5.5, 0, 0, Math.PI * 2);
-  fillOut(ctx);
+  ctx.fill();
 
   if (type === 'tree') {
     const s = 0.85 + rnd * 0.35;
@@ -266,11 +235,11 @@ export function drawNode(ctx: Ctx, type: NodeType, x: number, y: number, rnd: nu
       ctx.beginPath();
       ctx.ellipse(x + sway * 0.6, y - 20 * s, 5.5 * s, 17 * s, 0, 0, Math.PI * 2);
       ctx.fillStyle = PAL.cypress;
-      fillOut(ctx);
+      ctx.fill();
       ctx.beginPath();
       ctx.ellipse(x - 2 + sway * 0.6, y - 23 * s, 2.5 * s, 12 * s, 0, 0, Math.PI * 2);
       ctx.fillStyle = shade(PAL.cypress, 1.25);
-      fillOut(ctx);
+      ctx.fill();
     } else if (rnd < 0.75) {
       // umbrella (stone) pine
       ctx.strokeStyle = '#7a5538';
@@ -282,11 +251,11 @@ export function drawNode(ctx: Ctx, type: NodeType, x: number, y: number, rnd: nu
       ctx.beginPath();
       ctx.ellipse(x + sway, y - 26 * s, 15 * s, 6.5 * s, 0, 0, Math.PI * 2);
       ctx.fillStyle = PAL.pine;
-      fillOut(ctx);
+      ctx.fill();
       ctx.beginPath();
       ctx.ellipse(x + sway - 2, y - 28.5 * s, 11 * s, 4.2 * s, 0, 0, Math.PI * 2);
       ctx.fillStyle = PAL.pineLight;
-      fillOut(ctx);
+      ctx.fill();
     } else {
       // holm oak
       ctx.fillStyle = '#7a5134';
@@ -464,7 +433,7 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
       ctx.beginPath();
       ctx.ellipse(x + 15, y + 4, 7, 3.5, 0, 0, Math.PI * 2);
       ctx.fillStyle = '#b5ab9b';
-      fillOut(ctx);
+      ctx.fill();
       ctx.fillStyle = '#d8d0c2';
       ctx.fillRect(x + 15 + Math.cos(a) * 3 - 2, y - 2 + Math.sin(a) * 1.5, 4, 6);
       amphora(ctx, x - 16, y + 6);
@@ -490,7 +459,7 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
         ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r * 0.6);
       }
       ctx.closePath();
-      fillOut(ctx);
+      ctx.fill();
       ctx.restore();
       logs(ctx, x - 18, y + 4);
       return;
@@ -502,7 +471,7 @@ export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t
       ctx.beginPath();
       ctx.ellipse(x - 8, y + 1, 4, 5, 0, Math.PI, 0);
       ctx.fillStyle = o.working ? '#ffae42' : '#4a302a';
-      fillOut(ctx);
+      ctx.fill();
       box(ctx, x + 6, y - 14, 0.1, 14, '#9c7451');
       if (o.working) smoke(ctx, x + 6, y - 30, t);
       // stacked roof tiles
