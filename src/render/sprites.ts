@@ -1,5 +1,5 @@
 // Sprite caches: art is painted once into small canvases and stamped wherever it appears, instead of redrawn shape by shape.
-import { drawPerson, personPose } from './art/people';
+import { drawHoplite, drawPerson, hoplitePose, personPose } from './art/people';
 import type { Ctx } from './art/primitives';
 
 /** Sprites are painted at zoom steps of a quarter octave, so zooming with the wheel keeps reusing them. */
@@ -17,6 +17,8 @@ export const BUILDING_BOX: PaintBox = { left: 64, right: 64, up: 128, down: 40 }
 /** Moving art is not trimmed (it changes every frame), so its box is kept tight. */
 const MOVING_BOX: PaintBox = { left: 56, right: 56, up: 100, down: 36 };
 const PERSON_BOX: PaintBox = { left: 8, right: 8, up: 18, down: 4 };
+/** Room for the hoplite's shield on the left and his spear raised on the right. */
+const HOPLITE_BOX: PaintBox = { left: 8, right: 12, up: 20, down: 4 };
 
 interface Sprite {
   canvas: HTMLCanvasElement | null;
@@ -74,9 +76,15 @@ export class SpriteCache {
   }
 }
 
-/** Citizens on screen at once: cached in a few looks and poses. */
+/** Citizens and hoplites on screen at once: cached in a few looks and poses. */
 export class PeopleSprites {
   private cache = new SpriteCache(PERSON_BOX);
+  private hoplites = new SpriteCache(HOPLITE_BOX);
+
+  drawHoplite(ctx: Ctx, x: number, y: number, t: number, scale: number) {
+    const pose = hoplitePose(t);
+    this.hoplites.draw(ctx, pose.key, x, y, scale, (c) => drawHoplite(c, 0, 0, pose.t));
+  }
 
   draw(ctx: Ctx, x: number, y: number, t: number, variant: number, mode: Parameters<typeof personPose>[2], scale: number) {
     const pose = personPose(t, variant, mode);

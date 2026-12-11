@@ -22,10 +22,16 @@ export function personPose(t: number, variant: number, mode: PersonMode) {
   const look = variant % PERSON_LOOKS;
   const pace = PACE[mode];
   if (!pace) return { key: `${mode}|${look}`, t: 0, variant: look };
-  const phase = (((t * pace + variant) % TAU) + TAU) % TAU;
+  const pose = snapPose(t, pace, look);
+  return { key: `${mode}|${look}|${pose.index}`, t: pose.t, variant: look };
+}
+
+/** Snaps a swing of `pace` radians a second, shifted by `offset`, to one of a few poses: its index and the time that draws it. */
+function snapPose(t: number, pace: number, offset: number) {
+  const phase = (((t * pace + offset) % TAU) + TAU) % TAU;
   const poses = Math.ceil((POSE_RATE * TAU) / pace);
-  const pose = Math.floor((phase / TAU) * poses);
-  return { key: `${mode}|${look}|${pose}`, t: ((pose * TAU) / poses - look) / pace, variant: look };
+  const index = Math.floor((phase / TAU) * poses);
+  return { index, t: ((index * TAU) / poses - offset) / pace };
 }
 
 /** A tiny citizen in a chiton. (x, y) is where the feet touch the ground. */
@@ -65,9 +71,15 @@ const BRONZE = '#c98b3c';
 /** Spear thrusts per second while drilling, in radians. */
 const DRILL_PACE = 3;
 
-/** A hoplite with crested helmet, round bronze shield and spear; drilling, he thrusts in step with the others. */
-export function drawHoplite(ctx: Ctx, x: number, y: number, t: number, drilling: boolean) {
-  const thrust = drilling ? Math.max(0, Math.sin(t * DRILL_PACE)) * 3 : 0;
+/** Hoplites all thrust in step, so one pose per moment serves every one of them. */
+export function hoplitePose(t: number) {
+  const pose = snapPose(t, DRILL_PACE, 0);
+  return { key: `hoplite|${pose.index}`, t: pose.t };
+}
+
+/** A drilling hoplite with crested helmet, round bronze shield and spear. (x, y) is where the feet touch the ground. */
+export function drawHoplite(ctx: Ctx, x: number, y: number, t: number) {
+  const thrust = Math.max(0, Math.sin(t * DRILL_PACE)) * 3;
   ctx.fillStyle = 'rgba(60,50,20,0.22)';
   ctx.beginPath();
   ctx.ellipse(x, y, 3.2, 1.3, 0, 0, Math.PI * 2);

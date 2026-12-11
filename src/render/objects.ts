@@ -15,8 +15,13 @@ const WOBBLE_TIME = 0.5;
 const POP_TIME = 0.35;
 /** Most workers drawn in front of one building. */
 const MAX_SHOWN_WORKERS = 4;
-/** Buildings whose art already shows their crew (hoplites drilling in the yard), so no workers stand in front. */
-const CREW_IN_ART = new Set<BuildingId>(['barracks']);
+/** Where each hoplite on duty drills in the barracks yard, from the building's anchor, back to front. */
+const DRILL_RANKS: [number, number][] = [
+  [-6, 8],
+  [1, 11.5],
+  [-13, 11.5],
+  [-6, 15],
+];
 /** Opacity of what is not picked out while building types are highlighted. */
 const FADED_NODE = 0.45;
 const FADED_BUILDING = 0.3;
@@ -139,12 +144,22 @@ export class ObjectLayer {
   /** Workers busy in front of their building. */
   private workerItems(b: Building, gy: number, t: number): DrawItem[] {
     const n = Math.min(MAX_SHOWN_WORKERS, b.assigned);
-    if (!n || b.status !== 'ok' || BUILDINGS[b.type].depot || CREW_IN_ART.has(b.type)) return [];
+    if (!n || b.status !== 'ok' || BUILDINGS[b.type].depot) return [];
     const p = iso(b.x, b.y);
+    if (b.type === 'barracks') return this.hopliteItems(b, p.x, gy, t);
     return Array.from({ length: n }, (_, i) => ({
       d: b.x + b.y + 0.4,
       x: b.x,
       fn: () => this.people.draw(this.s.ctx, p.x - 12 + i * 9, gy + 9 - i * 2, t, b.id * 3 + i, 'work', this.s.cam.zoom * this.s.dpr),
+    }));
+  }
+
+  /** One hoplite drilling in the yard for each soldier on duty. */
+  private hopliteItems(b: Building, x: number, gy: number, t: number): DrawItem[] {
+    return DRILL_RANKS.slice(0, b.assigned).map(([dx, dy]) => ({
+      d: b.x + b.y + 0.4,
+      x: b.x,
+      fn: () => this.people.drawHoplite(this.s.ctx, x + dx, gy + dy, t, this.s.cam.zoom * this.s.dpr),
     }));
   }
 

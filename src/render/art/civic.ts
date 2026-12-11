@@ -1,6 +1,6 @@
 // Art for homes, the Agora and civic buildings: houses, storehouse, harbor, learning, the barracks and the beacon tower.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
-import { drawPerson, drawHoplite } from './people';
+import { drawPerson } from './people';
 import { STAGES, type AgoraLook, type BuildingId } from '../../game/defs';
 import { HW, HH, PAL, shade, poly, diamond, box, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, type Ctx } from './primitives';
 import { logs, sack, amphora, ship, column, colonnade, statue, oliveTree } from './props';
@@ -276,16 +276,8 @@ function drawAgora(ctx: Ctx, x: number, y: number, t: number, look: AgoraLook) {
   flag(ctx, x + 14, top - 14, 10, PAL.aegean, t);
 }
 
-/** Hoplites drilling in the yard, front to back. */
-const DRILL_RANKS: [number, number][] = [
-  [-6, 8],
-  [1, 11.5],
-  [-13, 11.5],
-  [-6, 15],
-];
-
 function drawBarracks(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // a long barrack block with a shield rack, and a beaten-earth yard where hoplites drill
+  // a long barrack block with a shield rack, and a beaten-earth yard where the hoplites on duty drill (drawn as crew)
   groundShadow(ctx, x, y, 0.85);
   diamond(ctx, x, y + 1, 0.85, '#cdb48a');
   wall(ctx, x + 8, y - 7, 0.5, 13, PAL.plasterWarm);
@@ -293,7 +285,6 @@ function drawBarracks(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtO
   gable(ctx, x + 8, y - 20, 0.5, 9, PAL.terracotta, PAL.plasterWarm);
   for (let i = 0; i < 3; i++) circle(ctx, x - 1 + i * 4, y - 5 + i * 2, 2.4, i % 2 ? '#b77a32' : '#c98b3c');
   flag(ctx, x + 22, y + 4, 26, '#9e2f2a', o.working ? t : 0);
-  for (const [dx, dy] of DRILL_RANKS) drawHoplite(ctx, x + dx, y + dy, t, o.working);
 }
 
 export const CIVIC_ART: Partial<Record<BuildingId, BuildingArt>> = {
