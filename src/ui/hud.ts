@@ -307,7 +307,7 @@ export class Hud {
         if (!RESOURCES[r].price) continue;
         market.insertAdjacentHTML(
           'beforeend',
-          `<button class="sale" data-action="sell" data-r="${r}">${icon(r)}<span>${RESOURCES[r].name}</span><small>${RESOURCES[r].price} ${icon('gold')}</small></button>`,
+          `<button class="sale" data-action="sell" data-r="${r}">${icon(r)}<span>${RESOURCES[r].name}</span><small class="price" data-r="${r}">${RESOURCES[r].price} ${icon('gold')}</small></button>`,
         );
       }
       this.infoStatus!.after(market);
@@ -419,6 +419,13 @@ export class Hud {
 
     if (this.renderedInfo !== this.ctrl.selected) this.renderInfo(this.ctrl.selected);
     this.infoEl.querySelectorAll<HTMLElement>('.sale').forEach((b) => b.classList.toggle('on', g.sell[b.dataset.r as ResourceId]));
+    this.infoEl.querySelectorAll<HTMLElement>('.sale .price').forEach((p) => {
+      const v = String(+g.price(p.dataset.r as ResourceId).toFixed(1));
+      if (p.dataset.v !== v) {
+        p.dataset.v = v;
+        p.innerHTML = `${v} ${icon('gold')}`;
+      }
+    });
     const b = this.renderedInfo;
     if (b && this.infoStatus) {
       const def = BUILDINGS[b.type];

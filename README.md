@@ -22,7 +22,7 @@ npm run build    # production build in dist/
 - Schools and the Academy read scrolls and produce wisdom, needed for advanced technologies and to become a Polis.
 - Harbors, built on the coast, sell every resource you mark with the coin button for drachmae.
 - Pay the stage cost to grow Camp → Village → Town → Polis. Each stage raises new land from the sea and unlocks new buildings.
-- Technologies (T) cost drachmae, goods and wisdom, and give permanent bonuses. Names, costs and effects are still sample content.
+- Technologies (T): 34 discoveries in six branches (crafts, farming, sea & trade, transport, civic life, learning). They cost drachmae, goods and wisdom, and give permanent bonuses.
 - Progress autosaves to localStorage. Up to 2 hours of offline progress is simulated when you return.
 
 ## Controls

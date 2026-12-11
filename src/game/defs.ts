@@ -374,15 +374,26 @@ export type TechEffect =
   | { kind: 'allProduction'; mult: number }
   | { kind: 'sell'; mult: number }
   | { kind: 'housing'; add: number }
-  | { kind: 'transport'; tier: number };
+  | { kind: 'transport'; tier: number }
+  /** Sale price of one good. */
+  | { kind: 'price'; res: ResourceId; mult: number }
+  /** Food eaten per citizen. */
+  | { kind: 'foodUse'; mult: number }
+  /** Speed of population growth. */
+  | { kind: 'growth'; mult: number }
+  /** Extra road tiles carriers walk before output starts to drop. */
+  | { kind: 'haulFree'; add: number }
+  /** Cost of every building. */
+  | { kind: 'buildCost'; mult: number };
 
-export type TechBranch = 'tools' | 'farming' | 'trade' | 'transport' | 'civic';
+export type TechBranch = 'crafts' | 'farming' | 'sea' | 'transport' | 'civic' | 'learning';
 export const TECH_BRANCHES: { id: TechBranch; name: string }[] = [
-  { id: 'tools', name: 'Tools' },
+  { id: 'crafts', name: 'Crafts' },
   { id: 'farming', name: 'Farming' },
-  { id: 'trade', name: 'Trade' },
+  { id: 'sea', name: 'Sea & trade' },
   { id: 'transport', name: 'Transport' },
   { id: 'civic', name: 'Civic life' },
+  { id: 'learning', name: 'Learning' },
 ];
 
 export interface TechDef {
@@ -399,25 +410,54 @@ export interface TechDef {
   effects: TechEffect[];
 }
 
-// SAMPLE CONTENT: the structure is final, names, costs and effects are placeholders to be designed.
+/**
+ * One discovery per branch and tier. Early tiers cost drachmae and basic goods, later ones need
+ * the goods of each stage, and the last ones need wisdom from schools.
+ */
 export const TECHS: TechDef[] = [
-  { id: 'bronzeTools', name: 'Bronze Tools', desc: 'Each click gathers twice as much.', branch: 'tools', tier: 0, cost: { gold: 15 }, requires: [], stage: 0, effects: [{ kind: 'click', mult: 2 }] },
-  { id: 'ironTools', name: 'Iron Tools', desc: 'Each click gathers twice as much again.', branch: 'tools', tier: 1, cost: { gold: 60 }, requires: ['bronzeTools'], stage: 0, effects: [{ kind: 'click', mult: 2 }] },
-  { id: 'masonry', name: 'Masonry', desc: 'Quarries cut 50% more marble.', branch: 'tools', tier: 2, cost: { gold: 200, planks: 20 }, requires: ['ironTools'], stage: 1, effects: [{ kind: 'production', building: 'quarry', mult: 1.5 }] },
+  // Crafts: gathering, marble, copper and bronze
+  { id: 'bronzeTools', name: 'Bronze Tools', desc: 'Each click gathers twice as much.', branch: 'crafts', tier: 0, cost: { gold: 15 }, requires: [], stage: 0, effects: [{ kind: 'click', mult: 2 }] },
+  { id: 'ironTools', name: 'Iron Tools', desc: 'Each click gathers twice as much again. Woodcutters work 20% faster.', branch: 'crafts', tier: 1, cost: { gold: 60, stone: 30 }, requires: ['bronzeTools'], stage: 0, effects: [{ kind: 'click', mult: 2 }, { kind: 'production', building: 'woodcutter', mult: 1.2 }] },
+  { id: 'masonry', name: 'Masonry', desc: 'Quarries cut 50% more marble.', branch: 'crafts', tier: 2, cost: { gold: 200, planks: 20 }, requires: ['ironTools'], stage: 1, effects: [{ kind: 'production', building: 'quarry', mult: 1.5 }] },
+  { id: 'deepShafts', name: 'Deep Shafts', desc: 'Timbered galleries: copper mines dig 50% more ore.', branch: 'crafts', tier: 3, cost: { gold: 300, planks: 40 }, requires: ['masonry'], stage: 1, effects: [{ kind: 'production', building: 'mine', mult: 1.5 }] },
+  { id: 'bronzeCasting', name: 'Bronze Casting', desc: 'Foundries cast 50% more bronze.', branch: 'crafts', tier: 4, cost: { gold: 400, ore: 60 }, requires: ['deepShafts'], stage: 2, effects: [{ kind: 'production', building: 'foundry', mult: 1.5 }] },
+  { id: 'lostWax', name: 'Lost-Wax Casting', desc: 'Fine bronze statuettes: bronze sells for 50% more, kilns fire 30% more.', branch: 'crafts', tier: 5, cost: { gold: 700, bronze: 30, wisdom: 20 }, requires: ['bronzeCasting'], stage: 2, effects: [{ kind: 'price', res: 'bronze', mult: 1.5 }, { kind: 'production', building: 'kiln', mult: 1.3 }] },
+
+  // Farming: food, olives and oil
   { id: 'plough', name: 'Plough', desc: 'Barley fields grow 25% more.', branch: 'farming', tier: 0, cost: { gold: 30 }, requires: [], stage: 0, effects: [{ kind: 'production', building: 'garden', mult: 1.25 }] },
-  { id: 'grafting', name: 'Olive Grafting', desc: 'Olive groves yield 25% more.', branch: 'farming', tier: 1, cost: { gold: 80 }, requires: ['plough'], stage: 0, effects: [{ kind: 'production', building: 'olivegrove', mult: 1.25 }] },
+  { id: 'grafting', name: 'Olive Grafting', desc: 'Olive groves yield 25% more.', branch: 'farming', tier: 1, cost: { gold: 80, wood: 40 }, requires: ['plough'], stage: 0, effects: [{ kind: 'production', building: 'olivegrove', mult: 1.25 }] },
   { id: 'screwPress', name: 'Screw Press', desc: 'Oil presses work 50% faster.', branch: 'farming', tier: 2, cost: { gold: 250, planks: 30 }, requires: ['grafting'], stage: 1, effects: [{ kind: 'production', building: 'oilpress', mult: 1.5 }] },
-  { id: 'coinage', name: 'Coinage', desc: 'Harbors ship 25% more goods.', branch: 'trade', tier: 0, cost: { gold: 40 }, requires: [], stage: 0, effects: [{ kind: 'sell', mult: 1.25 }] },
-  { id: 'merchantShips', name: 'Merchant Ships', desc: 'Harbors ship 25% more goods.', branch: 'trade', tier: 1, cost: { gold: 150 }, requires: ['coinage'], stage: 1, effects: [{ kind: 'sell', mult: 1.25 }] },
-  { id: 'tradeLeague', name: 'Trade League', desc: 'Harbors ship 50% more goods.', branch: 'trade', tier: 2, cost: { gold: 600, oil: 20 }, requires: ['merchantShips'], stage: 2, effects: [{ kind: 'sell', mult: 1.5 }] },
+  { id: 'irrigation', name: 'Irrigation', desc: 'Channels from the springs: barley fields and olive groves grow 30% more.', branch: 'farming', tier: 3, cost: { gold: 300, stone: 80 }, requires: ['screwPress'], stage: 1, effects: [{ kind: 'production', building: 'garden', mult: 1.3 }, { kind: 'production', building: 'olivegrove', mult: 1.3 }] },
+  { id: 'cropRotation', name: 'Crop Rotation', desc: 'Barley fields grow 50% more.', branch: 'farming', tier: 4, cost: { gold: 300, wisdom: 10 }, requires: ['irrigation'], stage: 2, effects: [{ kind: 'production', building: 'garden', mult: 1.5 }] },
+  { id: 'granaries', name: 'Granaries', desc: 'Grain kept dry in sealed jars: people eat 25% less food.', branch: 'farming', tier: 5, cost: { gold: 500, terracotta: 50, wisdom: 20 }, requires: ['cropRotation'], stage: 2, effects: [{ kind: 'foodUse', mult: 0.75 }] },
+
+  // Sea & trade: fishing, harbors and prices
+  { id: 'coinage', name: 'Coinage', desc: 'Harbors ship 25% more goods.', branch: 'sea', tier: 0, cost: { gold: 40 }, requires: [], stage: 0, effects: [{ kind: 'sell', mult: 1.25 }] },
+  { id: 'fishingNets', name: 'Fishing Nets', desc: 'Fishing huts catch 50% more fish.', branch: 'sea', tier: 1, cost: { gold: 60, wood: 40 }, requires: ['coinage'], stage: 0, effects: [{ kind: 'production', building: 'fishery', mult: 1.5 }] },
+  { id: 'merchantShips', name: 'Merchant Ships', desc: 'Harbors ship 25% more goods.', branch: 'sea', tier: 2, cost: { gold: 150, planks: 30 }, requires: ['fishingNets'], stage: 1, effects: [{ kind: 'sell', mult: 1.25 }] },
+  { id: 'tradeLeague', name: 'Trade League', desc: 'Harbors ship 50% more goods.', branch: 'sea', tier: 3, cost: { gold: 600, oil: 20 }, requires: ['merchantShips'], stage: 2, effects: [{ kind: 'sell', mult: 1.5 }] },
+  { id: 'stampedAmphorae', name: 'Stamped Amphorae', desc: 'Trusted seals on every jar: olive oil and terracotta sell for 30% more.', branch: 'sea', tier: 4, cost: { gold: 500, terracotta: 40, wisdom: 10 }, requires: ['tradeLeague'], stage: 2, effects: [{ kind: 'price', res: 'oil', mult: 1.3 }, { kind: 'price', res: 'terracotta', mult: 1.3 }] },
+  { id: 'astronomy', name: 'Astronomy', desc: 'Sailors steer by the stars: harbors ship 30% more goods.', branch: 'sea', tier: 5, cost: { gold: 800, wisdom: 40 }, requires: ['stampedAmphorae', 'mathematics'], stage: 3, effects: [{ kind: 'sell', mult: 1.3 }] },
+
+  // Transport: carriers and roads
   { id: 'packDonkeys', name: 'Pack Donkeys', desc: 'Donkeys carry the goods: long hauls lose less.', branch: 'transport', tier: 0, cost: { gold: 35 }, requires: [], stage: 0, effects: [{ kind: 'transport', tier: 1 }] },
-  { id: 'wheel', name: 'Ox Carts', desc: 'Carts on wheels haul even more per trip.', branch: 'transport', tier: 1, cost: { gold: 180, planks: 20 }, requires: ['packDonkeys'], stage: 1, effects: [{ kind: 'transport', tier: 2 }] },
-  { id: 'horseCarts', name: 'Horse Carts', desc: 'Fast horse carts: distance barely matters.', branch: 'transport', tier: 2, cost: { gold: 550, oil: 20 }, requires: ['wheel'], stage: 2, effects: [{ kind: 'transport', tier: 3 }] },
+  { id: 'waystations', name: 'Waystations', desc: 'Rest stops for carriers: 3 more road tiles before long hauls lose output.', branch: 'transport', tier: 1, cost: { gold: 90, wood: 60 }, requires: ['packDonkeys'], stage: 0, effects: [{ kind: 'haulFree', add: 3 }] },
+  { id: 'wheel', name: 'Ox Carts', desc: 'Carts on wheels haul even more per trip.', branch: 'transport', tier: 2, cost: { gold: 180, planks: 20 }, requires: ['waystations'], stage: 1, effects: [{ kind: 'transport', tier: 2 }] },
+  { id: 'pavedRoads', name: 'Paved Roads', desc: 'Stone-paved streets: 4 more road tiles before long hauls lose output.', branch: 'transport', tier: 3, cost: { gold: 300, stone: 120 }, requires: ['wheel'], stage: 1, effects: [{ kind: 'haulFree', add: 4 }] },
+  { id: 'horseCarts', name: 'Horse Carts', desc: 'Fast horse carts: distance barely matters.', branch: 'transport', tier: 4, cost: { gold: 550, oil: 20 }, requires: ['pavedRoads'], stage: 2, effects: [{ kind: 'transport', tier: 3 }] },
+
+  // Civic life: homes, people and building
   { id: 'courtyards', name: 'Courtyard Houses', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 0, cost: { gold: 50 }, requires: [], stage: 0, effects: [{ kind: 'housing', add: 2 }] },
-  { id: 'wells', name: 'Public Wells', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 1, cost: { gold: 200, stone: 40 }, requires: ['courtyards'], stage: 1, effects: [{ kind: 'housing', add: 2 }] },
-  { id: 'philosophy', name: 'Philosophy', desc: 'All buildings produce 10% more.', branch: 'civic', tier: 2, cost: { gold: 400, wisdom: 15 }, requires: ['wells', 'screwPress'], stage: 2, effects: [{ kind: 'allProduction', mult: 1.1 }] },
-  { id: 'bronzeCasting', name: 'Bronze Casting', desc: 'Foundries cast 50% more bronze.', branch: 'tools', tier: 3, cost: { gold: 300, wisdom: 10 }, requires: ['masonry'], stage: 2, effects: [{ kind: 'production', building: 'foundry', mult: 1.5 }] },
-  { id: 'cropRotation', name: 'Crop Rotation', desc: 'Barley fields grow 50% more.', branch: 'farming', tier: 3, cost: { gold: 300, wisdom: 15 }, requires: ['screwPress'], stage: 2, effects: [{ kind: 'production', building: 'garden', mult: 1.5 }] },
-  { id: 'astronomy', name: 'Astronomy', desc: 'Sailors steer by the stars: harbors ship 30% more goods.', branch: 'trade', tier: 3, cost: { gold: 800, wisdom: 40 }, requires: ['tradeLeague'], stage: 3, effects: [{ kind: 'sell', mult: 1.3 }] },
-  { id: 'library', name: 'Great Library', desc: 'Scriptoria copy 50% more scrolls.', branch: 'civic', tier: 3, cost: { gold: 600, wisdom: 30 }, requires: ['philosophy'], stage: 3, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.5 }] },
+  { id: 'festivals', name: 'Festivals', desc: 'Feasts for the gods draw settlers: the population grows twice as fast.', branch: 'civic', tier: 1, cost: { gold: 80, food: 80 }, requires: ['courtyards'], stage: 0, effects: [{ kind: 'growth', mult: 2 }] },
+  { id: 'wells', name: 'Public Wells', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 2, cost: { gold: 200, stone: 40 }, requires: ['festivals'], stage: 1, effects: [{ kind: 'housing', add: 2 }] },
+  { id: 'guilds', name: 'Builders\' Guilds', desc: 'Skilled builders: every building costs 15% less.', branch: 'civic', tier: 3, cost: { gold: 350, planks: 60 }, requires: ['wells', 'masonry'], stage: 1, effects: [{ kind: 'buildCost', mult: 0.85 }] },
+  { id: 'democracy', name: 'Democracy', desc: 'Citizens vote in the assembly: all buildings produce 10% more.', branch: 'civic', tier: 4, cost: { gold: 600, wisdom: 20 }, requires: ['guilds', 'philosophy'], stage: 2, effects: [{ kind: 'allProduction', mult: 1.1 }] },
+  { id: 'theater', name: 'Theater', desc: 'Cottages house 2 more people and all buildings produce 5% more.', branch: 'civic', tier: 5, cost: { gold: 900, stone: 200, wisdom: 35 }, requires: ['democracy'], stage: 3, effects: [{ kind: 'housing', add: 2 }, { kind: 'allProduction', mult: 1.05 }] },
+
+  // Learning: papyrus, scrolls and wisdom
+  { id: 'writing', name: 'Writing', desc: 'Papyrus workshops press 50% more sheets.', branch: 'learning', tier: 1, cost: { gold: 100, wood: 60 }, requires: [], stage: 1, effects: [{ kind: 'production', building: 'papermaker', mult: 1.5 }] },
+  { id: 'inkRecipes', name: 'Ink Recipes', desc: 'Better soot ink: scriptoria copy 30% more scrolls.', branch: 'learning', tier: 2, cost: { gold: 200, oil: 20 }, requires: ['writing'], stage: 2, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.3 }] },
+  { id: 'philosophy', name: 'Philosophy', desc: 'All buildings produce 10% more.', branch: 'learning', tier: 3, cost: { gold: 400, wisdom: 15 }, requires: ['inkRecipes'], stage: 2, effects: [{ kind: 'allProduction', mult: 1.1 }] },
+  { id: 'mathematics', name: 'Mathematics', desc: 'Schools and the Academy produce 50% more wisdom.', branch: 'learning', tier: 4, cost: { gold: 500, wisdom: 25 }, requires: ['philosophy'], stage: 2, effects: [{ kind: 'production', building: 'school', mult: 1.5 }, { kind: 'production', building: 'academy', mult: 1.5 }] },
+  { id: 'library', name: 'Great Library', desc: 'Scriptoria copy 50% more scrolls and papyrus sells for 50% more.', branch: 'learning', tier: 5, cost: { gold: 700, scrolls: 40, wisdom: 30 }, requires: ['mathematics'], stage: 3, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.5 }, { kind: 'price', res: 'paper', mult: 1.5 }] },
 ];

@@ -587,7 +587,7 @@ export class Renderer {
       const here = b.y * SIZE + b.x;
       if (def.sells) {
         // the harbor fetches goods for sale from a depot
-        res = RESOURCE_IDS.filter((r) => game.sell[r] && game.res[r] >= 1).sort((a, c) => RESOURCES[c].price - RESOURCES[a].price)[0];
+        res = RESOURCE_IDS.filter((r) => game.sell[r] && game.res[r] >= 1).sort((a, c) => game.price(c) - game.price(a))[0];
         const road = game.haulPath(b);
         if (res && road.length) path = [here, ...road].reverse();
       } else {

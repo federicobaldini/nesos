@@ -335,7 +335,7 @@ export class Game {
   /** Share of output lost on the way to the depot. */
   haulLoss(b: Building) {
     if (b.haul < 0) return 0;
-    const extra = Math.max(0, b.haul - HAUL_FREE_TILES);
+    const extra = Math.max(0, b.haul - this.haulFreeTiles);
     return Math.min(HAUL_MAX_LOSS, extra * TRANSPORT_TIERS[this.transportTier].lossPerTile);
   }
 
@@ -400,7 +400,8 @@ export class Game {
   costOf(type: BuildingId, countOffset = 0): Cost {
     const n = Math.max(0, this.count(type) + countOffset);
     const out: Cost = {};
-    for (const [r, v] of costEntries(BUILDINGS[type].cost)) out[r] = Math.ceil(v * COST_GROWTH ** n);
+    const k = COST_GROWTH ** n * this.techMult((e) => (e.kind === 'buildCost' ? e.mult : undefined));
+    for (const [r, v] of costEntries(BUILDINGS[type].cost)) out[r] = Math.ceil(v * k);
     return out;
   }
   canAfford(c: Cost) {
@@ -504,6 +505,13 @@ export class Game {
   get sellMult() {
     return this.techMult((e) => (e.kind === 'sell' ? e.mult : undefined));
   }
+  /** Drachmae paid by harbors for one unit of a good. */
+  price(r: ResourceId) {
+    return RESOURCES[r].price * this.techMult((e) => (e.kind === 'price' && e.res === r ? e.mult : undefined));
+  }
+  get haulFreeTiles() {
+    return HAUL_FREE_TILES + this.techEffects().reduce((n, e) => n + (e.kind === 'haulFree' ? e.add : 0), 0);
+  }
   get housingBonus() {
     return this.techEffects().reduce((n, e) => n + (e.kind === 'housing' ? e.add : 0), 0);
   }
@@ -562,14 +570,14 @@ export class Game {
     const inst = zeroRes();
 
     // Feed the population.
-    const need = this.pop * FOOD_PER_POP * dt;
+    const need = this.pop * FOOD_PER_POP * this.techMult((e) => (e.kind === 'foodUse' ? e.mult : undefined)) * dt;
     const eaten = Math.min(need, this.res.food);
     this.res.food -= eaten;
     inst.food -= eaten / dt;
     this.fed = need > 0 ? eaten / need : 1;
 
     const cap = this.popCap();
-    if (this.fed > 0.99) this.pop = Math.min(cap, this.pop + POP_GROWTH * dt);
+    if (this.fed > 0.99) this.pop = Math.min(cap, this.pop + POP_GROWTH * this.techMult((e) => (e.kind === 'growth' ? e.mult : undefined)) * dt);
     if (this.pop > cap) this.pop = cap;
     // Hungry people work at half speed.
     const morale = 0.5 + 0.5 * this.fed;
@@ -642,7 +650,7 @@ export class Game {
     // Harbors ship the most valuable selected goods first.
     let budget = sellCap * dt;
     const order = RESOURCE_IDS.filter((r) => this.sell[r] && RESOURCES[r].price > 0).sort(
-      (a, b) => RESOURCES[b].price - RESOURCES[a].price,
+      (a, b) => this.price(b) - this.price(a),
     );
     for (const r of order) {
       if (budget <= 0) break;
@@ -650,7 +658,7 @@ export class Game {
       if (amt <= 0) continue;
       this.res[r] -= amt;
       budget -= amt;
-      const gold = amt * RESOURCES[r].price;
+      const gold = amt * this.price(r);
       this.res.gold += gold;
       inst[r] -= amt / dt;
       inst.gold += gold / dt;
