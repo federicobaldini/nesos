@@ -1,6 +1,6 @@
-# Island Demo
+# Isolotto
 
-A cozy incremental island builder that runs in the browser. Built with TypeScript, Vite and Canvas 2D, with no image assets: all art is drawn in code.
+A cozy Mediterranean island builder that runs in the browser. Built with TypeScript, Vite and Canvas 2D, with no image assets: all art is drawn in code.
 
 ## Run
 

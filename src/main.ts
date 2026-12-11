@@ -4,7 +4,7 @@ import { Game, type Building, type SaveData } from './game/game';
 import { Renderer } from './render/renderer';
 import { Hud, fmt, type Controller } from './ui/hud';
 
-const SAVE_KEY = 'island-demo-save-v1';
+const SAVE_KEY = 'isolotto-save-v1';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
 
 function loadSave(): SaveData | undefined {
