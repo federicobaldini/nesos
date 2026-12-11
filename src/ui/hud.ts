@@ -22,6 +22,7 @@ export interface Controller {
   select(b: Building | null): void;
   reset(): void;
   openTech(): void;
+  openGods(): void;
   /** Centres the map on a tile. */
   lookAt(x: number, y: number): void;
   /** Building types picked out on the map (shared with the renderer). */
@@ -54,7 +55,7 @@ export class Hud {
     this.stage = new StagePanel(game, () => ctrl.openTech(), refresh);
     this.trade = new TradePanel(game, refresh);
     const openTrade = () => this.trade.show(true);
-    this.info = new InfoPanel(game, ctrl, (id) => this.citizens.toggleHighlight(id), openTrade, refresh);
+    this.info = new InfoPanel(game, ctrl, (id) => this.citizens.toggleHighlight(id), openTrade, () => ctrl.openGods(), refresh);
     this.raid = new RaidBanner(game);
     this.rival = new RivalPanel(game);
     this.war = new WarPanel(game, (r) => {

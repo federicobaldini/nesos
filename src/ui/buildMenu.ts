@@ -1,5 +1,5 @@
 // Build menu: category tabs, a card per tool or building with its live cost, and the hover tooltip.
-import { BUILDINGS, BUILD_ORDER, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, ROAD_COST, STAGES, type BuildingId, type Cost, type Tool } from '../game/defs';
+import { BUILDINGS, BUILD_ORDER, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, STAGES, type BuildingId, type Cost, type Tool } from '../game/defs';
 import type { Game } from '../game/game';
 import { costEntries } from '../game/types';
 import { $, costHtml, el, fitX, ioHtml, setHtml, tipRow, uiScale } from './dom';
@@ -18,6 +18,7 @@ const CATEGORIES: Category[] = [
   { name: 'Workshops', icon: 'oil', items: ['oilpress', 'winery', 'weaver', 'sawmill', 'kiln', 'foundry', 'scriptorium'] },
   { name: 'Learning', icon: 'wisdom', items: ['school', 'academy'] },
   { name: 'Trade', icon: 'harbor', items: ['harbor', 'storehouse', 'lighthouse'] },
+  { name: 'Gods', icon: 'sanctuary', items: ['sanctuary'] },
   { name: 'Defense', icon: 'barracks', items: ['barracks'] },
   { name: 'Decor', icon: 'cypresses', items: ['cypresses', 'shrine', 'fountain', 'statue'] },
 ];
@@ -130,10 +131,11 @@ export class BuildMenu {
   }
 
   private updateToolCard(id: ToolOnly, c: Card) {
-    const cost = id === 'road' ? ROAD_COST : {};
-    if (id === 'road' && !c.costKey) {
-      c.costKey = 'road';
-      setHtml(c.costEl, costHtml(this.game, ROAD_COST));
+    const cost = id === 'road' ? this.game.roadCost : {};
+    const key = id === 'road' ? JSON.stringify(cost) : '';
+    if (key && c.costKey !== key) {
+      c.costKey = key;
+      setHtml(c.costEl, costHtml(this.game, cost));
     }
     return { cost, locked: false };
   }
@@ -172,8 +174,8 @@ export class BuildMenu {
     const info = TOOL_INFO[id];
     const costs =
       id === 'road'
-        ? tipRow('Cost per tile', costHtml(g, ROAD_COST))
-        : tipRow('Road', costHtml(g, { gold: DEMOLISH_COST.road })) + tipRow('Building', costHtml(g, { gold: DEMOLISH_COST.building }));
+        ? tipRow('Cost per tile', costHtml(g, g.roadCost))
+        : tipRow('Road', costHtml(g, { gold: DEMOLISH_COST.road })) + tipRow('Building', costHtml(g, { gold: g.demolishTerms.fee }));
     return `<div class="tip-head"><span class="big">${icon(id)}</span><b>${info.name}</b><kbd>${info.key}</kbd></div><p>${info.desc}</p>${costs}`;
   }
 

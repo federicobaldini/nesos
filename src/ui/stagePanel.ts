@@ -21,7 +21,8 @@ export class StagePanel {
   private rows: ReqRow[] = [];
   private stageBtn: HTMLButtonElement | null = null;
   private techBtn!: HTMLButtonElement;
-  private renderedStage = -1;
+  /** Stage and stage cost the panel was drawn for. */
+  private renderedKey = '';
   private collapsed = false;
 
   constructor(
@@ -45,10 +46,11 @@ export class StagePanel {
     const g = this.game;
     const st = STAGES[g.stage];
     const next = STAGES[g.stage + 1];
-    this.renderedStage = g.stage;
+    const cost = g.stageCost();
+    this.renderedKey = `${g.stage}:${JSON.stringify(cost)}`;
     const dots = STAGES.map((_, i) => `<span class="dot ${i <= g.stage ? 'on' : ''}"></span>`).join('');
     const goal =
-      st.cost && next
+      cost && next
         ? `<div class="req-title">Grow into a <b>${next.name}</b></div><div class="reqs"></div>
         <div class="unlocks">${icon('star')} Unlocks: ${next.unlocks}</div>
         <button class="btn primary" data-action="stage">Expand the island</button>`
@@ -60,7 +62,7 @@ export class StagePanel {
       <button class="btn" data-action="tech">${icon('scroll')} Technologies <span class="price tech-count"></span></button></div>`;
     this.root.classList.toggle('collapsed', this.collapsed);
     const reqs = this.root.querySelector('.reqs');
-    this.rows = st.cost && reqs ? costEntries(st.cost).map(([r, need]) => this.buildReq(reqs, r, need)) : [];
+    this.rows = cost && reqs ? costEntries(cost).map(([r, need]) => this.buildReq(reqs, r, need)) : [];
     this.stageBtn = this.root.querySelector('[data-action="stage"]');
     this.techBtn = this.root.querySelector('[data-action="tech"]')!;
   }
@@ -82,7 +84,7 @@ export class StagePanel {
 
   update() {
     const g = this.game;
-    if (this.renderedStage !== g.stage) this.render();
+    if (this.renderedKey !== `${g.stage}:${JSON.stringify(g.stageCost())}`) this.render();
     for (const row of this.rows) {
       const have = Math.min(g.res[row.r], row.need);
       setText(row.val, `${fmt(have)} / ${fmt(row.need)}`);
@@ -90,7 +92,7 @@ export class StagePanel {
       row.row.classList.toggle('done', g.res[row.r] >= row.need);
       if (row.r === 'gold') row.hint.classList.toggle('hidden', g.count('harbor') > 0 || g.res.gold >= row.need);
     }
-    const sc = STAGES[g.stage].cost;
+    const sc = g.stageCost();
     if (this.stageBtn) this.stageBtn.disabled = !sc || !g.canAfford(sc);
     this.updateTechCount();
   }

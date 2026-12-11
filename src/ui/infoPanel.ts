@@ -1,6 +1,6 @@
 // Info panel for the selected building: what it does, its live status, and pause, demolish, highlight and trade controls.
 import { audio } from '../audio/audio';
-import { BUILDINGS, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, TRANSPORT_TIERS, type BuildingId } from '../game/defs';
+import { BUILDINGS, MAX_ADJACENT_NODES, NODES, TRANSPORT_TIERS, type BuildingId } from '../game/defs';
 import type { Game } from '../game/game';
 import type { Building } from '../game/types';
 import { TRADED } from '../game/trade';
@@ -25,6 +25,7 @@ export class InfoPanel {
     private sel: Selection,
     private toggleHighlight: (id: BuildingId) => void,
     private openTrade: () => void,
+    private openGods: () => void,
     private refresh: () => void,
   ) {
     this.root.addEventListener('click', (e) => this.onClick(e));
@@ -36,6 +37,7 @@ export class InfoPanel {
     const b = this.sel.selected;
     if (a === 'close') this.sel.select(null);
     else if (a === 'trade') this.openTrade();
+    else if (a === 'gods') this.openGods();
     else if (a === 'highlight' && b) this.toggleHighlight(b.type);
     else if (a === 'pause' && b) {
       this.game.togglePause(b);
@@ -58,7 +60,8 @@ export class InfoPanel {
     if (def.workers) rows.push(`<div class="tip-row"><span>${crewTerms(b.type).name}</span><span class="crew-n"></span></div>`);
     if (def.popCap) rows.push(tipRow('Houses', `${icon('people')} ${def.popCap}`));
     const pause = this.game.canPause(b) ? '<button class="btn" data-action="pause"></button>' : '';
-    const demolish = b.type !== 'hall' ? `<button class="btn danger" data-action="demolish">Demolish ${icon('gold')} ${DEMOLISH_COST.building}</button>` : '';
+    const fee = this.game.demolishTerms.fee;
+    const demolish = b.type !== 'hall' ? `<button class="btn danger" data-action="demolish">Demolish${fee ? ` ${icon('gold')} ${fee}` : ''}</button>` : '';
     this.root.innerHTML = `<div class="info-head"><span class="big">${icon(b.type)}</span><b>${def.name}</b>
         <button class="x eye" data-action="highlight" title="Highlight all of this type">${icon('eye')}</button>
         <button class="x" data-action="close">${icon('close')}</button></div>
@@ -66,6 +69,7 @@ export class InfoPanel {
       <div class="info-actions">${pause}${demolish}</div>`;
     this.statusEl = this.root.querySelector('.status');
     if (def.sells) this.statusEl!.after(this.buildMarket());
+    if (b.type === 'sanctuary') this.statusEl!.insertAdjacentHTML('afterend', `<button class="btn" data-action="gods">${icon('sanctuary')} Make offerings</button>`);
   }
 
   /** Harbor: what it ships now, and the way to the Trade window. */
@@ -130,6 +134,8 @@ export class InfoPanel {
         break;
       case 'noInput':
         return [`${icon('warning')} Missing input materials.`, 'bad'];
+      case 'fire':
+        return [`${icon('warning')} On fire! The smiths are putting it out.`, 'bad'];
     }
     return [def.workers || def.sells ? `${icon('check')} Working at ${Math.round(b.eff * 100)}%` : `${icon('check')} Connected`, 'ok'];
   }

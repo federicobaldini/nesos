@@ -17,6 +17,7 @@
         <button id="btn-trade" class="round" title="Trade: ports, and what your harbors sell and buy"></button>
         <button id="btn-war" class="round" title="War: your army and the rival islands"></button>
         <button id="btn-tech" class="round" title="Technologies (T)"></button>
+        <button id="btn-gods" class="round" title="Gods: offerings at the Sanctuary for boons (G)"></button>
         <button id="btn-music" class="round" title="Toggle music"></button>
         <button id="btn-settings" class="round" title="Settings"></button>
       </div>
@@ -80,6 +81,7 @@
             <span><kbd>Scroll</kbd></span><span>Zoom</span>
             <span><kbd>R</kbd> <kbd>X</kbd> <kbd>1–9</kbd></span><span>Road · demolish · buildings</span>
             <span><kbd>T</kbd></span><span>Technologies</span>
+            <span><kbd>G</kbd></span><span>Gods and their boons</span>
             <span><kbd>P</kbd></span><span>Pause or resume the selected building</span>
             <span><kbd>Esc</kbd> <kbd>Right click</kbd></span><span>Cancel</span>
           </div>
@@ -100,6 +102,14 @@
       <div class="modal-card panel tech-card">
         <div class="modal-head"><h2>Technologies</h2><button class="x" data-action="close"></button></div>
         <p class="tech-sub">Spend drachmae and goods on discoveries. Each one improves your polis for good.</p>
+        <div class="tree-scroll"><div class="tree"></div></div>
+      </div>
+    </div>
+
+    <div id="boons" class="modal hidden">
+      <div class="modal-card panel tech-card">
+        <div class="modal-head"><h2>Sanctuary</h2><button class="x" data-action="close"></button></div>
+        <p class="tech-sub"></p>
         <div class="tree-scroll"><div class="tree"></div></div>
       </div>
     </div>

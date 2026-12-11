@@ -1,0 +1,29 @@
+/* Sanctuary modal: the gods' rows and their boons, on top of the technology tree's styles. */
+.branch.god {
+  width: 112px;
+  gap: 6px;
+}
+.branch.god .icon {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.branch.god small {
+  display: block;
+  font-family: var(--font);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--muted);
+}
+/* the last boon of each god: strong, with a price of its own */
+.tech-node.boon.cursed {
+  background: linear-gradient(160deg, var(--paper) 60%, #efe3f1);
+}
+.tech-node.boon.cursed.available:not(.poor) {
+  border-color: #7b4a8a;
+  box-shadow: 0 0 0 2px rgba(123, 74, 138, 0.25);
+}
+.tech-node.boon.done {
+  background: #f6efd6;
+  border-color: #e0c27a;
+}

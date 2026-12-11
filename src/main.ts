@@ -10,6 +10,7 @@ import { daylight } from './render/daylight';
 import { quality } from './render/quality';
 import { downloadSave, readSaveFile } from './ui/backup';
 import { fillStaticIcons, setupSettings, setupTitleScreen } from './ui/menus';
+import { setupBoons } from './ui/boons';
 import { setupTechTree } from './ui/tech';
 import { setupPause } from './ui/pause';
 
@@ -42,6 +43,9 @@ const ctrl: Controller = {
   },
   openTech() {
     techTree.open();
+  },
+  openGods() {
+    gods.open();
   },
   lookAt(x: number, y: number) {
     renderer.lookAt(x, y);
@@ -104,6 +108,9 @@ const settings = setupSettings({
   },
 });
 const techTree = setupTechTree(game);
+const gods = setupBoons(game);
+/** Windows opened and closed with a key. */
+const modalKeys: Partial<Record<string, typeof techTree>> = { t: techTree, g: gods };
 const pause = setupPause(() => settings.open());
 
 // ---------- offline progress ----------
@@ -230,12 +237,13 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') pause.toggle();
     return;
   }
-  if (e.key.toLowerCase() === 't') {
-    if (techTree.isOpen()) techTree.close();
-    else techTree.open();
+  const modal = modalKeys[e.key.toLowerCase()];
+  if (modal) {
+    if (modal.isOpen()) modal.close();
+    else modal.open();
     return;
   }
-  if (techTree.isOpen() || hud.tradeOpen) return;
+  if (techTree.isOpen() || gods.isOpen() || hud.tradeOpen) return;
   const k = e.key.toLowerCase();
   keys.add(k);
   if (k === 'escape') escape();
@@ -378,6 +386,7 @@ function frame(now: number) {
     lastHud = now;
     hud.update();
     techTree.update();
+    gods.update();
   }
 }
 requestAnimationFrame(frame);

@@ -17,6 +17,7 @@ export interface MenuHandlers {
 export function fillStaticIcons() {
   $('btn-settings').innerHTML = icon('settings');
   $('btn-tech').innerHTML = icon('scroll');
+  $('btn-gods').innerHTML = icon('sanctuary');
   $('btn-war').innerHTML = icon('shield');
   $('btn-trade').innerHTML = icon('harbor');
   document.querySelectorAll<HTMLElement>('.modal-head .x').forEach((b) => (b.innerHTML = icon('close')));

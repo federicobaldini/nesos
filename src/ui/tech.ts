@@ -28,10 +28,12 @@ function techIcon(t: TechDef): IconId {
   if (e.kind === 'raidLoot') return 'storehouse';
   if (e.kind === 'raidInterval' || e.kind === 'fleetSpeed') return 'harbor';
   if (e.kind === 'expeditionLoot') return 'gold';
+  if (e.kind === 'offeringCost') return 'sanctuary';
   return 'scroll';
 }
 
-function costHtml(game: Game, cost: Cost) {
+/** An offering or research cost, each good marked when the player is short of it. */
+export function costHtml(game: Game, cost: Cost) {
   return costEntries(cost)
     .map(([r, v]) => `<span class="cost ${game.res[r] < v ? 'short' : ''}" title="${RESOURCES[r].name}">${icon(r)}${fmt(v)}</span>`)
     .join('');
