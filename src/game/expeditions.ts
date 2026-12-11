@@ -1,13 +1,15 @@
 // The player's attacks on the rival islands: hoplites from the barracks sail over (or march across the border),
-// fight the defenders, raid, burn or take the agora, and come home with what they won.
-import { ATTACK_KINDS, EXPEDITION, RESOURCES, RIVAL, RIVAL_LOOT, TRIBUTE, type AttackKind, type Cost } from './defs';
+// fight their way through the town (see Siege) to plunder, burn or take the agora, and come home with what they won.
+import { ATTACK_KINDS, EXPEDITION, RESOURCES, RIVAL_LOOT, type AttackKind, type Cost } from './defs';
 import type { Game } from './game';
 import { CENTER, type Point } from './island';
 import { pathLength, seaCourse } from './seaRoutes';
 import type { Rival } from './rivals';
+import { Siege, newSiege, type SiegeOutcome, type SiegeState } from './siege';
 import { costEntries, type Building, type GameEvent } from './types';
 
-export type ExpeditionPhase = 'outbound' | 'fighting' | 'sacking' | 'homebound';
+/** Older saves also hold 'fighting' and 'sacking', from before the fight was played out in the town. */
+export type ExpeditionPhase = 'outbound' | 'ashore' | 'homebound';
 
 export interface Expedition {
   rival: number;
@@ -22,18 +24,16 @@ export interface Expedition {
   /** Seconds spent in the current phase, and the seconds each way takes. */
   time: number;
   travel: number;
-  /** Defenders still standing, and part of a hoplite's life lost but not yet a whole one. */
+  /** Defenders standing against them. */
   defenders: number;
-  wounds: number;
-  /** Whether they beat the defenders, and what they carry home. */
+  /** The fight in the rival's town, while they are ashore. */
+  siege?: SiegeState;
+  /** Whether they achieved anything, and what they carry home. */
   won: boolean;
   loot: Cost;
   /** The way there, in tile coordinates, from where they set off to where they land. */
   path: Point[];
 }
-
-/** Seconds a raid takes to strip the island once the defenders are beaten. */
-const RAID_TIME = 5;
 
 export class Expeditions {
   current: Expedition | null = null;
@@ -65,8 +65,8 @@ export class Expeditions {
   get timeLeft() {
     const e = this.current;
     if (!e) return 0;
-    const length = e.phase === 'fighting' ? EXPEDITION.maxFight : e.phase === 'sacking' ? this.sackTime(e.kind) : e.travel;
-    return Math.max(0, length - e.time);
+    if (e.phase === 'ashore') return Math.max(0, EXPEDITION.maxTime - (e.siege?.time ?? 0));
+    return Math.max(0, e.travel - e.time);
   }
 
   /** Why an expedition against this rival cannot set out, or null if it can. */
@@ -122,7 +122,6 @@ export class Expeditions {
       time: 0,
       travel: way.travel,
       defenders: 0,
-      wounds: 0,
       won: false,
       loot: {},
       path: way.path,
@@ -139,9 +138,8 @@ export class Expeditions {
     const r = this.game.rivals.list[e.rival];
     e.time += dt;
     if (e.phase === 'outbound' && e.time >= e.travel) this.arrive(e, r);
-    else if (e.phase === 'fighting') this.fight(e, r, dt);
-    else if (e.phase === 'sacking' && e.time >= this.sackTime(e.kind)) this.sack(e, r);
     else if (e.phase === 'homebound' && e.time >= e.travel) this.home(e, r);
+    else if (e.phase !== 'outbound' && e.phase !== 'homebound') this.besiege(e, r, dt);
   }
 
   private next(e: Expedition, phase: ExpeditionPhase) {
@@ -149,61 +147,66 @@ export class Expeditions {
     e.time = 0;
   }
 
-  private sackTime(kind: AttackKind) {
-    return kind === 'conquest' ? TRIBUTE.holdTime : kind === 'destroy' ? EXPEDITION.burnTime : RAID_TIME;
+  /** Where they come ashore: across the border, or at the rival's harbor. */
+  private landing(e: Expedition, r: Rival): Point {
+    return e.byLand ? r.landfall : [r.harbor.x, r.harbor.y];
   }
 
   private arrive(e: Expedition, r: Rival) {
-    e.defenders = r.garrison * (e.kind === 'conquest' ? EXPEDITION.citadel : 1);
-    this.next(e, e.defenders > 0 ? 'fighting' : 'sacking');
-    if (e.defenders > 0) this.notify({ type: 'toast', text: `Your hoplites reached ${r.name}: ${Math.ceil(e.defenders)} defenders stand against them.`, kind: 'info' });
+    e.siege = newSiege(r, e.kind, Math.ceil(e.soldiers), this.landing(e, r));
+    this.next(e, 'ashore');
+    this.notify({ type: 'toast', text: `Your hoplites landed on ${r.name}: ${Math.floor(r.garrison)} defenders stand against them, and more are arming.`, kind: 'info' });
   }
 
-  /** Both sides lose men in proportion to the other's strength; each hoplite who falls was a citizen. */
-  private fight(e: Expedition, r: Rival, dt: number) {
-    const hit = EXPEDITION.killRate * dt;
-    const theirs = e.defenders * RIVAL.defenderStrength;
-    const killed = Math.min(e.defenders, e.soldiers * e.strength * hit);
-    e.defenders -= killed;
-    r.wounded += killed;
-    e.wounds += Math.min(e.soldiers, theirs * hit);
-    while (e.wounds >= 1 && e.soldiers > 0) {
-      e.wounds--;
-      e.soldiers = Math.max(0, e.soldiers - 1);
-      this.game.pop = Math.max(0, this.game.pop - 1);
-    }
-    if (e.soldiers <= 0) {
+  /** One step of the fight in the town; each hoplite who falls was a citizen. */
+  private besiege(e: Expedition, r: Rival, dt: number) {
+    if (e.phase !== 'ashore') this.next(e, 'ashore');
+    e.siege ??= newSiege(r, e.kind, Math.ceil(e.soldiers), this.landing(e, r));
+    const siege = new Siege(this.game, r, e.kind, e.siege, e.strength);
+    const outcome = siege.tick(dt);
+    this.game.pop = Math.max(0, this.game.pop - siege.fallen);
+    e.soldiers = e.siege.attackers.reduce((n, q) => n + q.men, 0);
+    e.defenders = e.siege.defenders.reduce((n, q) => n + q.men, 0);
+    this.settle(e, r, outcome);
+  }
+
+  private settle(e: Expedition, r: Rival, outcome: SiegeOutcome) {
+    const done = e.siege?.done.length ?? 0;
+    if (outcome === 'lost') {
       this.current = null;
+      this.game.raids.retaliate(r);
       this.notify({ type: 'toast', text: `Your expedition against ${r.name} was wiped out: all ${e.sent} hoplites fell.`, kind: 'error' });
-    } else if (e.defenders <= 0.01) {
-      e.won = true;
-      this.next(e, 'sacking');
-    } else if (e.time >= EXPEDITION.maxFight) {
-      this.next(e, 'homebound');
-      this.notify({ type: 'toast', text: `Your hoplites could not break the defenders of ${r.name} and fall back.`, kind: 'error' });
-    }
-  }
-
-  /** The defenders are beaten: the island is stripped, burned or made to pay tribute. */
-  private sack(e: Expedition, r: Rival) {
-    e.won = true;
-    if (e.kind === 'raid') {
-      const k = Math.min(1, e.soldiers / EXPEDITION.fullCrew) * this.game.bonuses.expeditionLootMult;
-      for (const [res, v] of costEntries(RIVAL_LOOT[r.stage])) e.loot[res] = Math.round(v * k);
-      r.addGrowth(-EXPEDITION.raidSetback);
-    } else if (e.kind === 'destroy') {
-      r.addGrowth(-EXPEDITION.destroySetback);
-      this.notify({ type: 'toast', text: `Your hoplites set ${r.name} ablaze: it will take a long time to rebuild.`, kind: 'good' });
-    } else {
+    } else if (outcome === 'taken') {
+      this.won(e, r);
       this.game.annex(r);
       this.notify({ type: 'toast', text: `${r.name} is conquered! Its land, roads and buildings are now part of your island.`, kind: 'good' });
+      this.next(e, 'homebound');
+    } else if (outcome === 'goal') {
+      const what = e.kind === 'destroy' ? `set ${done} buildings of ${r.name} ablaze` : `stripped ${done} buildings of ${r.name}`;
+      this.notify({ type: 'toast', text: `Your hoplites ${what} and fall back to the ships.`, kind: 'good' });
+    } else if (outcome === 'timeout') {
+      this.notify({ type: 'toast', text: `Your hoplites could not finish the job on ${r.name} and fall back.`, kind: 'error' });
+    } else if (outcome === 'withdrawn') {
+      if (done) this.won(e, r);
+      this.next(e, 'homebound');
+    }
+  }
+
+  /** What they carry off and what the island loses for what they achieved; an island they beat no longer takes tribute. */
+  private won(e: Expedition, r: Rival) {
+    e.won = true;
+    const s = e.siege!;
+    if (e.kind === 'raid') {
+      const k = (s.done.length / Math.max(1, EXPEDITION.lootSites)) * this.game.bonuses.expeditionLootMult;
+      for (const [res, v] of costEntries(RIVAL_LOOT[r.stage])) e.loot[res] = Math.round(v * k);
+      r.addGrowth(-EXPEDITION.raidSetback);
     }
     if (this.game.tribute?.rival === r.index) this.game.endTribute(`You beat ${r.name}: you no longer pay it tribute.`);
-    this.next(e, 'homebound');
   }
 
   private home(e: Expedition, r: Rival) {
     this.current = null;
+    this.game.raids.retaliate(r);
     for (const [res, v] of costEntries(e.loot)) this.game.res[res] += v;
     const back = Math.ceil(e.soldiers);
     const fell = e.sent - back;
@@ -219,9 +222,16 @@ export class Expeditions {
   }
 
   load(saved: Expedition | undefined) {
-    this.current = saved ? { ...saved, loot: { ...saved.loot } } : null;
+    this.current = saved ? { ...saved, loot: { ...saved.loot }, siege: saved.siege && loadSiege(saved.siege) } : null;
   }
   toSave(): Expedition | undefined {
-    return this.current ? { ...this.current, loot: { ...this.current.loot } } : undefined;
+    const e = this.current;
+    return e ? { ...e, loot: { ...e.loot }, siege: e.siege && loadSiege(e.siege) } : undefined;
   }
+}
+
+/** A copy of a siege without the paths its squads were following (worked out again when needed). */
+function loadSiege(s: SiegeState): SiegeState {
+  const squad = ({ route: _, ...q }: SiegeState['attackers'][number]) => ({ ...q });
+  return { ...s, attackers: s.attackers.map(squad), defenders: s.defenders.map(squad), done: [...s.done], landing: [...s.landing] };
 }

@@ -1,5 +1,5 @@
-// Small props shared by buildings: logs, sacks, amphorae, columns, statues, olive trees, ships and fire.
-import { HW, HH, PAL, shade, poly, box, circle, type Ctx } from './primitives';
+// Small props shared by buildings: logs, sacks, amphorae, columns, statues, olive trees, ships, fire and ruins.
+import { HW, HH, PAL, shade, poly, box, circle, diamond, type Ctx } from './primitives';
 
 export function logs(ctx: Ctx, x: number, y: number) {
   for (const [dx, dy] of [
@@ -172,4 +172,26 @@ export function fire(ctx: Ctx, x: number, y: number, t: number, k: number) {
     ctx.arc(x + Math.sin(t + i * 2) * 4, y - 14 * k - rise * 26, (3 + rise * 6) * k, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+/** What is left of a burned building: scorched ground, charred beams and a heap of fallen stones. (x, y) is the tile's anchor. */
+export function ruin(ctx: Ctx, x: number, y: number) {
+  diamond(ctx, x, y, 0.7, '#5b4a3c');
+  diamond(ctx, x - 2, y + 1, 0.4, '#43362c');
+  ctx.strokeStyle = '#2e2520';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x - 10, y + 2);
+  ctx.lineTo(x + 2, y - 7);
+  ctx.moveTo(x + 4, y + 4);
+  ctx.lineTo(x + 12, y - 3);
+  ctx.stroke();
+  const stones: [number, number, number][] = [
+    [-4, -1, 3],
+    [3, 1, 2.6],
+    [0, -4, 2.4],
+    [8, 2, 2],
+    [-9, 3, 2.2],
+  ];
+  for (const [dx, dy, r] of stones) circle(ctx, x + dx, y + dy, r, shade(PAL.limestone, 0.8));
 }

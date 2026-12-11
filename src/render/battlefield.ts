@@ -7,7 +7,7 @@ import { LAND_H, iso, type Scene } from './view';
 const LIE_TIME = 30;
 const FADE_TIME = 6;
 /** Most bodies kept at once: the oldest go first. */
-const MAX_BODIES = 40;
+const MAX_BODIES = 80;
 /** Pixels around the spot where a man falls, at random. */
 const SCATTER = 9;
 
@@ -21,27 +21,50 @@ interface Body {
   born: number;
 }
 
+/** A group of men last seen standing: how many, of which side, where, and in which frame. */
+interface Group {
+  count: number;
+  kind: SoldierKind;
+  x: number;
+  y: number;
+  seen: number;
+}
+
 /** Counts the standing men of each group from frame to frame, and lays out a body for each one that fell. */
 export class Casualties {
-  private standing = new Map<string, number>();
+  private groups = new Map<string, Group>();
   private bodies: Body[] = [];
+  private frame = 0;
 
   /** `count` of group `key` stand at tile (x, y): any fewer than last time fell there. */
   note(key: string, count: number, kind: SoldierKind, x: number, y: number, now: number) {
-    const before = this.standing.get(key);
-    this.standing.set(key, count);
-    for (let n = before === undefined ? 0 : before - count; n > 0; n--) {
-      this.bodies.push({ x, y, ox: (Math.random() - 0.5) * SCATTER * 2, oy: (Math.random() - 0.5) * SCATTER, kind, born: now });
+    const before = this.groups.get(key);
+    this.groups.set(key, { count, kind, x, y, seen: this.frame });
+    if (before) this.fall(before.count - count, kind, x, y, now);
+  }
+
+  /** Groups named `prefix…` not noted this frame were wiped out: the rest of them lie where they were last seen. */
+  sweep(prefix: string, now: number) {
+    for (const [k, g] of this.groups) {
+      if (!k.startsWith(prefix) || g.seen === this.frame) continue;
+      this.fall(g.count, g.kind, g.x, g.y, now);
+      this.groups.delete(k);
     }
+  }
+
+  private fall(n: number, kind: SoldierKind, x: number, y: number, now: number) {
+    for (; n > 0; n--) this.bodies.push({ x, y, ox: (Math.random() - 0.5) * SCATTER * 2, oy: (Math.random() - 0.5) * SCATTER, kind, born: now });
     if (this.bodies.length > MAX_BODIES) this.bodies.splice(0, this.bodies.length - MAX_BODIES);
   }
 
   /** The groups whose keys start with `prefix` are gone: a later group of that name starts counting afresh. */
   forget(prefix: string) {
-    for (const k of this.standing.keys()) if (k.startsWith(prefix)) this.standing.delete(k);
+    for (const k of this.groups.keys()) if (k.startsWith(prefix)) this.groups.delete(k);
   }
 
+  /** The bodies still lying; call once a frame, after every group has been noted. */
   items(s: Scene, people: PeopleSprites): PlacedItem[] {
+    this.frame++;
     this.bodies = this.bodies.filter((b) => s.now - b.born < LIE_TIME + FADE_TIME);
     return this.bodies.map((b) => {
       const p = iso(b.x, b.y);

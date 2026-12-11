@@ -1,6 +1,6 @@
 // Rival panel: a rival island's stage, defenders and border, and the controls to send hoplites against it.
 import { audio } from '../audio/audio';
-import { ATTACK_KINDS, BUILDINGS, STAGES, type AttackKind } from '../game/defs';
+import { ATTACK_KINDS, BUILDINGS, EXPEDITION, STAGES, type AttackKind } from '../game/defs';
 import type { Game } from '../game/game';
 import type { Rival } from '../game/rivals';
 import { $, setHtml } from './dom';
@@ -125,7 +125,12 @@ export function expeditionLine(game: Game) {
   const left = Math.ceil(ex.timeLeft);
   const n = Math.ceil(e.soldiers);
   if (e.phase === 'outbound') return `${n} hoplites on the way to ${to}: ${left}s`;
-  if (e.phase === 'fighting') return `${n} hoplites fighting ${Math.ceil(e.defenders)} defenders at ${to}`;
-  if (e.phase === 'sacking') return `Your hoplites ${e.kind === 'conquest' ? 'hold the agora of' : e.kind === 'destroy' ? 'are burning' : 'are plundering'} ${to}: ${left}s`;
-  return `${n} hoplites on the way home from ${to}: ${left}s`;
+  if (e.phase === 'homebound') return `${n} hoplites on the way home from ${to}: ${left}s`;
+  const siege = e.siege;
+  const foes = `${Math.ceil(e.defenders)} defenders`;
+  if (!siege) return `${n} hoplites ashore on ${to}`;
+  if (siege.withdrawing) return `${n} hoplites falling back to the ships at ${to}, ${foes} on their heels`;
+  if (e.kind === 'conquest') return `${n} hoplites storming ${to} against ${foes}: agora held ${Math.floor(siege.hold)}/${EXPEDITION.holdTime}s, ${left}s left`;
+  const verb = e.kind === 'destroy' ? 'burned' : 'plundered';
+  return `${n} hoplites in ${to} against ${foes}: ${siege.done.length}/${siege.goalCount} buildings ${verb}, ${left}s left`;
 }

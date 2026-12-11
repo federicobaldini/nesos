@@ -782,7 +782,7 @@ export const RIVAL = {
   lootGain: 120,
   defeatLoss: 240,
   /** Defenders of a rival island at each of its stages. */
-  garrison: [0, 2, 4, 6, 9, 12, 16],
+  garrison: [0, 3, 5, 8, 12, 17, 24],
   /** Fighting strength of one defender. */
   defenderStrength: 0.7,
   /** Rivals arm and drill their men better as they grow: each stage adds this share to the strength of their raiders and defenders. */
@@ -790,7 +790,7 @@ export const RIVAL = {
   /** Most raiders a rival can send at each of its stages, however strong the player's army. */
   maxRaiders: [0, 0, 8, 14, 22, 32, 44],
   /** Seconds a rival takes to arm one more defender while it is attacked, at each of its stages. */
-  drillTime: [20, 14, 10, 8, 6, 4.5, 3.5],
+  drillTime: [20, 12, 9, 7, 5, 3.5, 2.8],
 };
 
 // ---------------- attacks ----------------
@@ -824,22 +824,42 @@ export const TRIBUTE = {
 };
 
 export const EXPEDITION = {
-  /** Tiles per second: warships, and hoplites marching overland. */
+  /** Tiles per second: warships, and hoplites marching overland to the rival. */
   shipSpeed: 1.6,
   marchSpeed: 1,
-  /** Share of the enemy's strength that falls each second of fighting. */
-  killRate: 0.12,
-  /** Longest a battle lasts before the hoplites fall back, in seconds. */
-  maxFight: 60,
-  /** Defenders fight this much harder for their own agora against a conquest. */
-  citadel: 1.5,
-  /** Seconds the victors spend setting the island alight, and growth it loses, in seconds. */
-  burnTime: 12,
-  destroySetback: 360,
+  /** Most hoplites in a squad: an army lands as several squads, each going its own way through the town. Defenders gather in squads as large. */
+  squadSize: 8,
+  /** Tiles per second hoplites and defenders move through the town. */
+  fieldSpeed: 1.2,
+  /** Squads this close, in tiles, lock in battle; hoplites turn on defenders this near instead of going about their task. */
+  engageRange: 1.1,
+  aggroRange: 3,
+  /** Share of the enemy's strength that falls each second of fighting, struck by the front ranks only (RAID.frontage). */
+  killRate: 0.06,
+  /** Defenders fight this much harder within this many tiles of their agora. */
+  citadel: 1.8,
+  citadelRadius: 2.5,
+  /** Against a conquest the whole town takes up arms: the rival keeps arming men until it has this many times its garrison in the field. */
+  levy: 1.5,
+  /** New defenders gather under cover and sally out together once there are this many: a lone recruit would only be cut down. */
+  sally: 4,
+  /** Seconds the hoplites must hold the agora, with no defender left within `holdRadius` tiles, to take the island. */
+  holdTime: 35,
+  holdRadius: 1.6,
+  /** Longest the hoplites stay ashore before falling back to the ships, in seconds. */
+  maxTime: 180,
+  /** A raid strips this many buildings (stores first), taking this long at each. */
+  lootSites: 5,
+  lootTime: 6,
+  /** A destroy burns this share of the town's buildings (within these bounds), each taking this long, each setting the island back this many seconds of growth. */
+  burnShare: 0.15,
+  burnGoal: [3, 14],
+  burnTime: 8,
+  burnSetback: 60,
+  /** Seconds a burned building lies in ruins before the rival rebuilds it. */
+  rebuildTime: 300,
   /** Growth a raided island loses, in seconds. */
   raidSetback: 60,
-  /** Survivors needed to carry off the whole of an island's loot. */
-  fullCrew: 6,
 };
 
 /** What a rival island has to carry off, at each of its stages. */

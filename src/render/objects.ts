@@ -1,10 +1,11 @@
 // Object layer: everything standing on the island (nodes, buildings, boats, workers, walkers) and on the rival islands, drawn back to front.
 import { BUILDINGS, type BuildingId, type NodeType } from '../game/defs';
 import type { Rival } from '../game/rivals';
-import type { Building } from '../game/types';
+import { tileIndex, type Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
 import { artFps, artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
 import { drawNode } from './art/nodes';
+import { ruin } from './art/props';
 import { PAL, flag } from './art/primitives';
 import { borderWall } from './art/walls';
 import { hash2 } from '../game/island';
@@ -209,6 +210,10 @@ export class ObjectLayer {
       const p = iso(b.x, b.y);
       const gy = p.y - LAND_H;
       if (!this.visible(p.x, gy)) continue;
+      if (r.ruins.has(tileIndex(b.x, b.y))) {
+        items.push({ d: b.x + b.y, x: b.x, fn: () => ruin(ctx, p.x, gy) });
+        continue;
+      }
       const opts: BuildingArtOpts = { stage: r.stage, variant: b.variant, working: false, water: b.water && iso(b.water[0], b.water[1]) };
       items.push({
         d: b.x + b.y,
