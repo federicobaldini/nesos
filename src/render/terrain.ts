@@ -1,6 +1,7 @@
-// Land layer: the island's tiles and the roads on them, cached as one screen-sized image while nothing changes.
+// Land layer: the island's tiles and the roads on them, cached as one image a little larger than the screen while nothing changes.
 import { CENTER, SIZE } from '../game/island';
 import { HH, HW, diamond, diamondPath, poly, shade, type Ctx } from './art/primitives';
+import { ScreenCache } from './screenCache';
 import { LAND_H, clamp, easeOutBack, inView, iso, type Scene } from './view';
 
 const GRASS = ['#a5c46a', '#9bbb62'];
@@ -20,14 +21,13 @@ const TILE_REACH = HH + LAND_H;
 export class Terrain {
   /** Tiles still rising after an expansion: the time each one starts. */
   private rising = new Map<number, number>();
-  private cache = document.createElement('canvas');
-  private cacheCtx = this.cache.getContext('2d')!;
-  private cacheKey = '';
+  private cache: ScreenCache;
   /** Where tiles are drawn: the screen while land rises, else the cache. */
   private ctx: Ctx;
 
   constructor(private s: Scene) {
     this.ctx = s.ctx;
+    this.cache = new ScreenCache(s);
   }
 
   /** New land rises from the sea in a ripple from the centre. */
@@ -40,33 +40,16 @@ export class Terrain {
 
   draw(t: number) {
     if (this.rising.size) {
-      this.cacheKey = '';
+      this.cache.invalidate();
       this.ctx = this.s.ctx;
       this.drawLand(t);
       return;
     }
-    const { ctx, game, cam, ghost, w, h, dpr } = this.s;
-    const key = `${game.mapRevision}|${ghost}|${cam.x}|${cam.y}|${cam.zoom}|${w}|${h}|${dpr}`;
-    if (key !== this.cacheKey) this.redrawCache(key, ctx.getTransform(), t);
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(this.cache, 0, 0);
-    ctx.restore();
-  }
-
-  private redrawCache(key: string, world: DOMMatrix, t: number) {
-    const { canvas } = this.s.ctx;
-    this.cacheKey = key;
-    if (this.cache.width !== canvas.width || this.cache.height !== canvas.height) {
-      this.cache.width = canvas.width;
-      this.cache.height = canvas.height;
-    }
-    const c = this.cacheCtx;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, this.cache.width, this.cache.height);
-    c.setTransform(world);
-    this.ctx = c;
-    this.drawLand(t);
+    const { game, ghost } = this.s;
+    this.cache.draw(`${game.mapRevision}|${ghost}`, (c) => {
+      this.ctx = c;
+      this.drawLand(t);
+    });
   }
 
   /** Land tiles back to front (by diagonal), updating each tile's lift as it rises. */
