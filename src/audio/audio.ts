@@ -8,7 +8,7 @@ export type { Sfx };
 
 const SETTINGS_KEY = 'isolotto-audio';
 /** Milliseconds between music scheduling passes. */
-const SCHEDULE_EVERY = 25;
+const SCHEDULE_EVERY = 100;
 const REVERB_SECONDS = 2.2;
 
 export class AudioEngine {
@@ -31,7 +31,7 @@ export class AudioEngine {
   /** Must be called from a user gesture (browsers block autoplay). */
   start() {
     if (this.rig) {
-      if (this.rig.ctx.state === 'suspended') void this.rig.ctx.resume();
+      this.updateRunning();
       return;
     }
     const rig = createRig();
@@ -43,6 +43,8 @@ export class AudioEngine {
     this.music.night = this.night;
     const music = this.music;
     window.setInterval(() => music.schedule(), SCHEDULE_EVERY);
+    // the game stops drawing in a hidden tab; the synth stops too instead of running for nobody
+    document.addEventListener('visibilitychange', () => this.updateRunning());
   }
 
   setMusicVolume(v: number) {
@@ -73,6 +75,14 @@ export class AudioEngine {
     const t = this.rig.ctx.currentTime;
     this.rig.music.gain.setTargetAtTime(this.musicVolume ** 2 * 0.8, t, 0.05);
     this.rig.sfx.gain.setTargetAtTime(this.sfxVolume ** 2, t, 0.05);
+    this.updateRunning();
+  }
+
+  /** The synth runs only while it can be heard: muted or in a hidden tab it is suspended. */
+  private updateRunning() {
+    if (!this.rig) return;
+    const silent = document.hidden || (this.musicVolume === 0 && this.sfxVolume === 0);
+    void (silent ? this.rig.ctx.suspend() : this.rig.ctx.resume());
   }
 }
 

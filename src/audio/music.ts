@@ -29,7 +29,7 @@ const RHYTHMS = [
 const BPM = 92;
 const EIGHTH = 60 / BPM / 2;
 /** How far ahead notes are scheduled, in seconds. */
-const LOOKAHEAD = 0.15;
+const LOOKAHEAD = 0.3;
 
 const pick = <T>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
 
