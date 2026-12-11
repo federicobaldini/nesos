@@ -1,23 +1,11 @@
 // Attacks from the rival islands, by sea or across a land border: raiders sighted, landing in bands, the hoplites marching out against each band,
 // pillage, fire or the taking of the agora, and the report when they leave.
-import {
-  BUILDINGS,
-  CONQUEST_MAX_GAP,
-  CONQUEST_MIN_STAGE,
-  ENEMY_ATTACK,
-  RAID,
-  RAID_SIZE,
-  RAID_START_STAGE,
-  RESOURCE_IDS,
-  RESOURCES,
-  TRIBUTE,
-  type AttackKind,
-} from './defs';
+import { BUILDINGS, ENEMY_ATTACK, RAID, RAID_SIZE, RAID_START_STAGE, RESOURCE_IDS, RESOURCES, TRIBUTE, type AttackKind } from './defs';
 import { difficulty } from './difficulty';
 import type { Game } from './game';
 import type { Point } from './island';
+import { burnTarget, lootTarget, planRaid } from './raidPlanner';
 import { raidReport, sightedText } from './raidReport';
-import { crossings, landingSites } from './raidSites';
 import { seaCourse } from './seaRoutes';
 import type { Rival } from './rivals';
 import type { Building, GameEvent } from './types';
@@ -72,10 +60,16 @@ export interface RaidState {
   byLand?: boolean;
   /** A conquest that has taken the agora. */
   conquered?: boolean;
-  /** Hoplites mustered at the landing, the strength of each, and how many have fallen. */
+  /** Hoplites mustered at the landing or sent since from the barracks, the strength of each, and how many have fallen. */
   mustered: number;
   strength: number;
   fallen: number;
+  /** Seconds the barracks have spent readying the next hoplite. */
+  training?: number;
+  /** Fighting strength of each raider (older saves: the base strength). */
+  foeStrength?: number;
+  /** The rival the player last attacked, who raids next to pay them back. */
+  avenger?: number;
   /** Part of a hoplite's life lost but not yet a whole one. */
   wounds: number;
   /** Goods and drachmae carried off and buildings burned, for the report when they leave. */
@@ -123,6 +117,9 @@ export class Raids {
   get strength() {
     return this.state.strength;
   }
+  get foeStrength() {
+    return this.state.foeStrength ?? RAID.raiderStrength;
+  }
   /** Bands locked in battle with the hoplites. */
   get battles() {
     return this.state.fronts.reduce((n, f) => n + (f.engaged ? 1 : 0), 0);
@@ -149,6 +146,8 @@ export class Raids {
     if (this.game.stage < RAID_START_STAGE) return;
     if (!s.fronts.length) {
       s.next -= dt;
+      // a cunning rival seizes the moment the player's hoplites sail away
+      if (difficulty.spec.cunning && this.game.expeditions.away) s.next = Math.min(s.next, RAID.opportunity);
       if (s.next <= 0) this.sight();
       return;
     }
@@ -156,43 +155,38 @@ export class Raids {
     s.time += dt;
     if (before < 0 && s.time >= 0) this.land();
     if (s.time < 0) return;
+    this.train(dt);
     deployHoplites(s.fronts, this.hoplites);
     for (const f of s.fronts) this.step(f, dt);
     this.bleed();
     if (s.fronts.every((f) => f.phase === 'sailing' && f.sailed >= RAID.sailTime)) this.end();
   }
 
+  /** The player attacked `r`: a cunning rival pays it back soon. */
+  retaliate(r: Rival) {
+    if (!difficulty.spec.cunning || r.annexed) return;
+    this.state.avenger = r.index;
+    if (!this.state.fronts.length) this.state.next = Math.min(this.state.next, RAID.retaliation);
+  }
+
   // ---------- arrival ----------
   private sight() {
     const s = this.state;
-    const spec = difficulty.spec;
-    const rival = spec.raids ? this.game.rivals.raider(RAID_START_STAGE) : null;
-    const size = rival && RAID_SIZE[rival.stage];
-    const byLand = !!rival?.bordering;
-    const sites = !rival || !size ? [] : byLand ? crossings(rival, size.fronts) : landingSites(this.game, size.fronts, rival);
-    if (!rival || !size || !sites.length || this.game.boons.turnBack()) {
+    const plan = planRaid(this.game, s.avenger);
+    if (!plan || this.game.boons.turnBack()) {
       s.next = this.interval();
       return;
     }
-    const kind = this.chooseKind(rival);
+    const { rival, kind, byLand, sites } = plan;
     const goal = ENEMY_ATTACK[kind];
-    const raiders = Math.max(sites.length, Math.round(size.raiders * spec.raidSize));
-    const band = Math.max(1, Math.round(raiders / sites.length));
-    s.fronts = sites.map(([x, y, dx, dy]) => newFront(x, y, dx, dy, band, goal.burns(size.burns), goal.plunder));
+    const burns = goal.burns(RAID_SIZE[rival.stage].burns);
+    s.fronts = sites.map(([x, y, dx, dy]) => newFront(x, y, dx, dy, plan.band, burns, goal.plunder));
     if (!byLand) for (const f of s.fronts) f.course = seaCourse(this.game, rival.mooring, [f.landX + f.dx, f.landY + f.dy]);
-    Object.assign(s, { rival: rival.index, kind, byLand, conquered: false, time: -RAID.warning });
+    Object.assign(s, { rival: rival.index, kind, byLand, conquered: false, time: -RAID.warning, foeStrength: plan.strength, avenger: undefined, training: 0 });
     const hint = this.game.count('barracks') ? '' : ' Build a Barracks to defend the island!';
-    this.notify({ type: 'toast', text: `${sightedText(rival.name, kind, byLand, sites.length)}${hint}`, kind: 'error', quiet: true });
+    const text = `${sightedText(rival.name, kind, byLand, sites.length)} About ${plan.band * sites.length} raiders.${hint}`;
+    this.notify({ type: 'toast', text, kind: 'error', quiet: true });
     this.notify({ type: 'raid', what: 'sighted' });
-  }
-
-  /** What the rival comes for, as the difficulty weighs it; only a strong rival tries to conquer. */
-  private chooseKind(rival: Rival): AttackKind {
-    const w = { ...difficulty.spec.attacks };
-    if (rival.stage < CONQUEST_MIN_STAGE || rival.stage < this.game.stage - CONQUEST_MAX_GAP || this.game.tribute) w.conquest = 0;
-    let roll = Math.random() * (w.raid + w.destroy + w.conquest);
-    for (const k of ['raid', 'destroy', 'conquest'] as const) if ((roll -= w[k]) < 0) return k;
-    return 'raid';
   }
 
   private land() {
@@ -211,6 +205,19 @@ export class Raids {
     const text = g.count ? `${arrived}! ${g.count} hoplites march out to meet them.` : `${arrived}, and no hoplites stand in their way: ${aim}.`;
     this.notify({ type: 'toast', text, kind: 'error', quiet: true });
     this.notify({ type: 'raid', what: 'landed' });
+  }
+
+  /** The barracks keep arming men while the raid goes on: one more hoplite takes the field each `trainTime`, up to the places they have staffed. */
+  private train(dt: number) {
+    const s = this.state;
+    if (this.hoplites >= this.game.hoplites().count) {
+      s.training = 0;
+      return;
+    }
+    s.training = (s.training ?? 0) + dt;
+    if (s.training < RAID.trainTime) return;
+    s.training = 0;
+    s.mustered++;
   }
 
   /** Where the hoplites sent against a band set out from: the nearest manned barracks, or the agora. */
@@ -236,7 +243,7 @@ export class Raids {
 
   /** A band ashore fights the hoplites on it, or goes about its business; it breaks once too many have fallen. */
   private holdGround(f: RaidFront, dt: number) {
-    if (f.engaged) this.struck(fight(f, this.state.strength, dt));
+    if (f.engaged) this.struck(fight(f, this.state.strength, this.foeStrength, dt));
     else this.pillage(f, dt);
     if (f.raiders <= 0) wipeOut(f);
     else if (f.engaged && f.raiders < f.landed * RAID.routShare) this.rout(f);
@@ -291,7 +298,10 @@ export class Raids {
       this.occupy(f, dt);
       return;
     }
-    this.plunder(f, dt);
+    if (f.plunder < (f.plunderGoal ?? RAID.plunderGoal)) {
+      this.raidStores(f, dt);
+      return;
+    }
     const b = this.target(f);
     if (!b) {
       f.burned = f.burnGoal;
@@ -313,6 +323,12 @@ export class Raids {
     this.game.tribute = { rival: this.rival.index, left: TRIBUTE.paidTime };
   }
 
+  /** March on the nearest store and empty it. */
+  private raidStores(f: RaidFront, dt: number) {
+    const store = lootTarget(this.game, f.x, f.y);
+    if (!store || walkTo(this.game, f, store.x, store.y, RAID.speed, dt)) this.plunder(f, dt);
+  }
+
   /** Carry off a share of every stored good, less as the band thins out. */
   private plunder(f: RaidFront, dt: number) {
     const s = this.state;
@@ -329,17 +345,12 @@ export class Raids {
     }
   }
 
-  /** The building the band means to burn: the nearest one standing (never the Agora). */
+  /** The building the band means to burn, chosen once and kept until it falls. */
   private target(f: RaidFront): Building | null {
     if (f.burned >= f.burnGoal) return null;
     const current = f.target === null ? undefined : this.game.buildings.find((b) => b.id === f.target);
     if (current) return current;
-    let best: Building | null = null;
-    let bestDist = Infinity;
-    for (const b of this.game.buildings) {
-      const d = (b.x - f.x) ** 2 + (b.y - f.y) ** 2;
-      if (b.type !== 'hall' && d < bestDist) [best, bestDist] = [b, d];
-    }
+    const best = burnTarget(this.game, f.x, f.y);
     f.target = best?.id ?? null;
     f.fire = 0;
     return best;

@@ -125,7 +125,11 @@ export class Rival {
   }
   /** Defenders standing ready. */
   get garrison() {
-    return Math.max(0, RIVAL.garrison[this.stage] - this.wounded);
+    return Math.max(0, this.fullGarrison - this.wounded);
+  }
+  /** Defenders it keeps when none are lost. */
+  get fullGarrison() {
+    return Math.round(RIVAL.garrison[this.stage] * difficulty.spec.garrison);
   }
   /** Share of the way to the next stage. */
   get growth() {

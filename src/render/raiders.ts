@@ -110,7 +110,7 @@ export class RaidLayer {
   /** Both sides at the band's spot, weighed by their strength. */
   private clashItem(f: RaidFront, x: number, y: number, squads: Squad[], side: 1 | -1, t: number): PlacedItem {
     const ours = f.defenders * this.s.game.raids.strength;
-    const share = ours / (ours + f.raiders * RAID.raiderStrength || 1);
+    const share = ours / (ours + f.raiders * this.s.game.raids.foeStrength || 1);
     return clashItem(this.s, squadsItem(this.s, this.people, x, y, squads, t), share, side, t);
   }
 

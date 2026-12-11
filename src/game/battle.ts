@@ -26,9 +26,9 @@ export function deployHoplites(fronts: RaidFront[], hoplites: number) {
 }
 
 /** Only the front ranks of each side can strike: both lose men in proportion to the strength of the other's front. */
-export function fight(f: RaidFront, strength: number, dt: number): Blows {
+export function fight(f: RaidFront, strength: number, foeStrength: number, dt: number): Blows {
   const hit = RAID.killRate * dt;
-  const theirs = Math.min(f.raiders, RAID.frontage) * RAID.raiderStrength;
+  const theirs = Math.min(f.raiders, RAID.frontage) * foeStrength;
   return { slain: strike(f, strength, hit), wounds: Math.min(f.defenders, theirs * hit) };
 }
 

@@ -707,6 +707,15 @@ export const RAID = {
   plunderGoal: 0.15,
   /** Seconds a band takes to set alight the building it reached. */
   burnTime: 10,
+  /** Seconds the barracks take to send one more hoplite into the field while a raid goes on, to fill the place of one who fell. */
+  trainTime: 6,
+  /** Most raiders in one band: a larger raid lands in more places. */
+  bandSize: 9,
+  /** A band going to burn weighs a building's worth against the walk: each tile away counts this much against it. */
+  burnReach: 0.15,
+  /** Seconds before a rival strikes once the player's hoplites have sailed away, and after the player has attacked it (where the difficulty allows). */
+  opportunity: 30,
+  retaliation: 60,
 };
 
 /** Raiders landing, the bands they split into and the buildings each band means to burn, by the raiding island's stage. */
@@ -737,15 +746,21 @@ export interface DifficultyDef {
   /** Raiders in each raid, and time between raids. */
   raidSize: number;
   raidInterval: number;
+  /** Strength a raid brings against the player's whole army (hoplites times their strength): the rivals size their raids to it. */
+  threat: number;
+  /** Rivals strike while the player's hoplites are away, and pay back the player's attacks. */
+  cunning: boolean;
+  /** Size of the rivals' garrisons. */
+  garrison: number;
   /** How likely the rivals are to choose each kind of attack. */
   attacks: Record<AttackKind, number>;
 }
 
 export const DIFFICULTIES: DifficultyDef[] = [
-  { id: 'peaceful', name: 'Peaceful', hint: 'The rival islands grow, but never attack you.', raids: false, lead: -1, growth: 0.8, raidSize: 0, raidInterval: 1, attacks: { raid: 1, destroy: 0, conquest: 0 } },
-  { id: 'easy', name: 'Easy', hint: 'Rivals stay a stage behind you and never try to conquer you. Smaller attacks, further apart.', raids: true, lead: -1, growth: 0.8, raidSize: 0.75, raidInterval: 1.35, attacks: { raid: 0.7, destroy: 0.3, conquest: 0 } },
-  { id: 'normal', name: 'Normal', hint: 'The strongest rival keeps pace with your island.', raids: true, lead: 0, growth: 1, raidSize: 1, raidInterval: 1, attacks: { raid: 0.5, destroy: 0.3, conquest: 0.2 } },
-  { id: 'hard', name: 'Hard', hint: 'The strongest rival grows a stage ahead of you. Bigger attacks, more often, and more of them out to conquer.', raids: true, lead: 1, growth: 1.3, raidSize: 1.3, raidInterval: 0.75, attacks: { raid: 0.4, destroy: 0.3, conquest: 0.3 } },
+  { id: 'peaceful', name: 'Peaceful', hint: 'The rival islands grow, but never attack you.', raids: false, lead: -1, growth: 0.8, raidSize: 0, raidInterval: 1, threat: 0, cunning: false, garrison: 0.8, attacks: { raid: 1, destroy: 0, conquest: 0 } },
+  { id: 'easy', name: 'Easy', hint: 'Rivals stay a stage behind you and never try to conquer you. Smaller attacks, further apart.', raids: true, lead: -1, growth: 0.8, raidSize: 0.75, raidInterval: 1.35, threat: 0.45, cunning: false, garrison: 0.8, attacks: { raid: 0.7, destroy: 0.3, conquest: 0 } },
+  { id: 'normal', name: 'Normal', hint: 'The strongest rival keeps pace with your island. Rivals size their attacks to your army, and strike while your hoplites are away.', raids: true, lead: 0, growth: 1, raidSize: 1, raidInterval: 1, threat: 0.75, cunning: true, garrison: 1, attacks: { raid: 0.5, destroy: 0.3, conquest: 0.2 } },
+  { id: 'hard', name: 'Hard', hint: 'The strongest rival grows a stage ahead of you. Bigger attacks, more often, more of them out to conquer, and stronger garrisons.', raids: true, lead: 1, growth: 1.3, raidSize: 1.3, raidInterval: 0.75, threat: 1.05, cunning: true, garrison: 1.4, attacks: { raid: 0.4, destroy: 0.3, conquest: 0.3 } },
 ];
 export const DEFAULT_DIFFICULTY: DifficultyId = 'normal';
 
@@ -770,6 +785,12 @@ export const RIVAL = {
   garrison: [0, 2, 4, 6, 9, 12, 16],
   /** Fighting strength of one defender. */
   defenderStrength: 0.7,
+  /** Rivals arm and drill their men better as they grow: each stage adds this share to the strength of their raiders and defenders. */
+  strengthPerStage: 0.25,
+  /** Most raiders a rival can send at each of its stages, however strong the player's army. */
+  maxRaiders: [0, 0, 8, 14, 22, 32, 44],
+  /** Seconds a rival takes to arm one more defender while it is attacked, at each of its stages. */
+  drillTime: [20, 14, 10, 8, 6, 4.5, 3.5],
 };
 
 // ---------------- attacks ----------------
