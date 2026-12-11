@@ -1,6 +1,6 @@
 // Title screen and settings modal.
 import { audio } from '../audio/audio';
-import { DIFFICULTIES } from '../game/defs';
+import { DEFAULT_MODE, DIFFICULTIES, GAME_MODES, type GameModeId } from '../game/defs';
 import { difficulty } from '../game/difficulty';
 import { DAY_MODES, daylight, type DayMode } from '../render/daylight';
 import { QUALITY_LEVELS, quality } from '../render/quality';
@@ -11,6 +11,16 @@ export interface MenuHandlers {
   hasSave: boolean;
   onPlay(): void;
   onNewIsland(): void;
+  /** A new island's mode was picked on the title screen. */
+  onMode(mode: GameModeId): void;
+}
+
+const MODE_KEY = 'nesos-mode';
+
+/** The mode last picked for a new island. */
+export function preferredMode(): GameModeId {
+  const saved = localStorage.getItem(MODE_KEY);
+  return GAME_MODES.find((m) => m.id === saved)?.id ?? DEFAULT_MODE;
 }
 
 /** Fill the static icons declared in index.html. */
@@ -37,6 +47,30 @@ export function setupTitleScreen(h: MenuHandlers) {
     h.onPlay();
   });
   fresh.addEventListener('click', () => h.onNewIsland());
+  if (!h.hasSave) setupModePick(screen, h.onMode);
+}
+
+/** Solo / 1 / 2 / 3 rivals, for a new island only: a saved one keeps its own. */
+function setupModePick(screen: HTMLElement, onMode: (mode: GameModeId) => void) {
+  const pick = screen.querySelector<HTMLElement>('.mode-pick')!;
+  const group = $('mode');
+  const hint = $('mode-hint');
+  let mode = preferredMode();
+  group.innerHTML = GAME_MODES.map((m) => `<button type="button" role="radio" data-mode="${m.id}">${m.name}</button>`).join('');
+  const show = () => {
+    group.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === mode)));
+    hint.textContent = GAME_MODES.find((m) => m.id === mode)!.hint;
+  };
+  group.addEventListener('click', (e) => {
+    const picked = GAME_MODES.find((m) => m.id === (e.target as HTMLElement).closest<HTMLElement>('[data-mode]')?.dataset.mode);
+    if (!picked || picked.id === mode) return;
+    mode = picked.id;
+    localStorage.setItem(MODE_KEY, mode);
+    show();
+    onMode(mode);
+  });
+  pick.classList.remove('hidden');
+  show();
 }
 
 export interface SettingsHandlers {

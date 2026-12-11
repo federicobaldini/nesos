@@ -9,7 +9,7 @@ import { Hud, type Controller } from './ui/hud';
 import { daylight } from './render/daylight';
 import { quality } from './render/quality';
 import { downloadSave, readSaveFile } from './ui/backup';
-import { fillStaticIcons, setupSettings, setupTitleScreen } from './ui/menus';
+import { fillStaticIcons, preferredMode, setupSettings, setupTitleScreen } from './ui/menus';
 import { setupBoons } from './ui/boons';
 import { setupTechTree } from './ui/tech';
 import { setupPause } from './ui/pause';
@@ -18,7 +18,7 @@ const SAVE_KEY = 'isolotto-save-v2';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
 
 const save = parseSave(localStorage.getItem(SAVE_KEY) ?? '');
-const game = new Game(save);
+const game = new Game(save, preferredMode());
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const renderer = new Renderer(canvas, game);
 
@@ -115,7 +115,8 @@ const pause = setupPause(() => settings.open());
 
 // ---------- offline progress ----------
 let welcome: string | null = null;
-if (save) {
+/** Time away runs on only for an island alone at sea: rivals would have to be simulated through it too. */
+if (save && game.mode === 'solo') {
   const elapsed = Math.min(MAX_OFFLINE_SECONDS, (Date.now() - save.savedAt) / 1000);
   if (elapsed > 10) {
     const before = game.res.gold;
@@ -136,7 +137,17 @@ setupTitleScreen({
     }
   },
   onNewIsland: () => ctrl.reset(),
+  onMode(mode) {
+    game.setMode(mode);
+    showWar();
+  },
 });
+
+/** No war without rivals. */
+function showWar() {
+  document.getElementById('btn-war')!.classList.toggle('hidden', !game.rivals.list.length);
+}
+showWar();
 
 // ---------- saving ----------
 let resetting = false;

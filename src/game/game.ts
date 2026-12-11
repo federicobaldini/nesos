@@ -1,6 +1,6 @@
 // The game state and the player's actions: building, roads, demolishing, research, island stages and saving.
 // The island's shape lives in IslandMap, the roads in RoadNetwork and each step's economy in simulation.ts.
-import { BUILDINGS, CLEAR_NODE_YIELD, DEMOLISH_COST, NODES, RIVAL, START_POP, START_RES, TECHS, TRIBUTE, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
+import { BUILDINGS, CLEAR_NODE_YIELD, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, NODES, OLD_SAVE_MODE, START_POP, START_RES, TECHS, TRIBUTE, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { annex } from './annex';
 import { Boons } from './boons';
 import { loadGame, saveGame } from './gameSave';
@@ -19,8 +19,12 @@ import * as rules from './town';
 import type { Town } from './town';
 import { costEntries, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
 
+const rivalCount = (mode: GameModeId) => GAME_MODES.find((m) => m.id === mode)!.rivals;
+
 export class Game implements Town {
   readonly seed: number;
+  /** How many rival islands share the sea. */
+  mode: GameModeId;
   readonly tiles: Tile[];
   stage = 0;
   res = zeroRes();
@@ -55,12 +59,13 @@ export class Game implements Town {
   private nextId = 1;
   private listeners: ((e: GameEvent) => void)[] = [];
 
-  constructor(save?: SaveData) {
+  constructor(save?: SaveData, mode: GameModeId = DEFAULT_MODE) {
     this.seed = save?.seed ?? Math.floor(Math.random() * 1e9);
+    this.mode = save ? (save.mode ?? OLD_SAVE_MODE) : mode;
     this.tiles = generateIsland(this.seed);
     this.map = new IslandMap(this.tiles, () => this.stage, (s) => landRadius(this, s));
     this.network = new RoadNetwork(this);
-    this.rivals = new Rivals(this, (e) => this.emit(e), () => this.landChanged(), RIVAL.colors.length);
+    this.rivals = new Rivals(this, (e) => this.emit(e), () => this.landChanged(), rivalCount(this.mode));
     if (save) loadGame(this, save);
     else {
       Object.assign(this.res, START_RES);
@@ -70,6 +75,14 @@ export class Game implements Town {
       this.addBuilding('hall', CENTER, CENTER);
     }
     this.rivals.refreshBorders(false);
+  }
+
+  /** Chooses how many rivals a new game has, before it is played. */
+  setMode(mode: GameModeId) {
+    this.mode = mode;
+    this.rivals.setCount(rivalCount(mode));
+    this.rivals.load(undefined);
+    this.landChanged();
   }
 
   toSave(): SaveData {

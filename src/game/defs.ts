@@ -732,6 +732,19 @@ export const RAID_SIZE: { raiders: number; fronts: number; burns: number }[] = [
 
 // ---------------- rival islands ----------------
 
+/** How many rival islands share the sea with the player's, chosen for a new game. */
+export type GameModeId = 'solo' | 'vs1' | 'vs2' | 'vs3';
+
+export const GAME_MODES: { id: GameModeId; name: string; rivals: number; hint: string }[] = [
+  { id: 'solo', name: 'Solo', rivals: 0, hint: 'Your island alone at sea. It keeps working while you are away.' },
+  { id: 'vs1', name: '1 rival', rivals: 1, hint: 'One rival island grows by your own rules. Time stops while you are away.' },
+  { id: 'vs2', name: '2 rivals', rivals: 2, hint: 'Two rival islands grow by your own rules. Time stops while you are away.' },
+  { id: 'vs3', name: '3 rivals', rivals: 3, hint: 'Three rival islands grow by your own rules. Time stops while you are away.' },
+];
+export const DEFAULT_MODE: GameModeId = 'vs3';
+/** Saves from before the modes always had three rivals. */
+export const OLD_SAVE_MODE: GameModeId = 'vs3';
+
 export type DifficultyId = 'peaceful' | 'easy' | 'normal' | 'hard';
 
 export interface DifficultyDef {

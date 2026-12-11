@@ -1,5 +1,5 @@
 // Shared simulation types and small helpers: buildings, save format, events, resource maps and tile directions.
-import { RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type ResourceId } from './defs';
+import { RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type GameModeId, type ResourceId } from './defs';
 import { CENTER, SIZE } from './island';
 import type { BoonSave } from './boons';
 import type { RaidState } from './raids';
@@ -31,6 +31,8 @@ export interface Building {
 export interface SaveData {
   version: 6;
   seed: number;
+  /** How many rivals share the sea (older saves: three). */
+  mode?: GameModeId;
   stage: number;
   res: Record<ResourceId, number>;
   /** Older saves: goods marked for sale, before trade orders. */

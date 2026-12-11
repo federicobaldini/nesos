@@ -41,6 +41,7 @@ export function saveGame(game: Game): SaveData {
   return {
     version: 6,
     seed: game.seed,
+    mode: game.mode,
     stage: game.stage,
     res: { ...game.res },
     trade: game.trade.toSave(),

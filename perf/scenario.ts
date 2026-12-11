@@ -12,6 +12,10 @@ const WARMUP_SECONDS = 600;
 const ROAD_SPACING = 3;
 /** Seconds until the first raid: longer than any run. */
 const NO_RAID = 1e9;
+/** Seconds the rival islands grow, by their own economy, before the city is measured: long enough to fill their towns. */
+const RIVAL_SECONDS = 2400;
+/** Simulation step for growing the rivals, as in the game. */
+const STEP = 0.1;
 
 const plenty = () => Object.fromEntries(RESOURCE_IDS.map((r) => [r, 1e7])) as SaveData['res'];
 
@@ -41,6 +45,7 @@ export function citySave(): SaveData {
   layRoads(game);
   fillBlocks(game);
   for (const r of RESOURCE_IDS) game.trade.setMode(r, 'sell');
+  for (let s = 0; s < RIVAL_SECONDS / STEP; s++) game.rivals.tick(STEP);
   for (let s = 0; s < WARMUP_SECONDS; s++) {
     game.tick(1);
     Object.assign(game.res, plenty());
