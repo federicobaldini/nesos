@@ -1,0 +1,72 @@
+// Performance scenarios: saves for a fresh camp and for a crowded late-game polis, built with the real game logic.
+import { BUILD_ORDER, RESOURCE_IDS, STAGES, TECHS } from '../src/game/defs';
+import { Game } from '../src/game/game';
+import { CENTER, SIZE } from '../src/game/island';
+import type { SaveData } from '../src/game/types';
+
+const SEED = 424242;
+/** Seconds simulated before saving, so the population grows and buildings get staffed. */
+const WARMUP_SECONDS = 600;
+/** A road every few rows and columns; buildings fill the blocks between them. */
+const ROAD_SPACING = 3;
+
+const plenty = () => Object.fromEntries(RESOURCE_IDS.map((r) => [r, 1e7])) as SaveData['res'];
+
+function blankSave(stage: number): SaveData {
+  return {
+    version: 2,
+    seed: SEED,
+    stage,
+    res: plenty(),
+    sell: Object.fromEntries(RESOURCE_IDS.map((r) => [r, false])) as SaveData['sell'],
+    pop: 0,
+    techs: [],
+    buildings: [{ type: 'hall', x: CENTER, y: CENTER }],
+    savedAt: Date.now(),
+  };
+}
+
+/** A new island: only the Agora. */
+export function startSave(): SaveData {
+  return blankSave(0);
+}
+
+/** The whole island built up: every technology, a road grid and buildings of every kind in each block. */
+export function citySave(): SaveData {
+  const game = new Game({ ...blankSave(STAGES.length - 1), techs: TECHS.map((t) => t.id) });
+  layRoads(game);
+  fillBlocks(game);
+  for (const r of RESOURCE_IDS) game.sell[r] = true;
+  for (let s = 0; s < WARMUP_SECONDS; s++) {
+    game.tick(1);
+    Object.assign(game.res, plenty());
+  }
+  return game.toSave();
+}
+
+const gridLine = (v: number) => (v - CENTER + SIZE * ROAD_SPACING) % ROAD_SPACING === 0;
+
+function layRoads(game: Game) {
+  for (let y = 0; y < SIZE; y++)
+    for (let x = 0; x < SIZE; x++) {
+      const onGrid = gridLine(x) || gridLine(y);
+      if (!onGrid || game.isCoast(x, y)) continue;
+      if (game.tileAt(x, y)?.node) game.clearTile(x, y);
+      game.placeRoad(x, y, true);
+    }
+}
+
+/** Every free tile gets the next building type that may stand there, cycling through the build menu. */
+function fillBlocks(game: Game) {
+  let next = 0;
+  for (let y = 0; y < SIZE; y++)
+    for (let x = 0; x < SIZE; x++) {
+      for (let k = 0; k < BUILD_ORDER.length; k++) {
+        const type = BUILD_ORDER[(next + k) % BUILD_ORDER.length];
+        if (game.placementError(type, x, y)) continue;
+        game.place(type, x, y);
+        next = (next + k + 1) % BUILD_ORDER.length;
+        break;
+      }
+    }
+}
