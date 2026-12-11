@@ -21,16 +21,10 @@ import { crossings, landingSites } from './raidSites';
 import { seaCourse } from './seaRoutes';
 import type { Rival } from './rivals';
 import type { Building, GameEvent } from './types';
+import { deployHoplites, fight, onFoot, pursue, wipeOut, type Blows } from './battle';
+import { walkTo, type Walker } from './walkers';
 
 export type FrontPhase = 'approaching' | 'ashore' | 'retreating' | 'sailing';
-
-/** Something that walks the island, in tile coordinates, with its speed this step in tiles a second (to draw it smoothly between steps). */
-export interface Walker {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-}
 
 /** One band of raiders and its ship. */
 export interface RaidFront extends Walker {
@@ -40,6 +34,8 @@ export interface RaidFront extends Walker {
   dx: number;
   dy: number;
   phase: FrontPhase;
+  /** The band broke under the hoplites and runs for its ship. */
+  routed?: boolean;
   /** Raiders still standing, out of those landed (fractions are the wounded). */
   raiders: number;
   landed: number;
@@ -88,9 +84,6 @@ export interface RaidState {
   burned: number;
 }
 
-/** A band this close to where it is going has arrived, in tiles. */
-const ARRIVED = 0.05;
-
 export const idleRaid = (next: number): RaidState => ({ next, time: 0, fronts: [], mustered: 0, strength: 0, fallen: 0, wounds: 0, stolen: 0, gold: 0, burned: 0 });
 
 export class Raids {
@@ -126,6 +119,10 @@ export class Raids {
   get hoplites() {
     return Math.max(0, this.state.mustered - this.state.fallen);
   }
+  /** Fighting strength of each hoplite in the current raid. */
+  get strength() {
+    return this.state.strength;
+  }
   /** Bands locked in battle with the hoplites. */
   get battles() {
     return this.state.fronts.reduce((n, f) => n + (f.engaged ? 1 : 0), 0);
@@ -140,11 +137,11 @@ export class Raids {
 
   load(saved: RaidState | undefined) {
     if (!saved) return;
-    const fronts = saved.fronts.map((f) => ({ ...f, vx: 0, vy: 0, target: null, fire: 0, engaged: false, squad: { ...(f.squad ?? f), vx: 0, vy: 0 } }));
+    const fronts = saved.fronts.map((f) => ({ ...f, vx: 0, vy: 0, target: null, fire: 0, engaged: false, squad: { x: (f.squad ?? f).x, y: (f.squad ?? f).y, vx: 0, vy: 0 } }));
     this.state = { ...saved, fronts };
   }
   toSave(): RaidState {
-    return { ...this.state, fronts: this.state.fronts.map((f) => ({ ...f, squad: { ...f.squad } })) };
+    return { ...this.state, fronts: this.state.fronts.map(({ route: _, ...f }) => ({ ...f, squad: { x: f.squad.x, y: f.squad.y, vx: 0, vy: 0 } })) };
   }
 
   tick(dt: number) {
@@ -159,7 +156,7 @@ export class Raids {
     s.time += dt;
     if (before < 0 && s.time >= 0) this.land();
     if (s.time < 0) return;
-    this.deploy();
+    deployHoplites(s.fronts, this.hoplites);
     for (const f of s.fronts) this.step(f, dt);
     this.bleed();
     if (s.fronts.every((f) => f.phase === 'sailing' && f.sailed >= RAID.sailTime)) this.end();
@@ -228,46 +225,49 @@ export class Raids {
     return best ? [best.x, best.y] : [f.x, f.y];
   }
 
-  /** The hoplites still standing split evenly among the bands still fighting; the larger bands get any left over. */
-  private deploy() {
-    const fighting = this.state.fronts.filter((f) => f.phase === 'ashore' && f.raiders > 0).sort((a, b) => b.raiders - a.raiders);
-    for (const f of this.state.fronts) f.defenders = 0;
-    const n = this.hoplites;
-    const k = fighting.length;
-    fighting.forEach((f, i) => (f.defenders = Math.floor(n / k) + (i < n % k ? 1 : 0)));
-  }
-
   // ---------- each band ----------
   private step(f: RaidFront, dt: number) {
     f.vx = f.vy = f.squad.vx = f.squad.vy = 0;
-    f.engaged = f.defenders > 0 && f.phase === 'ashore' && this.engage(f, dt);
+    f.engaged = f.defenders > 0 && onFoot(f) && this.engage(f, dt);
     if (f.phase === 'sailing') f.sailed += dt;
-    else if (f.phase === 'retreating') {
-      if (march(f, f.landX, f.landY, RAID.speed, dt)) f.phase = 'sailing';
-    } else if (f.phase === 'ashore') {
-      if (f.engaged) this.fight(f, dt);
-      else this.pillage(f, dt);
-      if (f.raiders <= 0) {
-        f.raiders = 0;
-        f.phase = 'sailing';
-      } else if (this.state.time >= RAID.shoreTime || this.done(f)) f.phase = 'retreating';
-    }
+    else if (f.phase === 'retreating') this.retreat(f, dt);
+    else if (f.phase === 'ashore') this.holdGround(f, dt);
+  }
+
+  /** A band ashore fights the hoplites on it, or goes about its business; it breaks once too many have fallen. */
+  private holdGround(f: RaidFront, dt: number) {
+    if (f.engaged) this.struck(fight(f, this.state.strength, dt));
+    else this.pillage(f, dt);
+    if (f.raiders <= 0) wipeOut(f);
+    else if (f.engaged && f.raiders < f.landed * RAID.routShare) this.rout(f);
+    else if (this.state.time >= RAID.shoreTime || this.done(f)) f.phase = 'retreating';
+  }
+
+  /** Back to the ship, the hoplites cutting down any they catch. */
+  private retreat(f: RaidFront, dt: number) {
+    if (f.engaged) this.struck(pursue(f, this.state.strength, dt));
+    if (f.raiders <= 0) wipeOut(f);
+    else if (walkTo(this.game, f, f.landX, f.landY, f.routed ? RAID.fleeSpeed : RAID.speed, dt)) f.phase = 'sailing';
+  }
+
+  private rout(f: RaidFront) {
+    const first = !this.state.fronts.some((o) => o.routed);
+    f.routed = true;
+    f.phase = 'retreating';
+    if (!first) return;
+    const where = this.byLand ? 'back across the border' : 'for their ships';
+    this.notify({ type: 'toast', text: `The raiders break and run ${where}!`, kind: 'good', quiet: true });
   }
 
   /** The hoplites march on the band; true once they have closed with it. */
   private engage(f: RaidFront, dt: number) {
-    return march(f.squad, f.x, f.y, RAID.hopliteSpeed, dt) || Math.hypot(f.x - f.squad.x, f.y - f.squad.y) < RAID.engageRange;
+    return walkTo(this.game, f.squad, f.x, f.y, RAID.hopliteSpeed, dt) || Math.hypot(f.x - f.squad.x, f.y - f.squad.y) < RAID.engageRange;
   }
 
-  /** Both sides lose men in proportion to the other's strength. */
-  private fight(f: RaidFront, dt: number) {
-    const s = this.state;
-    const hit = RAID.killRate * dt;
-    const theirs = f.raiders * RAID.raiderStrength;
-    const before = f.raiders;
-    f.raiders = Math.max(0, f.raiders - f.defenders * s.strength * hit);
-    this.game.boons.slain(before - f.raiders);
-    s.wounds += Math.min(f.defenders, theirs * hit);
+  /** Raiders slain feed the boons; hoplites' wounds add up until one falls. */
+  private struck(blows: Blows) {
+    this.game.boons.slain(blows.slain);
+    this.state.wounds += blows.wounds;
   }
 
   /** Each hoplite who falls was a citizen. */
@@ -297,7 +297,7 @@ export class Raids {
       f.burned = f.burnGoal;
       return;
     }
-    if (!march(f, b.x, b.y, RAID.speed, dt)) return;
+    if (!walkTo(this.game, f, b.x, b.y, RAID.speed, dt)) return;
     f.fire += dt;
     if (f.fire >= RAID.burnTime) this.burn(f, b);
   }
@@ -306,7 +306,7 @@ export class Raids {
   private occupy(f: RaidFront, dt: number) {
     const s = this.state;
     const hall = this.game.buildings.find((b) => b.type === 'hall');
-    if (!hall || s.conquered || !march(f, hall.x, hall.y, RAID.speed, dt)) return;
+    if (!hall || s.conquered || !walkTo(this.game, f, hall.x, hall.y, RAID.speed, dt)) return;
     f.hold = (f.hold ?? 0) + dt;
     if (f.hold < TRIBUTE.holdTime) return;
     s.conquered = true;
@@ -371,20 +371,6 @@ export class Raids {
     const [lo, hi] = RAID.interval;
     return (lo + Math.random() * (hi - lo)) * this.game.bonuses.raidIntervalMult * difficulty.spec.raidInterval;
   }
-}
-
-/** Walk toward a tile; true once there. */
-function march(w: Walker, tx: number, ty: number, speed: number, dt: number) {
-  const ddx = tx - w.x;
-  const ddy = ty - w.y;
-  const dist = Math.hypot(ddx, ddy);
-  if (dist < ARRIVED) return true;
-  const k = Math.min(1, (speed * dt) / dist);
-  w.vx = (ddx * k) / dt;
-  w.vy = (ddy * k) / dt;
-  w.x += ddx * k;
-  w.y += ddy * k;
-  return false;
 }
 
 function newFront(x: number, y: number, dx: number, dy: number, raiders: number, burnGoal: number, plunderGoal: number): RaidFront {

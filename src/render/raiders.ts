@@ -1,7 +1,8 @@
 // Raids on the map: raider ships sailing over from a rival island and back, the bands ashore, the hoplites marching out to fight them and buildings on fire.
 import { RAID } from '../game/defs';
 import type { Point } from '../game/island';
-import type { RaidFront, Walker } from '../game/raids';
+import type { RaidFront } from '../game/raids';
+import type { Walker } from '../game/walkers';
 import { alongPath } from '../game/seaRoutes';
 import { fire, ship } from './art/props';
 import type { PeopleSprites } from './sprites';

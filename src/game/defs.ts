@@ -689,7 +689,15 @@ export const RAID = {
   /** Hoplites this close to a band, in tiles, are fighting it: the band stops to face them. */
   engageRange: 0.3,
   /** Share of the enemy's strength that falls each second of fighting (one hoplite has strength 1): low enough that a battle lasts a while. */
-  killRate: 0.05,
+  killRate: 0.035,
+  /** Soldiers of each side who can strike at once: the rest wait in the ranks behind, so numbers win slowly, not at a stroke. */
+  frontage: 3,
+  /** A band breaks and runs once it is down to this share of those who landed. */
+  routShare: 0.4,
+  /** Tiles per second a broken band runs: slower than the hoplites chasing it. */
+  fleeSpeed: 1.05,
+  /** Share of the usual killing pace the hoplites keep up while chasing a band on the run. */
+  pursuit: 0.6,
   /** Fighting strength of one raider. */
   raiderStrength: 0.6,
   /** Hoplites short of bread fight at this share of their strength. */
