@@ -1,4 +1,4 @@
-// Hand-made SVG icons: goods and buildings as black figures on clay, like Greek vase painting; interface icons as ink outlines. No emoji anywhere.
+// Hand-made SVG icons: goods in their own colours, buildings on a marble plaque, interface icons as ink outlines. No emoji anywhere.
 import type { BuildingId, ResourceId } from '../game/defs';
 
 type UiIcon =
@@ -46,43 +46,46 @@ type UiIcon =
 export type IconId = ResourceId | BuildingId | UiIcon;
 type StageLook = 'tent' | 'megaron' | 'stoa';
 
-/** A black-figure picture on a 48-unit grid: the black silhouette, and the lines incised in it (drawn in the clay colour). */
-type Glyph = [shape: string, incised: string];
+/** A picture on a 48-unit grid: its shapes (filled with `color` unless they set their own fill, outlined in ink), and the finer lines drawn over them. */
+type Glyph = [shape: string, lines: string, color: string];
 
-const INK = '#231c18';
-const CLAY = '#c8663a';
+const INK = '#3a2c25';
+const CLAY = '#cf6a43';
+const FLAME = '#f2a33a';
+const MARBLE = '#f3efe6';
+const DARK_WOOD = '#6e4a2f';
 
-/** Goods, and the looks of the Agora shown for each stage: black figures on a clay tondo. */
-const ROUND: Record<ResourceId | StageLook, Glyph> = {
-  wood: ['<rect x="9" y="15" width="27" height="8.5" rx="4.25"/><rect x="12" y="25.5" width="27" height="8.5" rx="4.25"/>', '<circle cx="31.7" cy="19.2" r="1.8"/><circle cx="34.7" cy="29.7" r="1.8"/><path d="M14 19.2h9M17 29.7h9"/>'],
-  stone: ['<path d="M13 19l11-5.5 11 5.5v11.5L24 36l-11-5.5z"/>', '<path d="M13 19l11 5.5L35 19M24 24.5V36M28 30l3-1.5"/>'],
-  fish: ['<path d="M9 24c5-7.5 15-8.5 22 0-7 8.5-17 7.5-22 0z"/><path d="M30 24l8-6.5v13z"/>', '<circle cx="15" cy="22.5" r=".9"/><path d="M19.5 19.5c1.6 3 1.6 6.5 0 9.5M24 21l2 3-2 3"/>'],
-  figs: ['<path d="M24 12c1.5 0 2.5 1.3 2.5 2.8 4.5 1.7 8 6.4 8 11.7a10.5 10.5 0 0 1-21 0c0-5.3 3.5-10 8-11.7 0-1.5 1-2.8 2.5-2.8z"/><path d="M25 12.5c1.5-2.5 4.5-3.5 7-3-1 2.5-4 3.8-7 3z"/>', '<path d="M19.5 23.5c-1.2 3.2-.6 6.5 1.6 8.6"/>'],
-  grain: ['<path d="M23 38V20h2v18z"/><ellipse cx="24" cy="12" rx="2.6" ry="4"/><ellipse cx="20" cy="17.5" rx="2.4" ry="3.8" transform="rotate(-30 20 17.5)"/><ellipse cx="28" cy="17.5" rx="2.4" ry="3.8" transform="rotate(30 28 17.5)"/><ellipse cx="20" cy="24" rx="2.4" ry="3.8" transform="rotate(-30 20 24)"/><ellipse cx="28" cy="24" rx="2.4" ry="3.8" transform="rotate(30 28 24)"/><path d="M17 37c2.5-4 11.5-4 14 0z"/>', ''],
-  bread: ['<path d="M10 31c0-8.5 6.3-14 14-14s14 5.5 14 14v1.5c0 1-.8 1.5-1.5 1.5h-25c-.8 0-1.5-.5-1.5-1.5z"/>', '<path d="M16.5 22.5l2 5M23 20l2 5.5M29.5 22.5l2 5M13 29.5h22"/>'],
-  olives: ['<ellipse cx="19" cy="28" rx="5" ry="6.5" transform="rotate(-20 19 28)"/><ellipse cx="29.5" cy="30" rx="5" ry="6.5" transform="rotate(15 29.5 30)"/><path d="M24 10c6 .5 10.5 4 11 9.5-6-.3-10.5-4-11-9.5z"/><path d="M23 11c-5 1.5-8.5 5-9 10 5-.8 8.5-4.8 9-10z"/><path d="M24 11c0 5-1.5 9-4.5 12M24 11c1 6 3.5 10 5.5 13" fill="none" stroke-width="2"/>', '<path d="M17 25.5c.5-1 1.3-1.6 2-1.8M27.6 27.3c.6-.9 1.4-1.4 2.2-1.5"/>'],
-  oil: ['<path d="M21 9h6v4.5c5 2 8.5 6.5 8.5 12S31.5 36 27 38h-6c-4.5-2-8.5-7-8.5-12.5s3.5-10 8.5-12z"/><path d="M20.5 14c-3.6.3-5 3-4 6.5l1.8-.6c-.6-2.4.2-3.8 2.4-4zM27.5 14c3.6.3 5 3 4 6.5l-1.8-.6c.6-2.4-.2-3.8-2.4-4z"/>', '<path d="M13.5 24h21M15 29.5h18M21 13.5h6"/>'],
-  grapes: ['<circle cx="17" cy="15" r="3.6"/><circle cx="24" cy="15" r="3.6"/><circle cx="31" cy="15" r="3.6"/><circle cx="20.5" cy="21.5" r="3.6"/><circle cx="27.5" cy="21.5" r="3.6"/><circle cx="17" cy="28" r="3.6"/><circle cx="24" cy="28" r="3.6"/><circle cx="31" cy="28" r="3.6"/><circle cx="20.5" cy="34" r="3.4"/><circle cx="27.5" cy="34" r="3.4"/><path d="M24 11.5c0-2 1-3.5 3-4.5" fill="none" stroke-width="2"/><path d="M26 9c3-3 8-3 10 0-2.5 2.5-7 2.5-10 0z"/>', ''],
-  wine: ['<path d="M11 17h26c0 6.5-5.8 10.5-13 10.5S11 23.5 11 17z"/><path d="M22.3 27h3.4v5.5h-3.4zM16 36.5h16l-3.5-4.5h-9zM11 18h-3a3 3 0 0 0 0 6h4v-2h-4a1 1 0 0 1 0-2h3zM37 18h3a3 3 0 0 1 0 6h-4v-2h4a1 1 0 0 0 0-2h-3z"/>', '<path d="M14 20.5h20M16 23.5c1.3-1.3 2.7-1.3 4 0s2.7 1.3 4 0 2.7-1.3 4 0"/>'],
-  wool: ['<circle cx="24" cy="25" r="11"/><path d="M33 32c3 2 4 5 3 7" fill="none" stroke-width="2"/>', '<path d="M15 21c5 2 13 2 18 0M13.5 26c6 2 15 2 21 0M16 31c4 1.5 12 1.5 16 0"/>'],
-  cloth: ['<path d="M11 15h26v6H11zM11 23h26v6H11zM11 31h26l-2 5H13z"/>', '<path d="M14 18h20M14 26h4v-1.5h4V26h4v-1.5h4V26h4"/>'],
-  planks: ['<rect x="9" y="13" width="30" height="6" rx="1"/><rect x="9" y="21" width="30" height="6" rx="1"/><rect x="9" y="29" width="30" height="6" rx="1"/>', '<path d="M13 16h8M25 24h10M15 32h7"/>'],
-  terracotta: ['<path d="M10 33c0-9 6-15 14-15s14 6 14 15h-5c0-6-4-10-9-10s-9 4-9 10zM9 34h30v3H9z"/>', '<path d="M16 21.5l1.5 2M24 18.5v2.5M32 21.5l-1.5 2"/>'],
-  ore: ['<path d="M10 33l4-10 8-5 7 3 7 2 3 8-4 5H14z"/>', '<path d="M18 27l2 1M26 30l2-1M30 25l1.5 1M22 22.5l1 .8"/>'],
-  bronze: ['<path d="M12 15c3 2 6 3 12 3s9-1 12-3c-1 3-1.5 6-1.5 9s.5 6 1.5 9c-3-2-6-3-12-3s-9 1-12 3c1-3 1.5-6 1.5-9s-.5-6-1.5-9z"/>', '<path d="M17 24h14"/>'],
-  paper: ['<path d="M13 11h17l5 5v21H13z"/>', '<path d="M17 18h11M17 23h14M17 28h14M17 33h9M30 11v5h5"/>'],
-  scrolls: ['<rect x="10" y="17" width="28" height="14" rx="2"/><rect x="8" y="15" width="5" height="18" rx="2.5"/><rect x="35" y="15" width="5" height="18" rx="2.5"/>', '<path d="M16 21h16M16 25h16M16 29h10"/>'],
-  wisdom: ['<path d="M14 18c0-5 4.5-8 10-8s10 3 10 8v10c0 5.5-4.5 10-10 10s-10-4.5-10-10zM14 10l5 4-5 3zM34 10l-5 4 5 3z"/>', '<circle cx="20" cy="19" r="3"/><circle cx="28" cy="19" r="3"/><path d="M23 24l1 2 1-2M19 31l1.5 1.5 1.5-1.5 1.5 1.5 1.5-1.5 1.5 1.5 1.5-1.5"/>'],
-  gold: ['<circle cx="24" cy="24" r="12"/>', '<circle cx="24" cy="24" r="9.5"/><circle cx="21" cy="22" r="2"/><circle cx="27" cy="22" r="2"/><path d="M19.5 27.5c2.5 2.5 6.5 2.5 9 0M24 25v.5"/>'],
-  tent: ['<path d="M9 36L24 10l15 26z"/>', '<path d="M24 10l-4 26M24 10l4 26M21 36l3-8 3 8"/>'],
-  megaron: ['<path d="M10 21l14-9 14 9zM12 21h24v15H12z"/>', '<path d="M10 21h28M16 24v12M32 24v12M21 36v-8h6v8"/>'],
-  stoa: ['<path d="M8 18l16-6 16 6zM8 18h32v3H8zM10 21h3v13h-3zM16.5 21h3v13h-3zM22.5 21h3v13h-3zM28.5 21h3v13h-3zM35 21h3v13h-3zM7 34h34v4H7z"/>', ''],
+/** Goods, and the looks of the Agora shown for each stage. */
+const GOODS: Record<ResourceId | StageLook, Glyph> = {
+  wood: ['<rect x="9" y="15" width="27" height="8.5" rx="4.25"/><rect x="12" y="25.5" width="27" height="8.5" rx="4.25"/><circle cx="31.7" cy="19.2" r="4.25" fill="#e0b57c"/><circle cx="34.7" cy="29.7" r="4.25" fill="#e0b57c"/>', '<circle cx="31.7" cy="19.2" r="1.5"/><circle cx="34.7" cy="29.7" r="1.5"/><path d="M14 19.2h9M17 29.7h9"/>', '#b07a48'],
+  stone: ['<path d="M13 19l11-5.5 11 5.5v11.5L24 36l-11-5.5z"/><path d="M24 24.5L35 19v11.5L24 36z" fill="#d6cfc0"/>', '<path d="M13 19l11 5.5L35 19M28 30l3-1.5"/>', MARBLE],
+  fish: ['<path d="M30 24l8-6.5v13z"/><path d="M9 24c5-7.5 15-8.5 22 0-7 8.5-17 7.5-22 0z"/>', '<circle cx="15" cy="22.5" r=".9"/><path d="M19.5 19.5c1.6 3 1.6 6.5 0 9.5"/>', '#7fa7c4'],
+  figs: ['<path d="M24 12c1.5 0 2.5 1.3 2.5 2.8 4.5 1.7 8 6.4 8 11.7a10.5 10.5 0 0 1-21 0c0-5.3 3.5-10 8-11.7 0-1.5 1-2.8 2.5-2.8z"/><path d="M25 12.5c1.5-2.5 4.5-3.5 7-3-1 2.5-4 3.8-7 3z" fill="#97ad74"/>', '<path d="M19.5 23.5c-1.2 3.2-.6 6.5 1.6 8.6"/>', '#7b4a8a'],
+  grain: ['<path d="M24 38V20" fill="none"/><ellipse cx="24" cy="12" rx="2.6" ry="4"/><ellipse cx="20" cy="17.5" rx="2.4" ry="3.8" transform="rotate(-30 20 17.5)"/><ellipse cx="28" cy="17.5" rx="2.4" ry="3.8" transform="rotate(30 28 17.5)"/><ellipse cx="20" cy="24" rx="2.4" ry="3.8" transform="rotate(-30 20 24)"/><ellipse cx="28" cy="24" rx="2.4" ry="3.8" transform="rotate(30 28 24)"/><ellipse cx="20" cy="30.5" rx="2.4" ry="3.8" transform="rotate(-30 20 30.5)"/><ellipse cx="28" cy="30.5" rx="2.4" ry="3.8" transform="rotate(30 28 30.5)"/>', '', '#e3c25a'],
+  bread: ['<path d="M10 31c0-8.5 6.3-14 14-14s14 5.5 14 14v1.5c0 1-.8 1.5-1.5 1.5h-25c-.8 0-1.5-.5-1.5-1.5z"/>', '<path d="M16.5 22.5l2 5M23 20l2 5.5M29.5 22.5l2 5"/>', '#e0a85a'],
+  olives: ['<path d="M24 11c0 5-1.5 9-4.5 12M24 11c1 6 3.5 10 5.5 13" fill="none"/><path d="M24 10c6 .5 10.5 4 11 9.5-6-.3-10.5-4-11-9.5z" fill="#97ad74"/><path d="M23 11c-5 1.5-8.5 5-9 10 5-.8 8.5-4.8 9-10z" fill="#97ad74"/><ellipse cx="19" cy="28" rx="5" ry="6.5" transform="rotate(-20 19 28)"/><ellipse cx="29.5" cy="30" rx="5" ry="6.5" transform="rotate(15 29.5 30)"/>', '<path d="M17 25.5c.5-1 1.3-1.6 2-1.8M27.6 27.3c.6-.9 1.4-1.4 2.2-1.5" stroke="#c9d3a0"/>', '#5b5a3a'],
+  oil: ['<path d="M20.5 14c-3.6.3-5 3-4 6.5l1.8-.6c-.6-2.4.2-3.8 2.4-4zM27.5 14c3.6.3 5 3 4 6.5l-1.8-.6c.6-2.4-.2-3.8-2.4-4z"/><path d="M21 9h6v4.5c5 2 8.5 6.5 8.5 12S31.5 36 27 38h-6c-4.5-2-8.5-7-8.5-12.5s3.5-10 8.5-12z"/><path d="M13.3 22.5h21.4v3.5H13.3z" fill="#2b2420"/>', '<path d="M21 13.5h6M15 30h18"/>', CLAY],
+  grapes: ['<path d="M24 11.5c0-2 1-3.5 3-4.5" fill="none"/><path d="M26 9c3-3 8-3 10 0-2.5 2.5-7 2.5-10 0z" fill="#97ad74"/><circle cx="17" cy="15" r="3.6"/><circle cx="24" cy="15" r="3.6"/><circle cx="31" cy="15" r="3.6"/><circle cx="20.5" cy="21.5" r="3.6"/><circle cx="27.5" cy="21.5" r="3.6"/><circle cx="17" cy="28" r="3.6"/><circle cx="24" cy="28" r="3.6"/><circle cx="31" cy="28" r="3.6"/><circle cx="20.5" cy="34" r="3.4"/><circle cx="27.5" cy="34" r="3.4"/>', '', '#7b4a8a'],
+  wine: ['<path d="M22.3 27h3.4v5.5h-3.4zM16 36.5h16l-3.5-4.5h-9zM11 18h-3a3 3 0 0 0 0 6h4v-2h-4a1 1 0 0 1 0-2h3zM37 18h3a3 3 0 0 1 0 6h-4v-2h4a1 1 0 0 0 0-2h-3z"/><path d="M11 17h26c0 6.5-5.8 10.5-13 10.5S11 23.5 11 17z"/><path d="M13.5 19h21c-.8 3.5-5 6-10.5 6s-9.7-2.5-10.5-6z" fill="#7a2335" stroke="none"/>', '', CLAY],
+  wool: ['<path d="M33 32c3 2 4 5 3 7" fill="none"/><circle cx="24" cy="25" r="11"/>', '<path d="M15 21c5 2 13 2 18 0M13.5 26c6 2 15 2 21 0M16 31c4 1.5 12 1.5 16 0"/>', '#f4eee0'],
+  cloth: ['<path d="M11 15h26v6H11z"/><path d="M11 23h26v6H11z" fill="#f1e2c6"/><path d="M11 31h26l-2 5H13z" fill="' + CLAY + '"/>', '<path d="M14 26h4v-1.5h4V26h4v-1.5h4V26h4"/>', '#2f6fa8'],
+  planks: ['<rect x="9" y="13" width="30" height="6" rx="1"/><rect x="9" y="21" width="30" height="6" rx="1" fill="#c48e55"/><rect x="9" y="29" width="30" height="6" rx="1"/>', '<path d="M13 16h8M25 24h10M15 32h7"/>', '#d9a56a'],
+  terracotta: ['<path d="M9 34h30v3H9z" fill="#a9502f"/><path d="M10 33c0-9 6-15 14-15s14 6 14 15h-5c0-6-4-10-9-10s-9 4-9 10z"/>', '', CLAY],
+  ore: ['<path d="M10 33l4-10 8-5 7 3 7 2 3 8-4 5H14z"/>', '<path d="M18 27l2 1M26 30l2-1M30 25l1.5 1M22 22.5l1 .8" stroke="#4fa08a" stroke-width="2.4"/>', '#8a6a55'],
+  bronze: ['<path d="M12 15c3 2 6 3 12 3s9-1 12-3c-1 3-1.5 6-1.5 9s.5 6 1.5 9c-3-2-6-3-12-3s-9 1-12 3c1-3 1.5-6 1.5-9s-.5-6-1.5-9z"/>', '<path d="M17 24h14" stroke="#f0c070"/>', '#c98b3c'],
+  paper: ['<path d="M13 11h17l5 5v21H13z"/>', '<path d="M17 18h11M17 23h14M17 28h14M17 33h9M30 11v5h5"/>', '#f1e2b8'],
+  scrolls: ['<rect x="10" y="17" width="28" height="14" rx="2"/><rect x="8" y="15" width="5" height="18" rx="2.5" fill="#d8c49a"/><rect x="35" y="15" width="5" height="18" rx="2.5" fill="#d8c49a"/>', '<path d="M16 21h16M16 25h16M16 29h10"/>', '#f4e7cf'],
+  wisdom: ['<path d="M24 9.5c-2 0-3.9.6-5.4 1.6L15 8.5l.9 6.2C14.7 16.6 14 19 14 21.5v6C14 33.5 18.5 39 24 39s10-5.5 10-11.5v-6c0-2.5-.7-4.9-1.9-6.8l.9-6.2-3.6 2.6c-1.5-1-3.4-1.6-5.4-1.6z"/><path d="M16.5 20.2c0-3.6 3.4-5.4 7.5-3.4 4.1-2 7.5-.2 7.5 3.4s-3.4 5.6-7.5 4.6c-4.1 1-7.5-1-7.5-4.6z" fill="#f4e7cf"/><circle cx="20.6" cy="20.3" r="2.5" fill="#f2c14e"/><circle cx="27.4" cy="20.3" r="2.5" fill="#f2c14e"/><circle cx="20.6" cy="20.3" r="1" fill="#3a2c25" stroke="none"/><circle cx="27.4" cy="20.3" r="1" fill="#3a2c25" stroke="none"/><path d="M24 22.3l-1.6 1.6 1.6 2.6 1.6-2.6z" fill="#e3a33a" stroke-width="1.2"/>', '<path d="M16.5 27.5c1 4 3.3 7 6 8.2M31.5 27.5c-1 4-3.3 7-6 8.2M21.8 29.5l1.1 1 1.1-1 1.1 1 1.1-1M22.4 33l1.1 1 1.1-1 1.1 1"/>', '#b08866'],
+  gold: ['<circle cx="24" cy="24" r="12"/>', '<circle cx="24" cy="24" r="9" stroke="#b8862e"/><circle cx="21" cy="22" r="1.8"/><circle cx="27" cy="22" r="1.8"/><path d="M20 27.5c2.3 2.3 5.7 2.3 8 0"/>', '#e8b84a'],
+  tent: ['<path d="M9 36L24 10l15 26z"/><path d="M21 36l3-8 3 8z" fill="#5a4434"/>', '<path d="M24 10l-4 26M24 10l4 26" stroke="' + CLAY + '"/>', '#f3ead8'],
+  megaron: ['<path d="M12 21h24v15H12z"/><path d="M10 21l14-9 14 9z" fill="' + CLAY + '"/>', '<path d="M16 24v12M32 24v12M21 36v-8h6v8"/>', '#f7f1e3'],
+  stoa: ['<path d="M8 18h32v3H8zM10 21h3v13h-3zM16.5 21h3v13h-3zM22.5 21h3v13h-3zM28.5 21h3v13h-3zM35 21h3v13h-3zM7 34h34v4H7z"/><path d="M8 18l16-6 16 6z" fill="' + CLAY + '"/>', '', '#f1e2c6'],
 };
 
-/** Buildings, on a square metope: their own picture, or the good they make. */
-const SQUARE: Record<BuildingId, Glyph | ResourceId> = {
-  hall: ['<path d="M10 20.5L24 12l14 8.5zM11 21.5h26V25H11zM13 25h3v9h-3zM19 25h3v9h-3zM26 25h3v9h-3zM32 25h3v9h-3zM10 34h28v4H10z"/>', '<path d="M17 19h14"/>'],
-  house: ['<path d="M14 22h20v14H14zM10.5 23.5L24 14l13.5 9.5z"/>', '<path d="M21.5 36v-7.5h5V36M10.5 23.5h27"/>'],
+/** Buildings, on a marble plaque: their own picture, or the good they make. */
+const BUILT: Record<BuildingId, Glyph | ResourceId> = {
+  hall: ['<path d="M11 21.5h26V25H11zM13 25h3v9h-3zM19 25h3v9h-3zM26 25h3v9h-3zM32 25h3v9h-3zM10 34h28v4H10z"/><path d="M10 20.5L24 12l14 8.5z" fill="' + CLAY + '"/>', '', MARBLE],
+  house: ['<path d="M14 22h20v14H14z"/><path d="M10.5 23.5L24 14l13.5 9.5z" fill="' + CLAY + '"/><path d="M21.5 36v-7.5h5V36z" fill="#5a4434"/>', '', '#f7f1e3'],
   woodcutter: 'wood',
   quarry: 'stone',
   garden: 'grain',
@@ -102,18 +105,17 @@ const SQUARE: Record<BuildingId, Glyph | ResourceId> = {
   foundry: 'bronze',
   scriptorium: 'scrolls',
   school: 'wisdom',
-  harbor: ['<path d="M7 28.5h31c2 0 3.5-1 4-3l-1.5 4.5c-1 2.5-3 5-6 5H13c-2.5 0-4.5-2-6-6.5zM23 11h2v18h-2zM15.5 13h17v11h-17z"/>', '<path d="M20 13v11M28 13v11M11 31.5h22"/><circle cx="36" cy="30.5" r=".9"/>'],
-  storehouse: ['<path d="M11 19l13-7 13 7zM12 19h24v17H12z"/>', '<path d="M12 19h24M19 36v-9h10v9"/>'],
-  barracks: ['<path d="M31.6 11.2l2.2.8-9.6 26.5-2.2-.8zM34.6 5l.4 7-3.6-1.3z"/><circle cx="21" cy="26" r="10.5"/>', '<circle cx="21" cy="26" r="7.8"/><path d="M17 30l4-8.5 4 8.5"/>'],
-  academy: ['<path d="M22 37c-6.5-1.5-11-7-11-14 0-4 1.3-7.5 3.5-10.5M26 37c6.5-1.5 11-7 11-14 0-4-1.3-7.5-3.5-10.5" fill="none" stroke-width="2"/><ellipse cx="13.5" cy="30" rx="2" ry="4" transform="rotate(-40 13.5 30)"/><ellipse cx="11.5" cy="23" rx="2" ry="4" transform="rotate(-10 11.5 23)"/><ellipse cx="13" cy="16.5" rx="2" ry="4" transform="rotate(20 13 16.5)"/><ellipse cx="34.5" cy="30" rx="2" ry="4" transform="rotate(40 34.5 30)"/><ellipse cx="36.5" cy="23" rx="2" ry="4" transform="rotate(10 36.5 23)"/><ellipse cx="35" cy="16.5" rx="2" ry="4" transform="rotate(-20 35 16.5)"/>', ''],
-  lighthouse: ['<path d="M18 38l2-18h8l2 18zM17 17h14v3H17zM24 6c3 3.5 4.5 6 4 8.5-.4 2-2 3.5-4 3.5s-3.6-1.5-4-3.5c-.4-2.4 1-5 4-8.5z"/>', '<path d="M20.5 27h7M19.8 33h8.4M24 10.5c1.2 1.6 1.6 3 1.2 4"/>'],
-  sanctuary: ['<path d="M14 26h20v4H14zM16 30h16v6H16zM12 36h24v3H12zM24 9c4 4 6.5 7.5 6 11-.4 3-3 5-6 5s-5.6-2-6-5c-.5-3.5 2-7 6-11z"/>', '<path d="M24 15c1.5 2 2.3 4 1.8 6M19 33h10"/>'],
-  cypresses: ['<path d="M18 9c3.5 4 5 10 5 15s-2 10-5 10-5-5-5-10 1.5-11 5-15zM30 13c3 3.5 4.5 8.5 4.5 13s-2 8-4.5 8-4.5-3.5-4.5-8 1.5-9.5 4.5-13z"/><path d="M18 34v4M30 34v4" fill="none" stroke-width="2"/>', '<path d="M18 16v14M30 19v12"/>'],
-  shrine: ['<path d="M20 18h8v16h-8zM15 34h18v4H15z"/><circle cx="24" cy="13" r="4.5"/>', '<path d="M20.5 22c2 1.5 5 1.5 7 0"/>'],
-  fountain: ['<path d="M10 30h28v3c0 3-3 5-6 5H16c-3 0-6-2-6-5zM21 12h6v14h-6zM27 16h4v3h-4z"/><path d="M31.5 19c2 2 2.5 5 2 10" fill="none" stroke-width="2"/>', '<path d="M13 33h22"/>'],
-  statue: ['<path d="M15 32h18v6H15zM20.5 15h7l1.5 9-2 1 .5 7h-7l.5-7-2-1z"/><circle cx="24" cy="11" r="3"/><path d="M28 17l6-6" fill="none" stroke-width="2"/>', '<path d="M17 35h14"/>'],
+  harbor: ['<path d="M23 11h2v18h-2z" fill="' + DARK_WOOD + '"/><path d="M15.5 13h17v11h-17z" fill="#f3e6c8"/><path d="M7 28.5h31c2 0 3.5-1 4-3l-1.5 4.5c-1 2.5-3 5-6 5H13c-2.5 0-4.5-2-6-6.5z"/>', '<path d="M20 13v11M28 13v11" stroke="' + CLAY + '"/><circle cx="36" cy="30.5" r=".9" stroke="#fff"/>', DARK_WOOD],
+  storehouse: ['<path d="M12 19h24v17H12z"/><path d="M11 19l13-7 13 7z" fill="' + CLAY + '"/><path d="M19 36v-9h10v9z" fill="#5a4434"/>', '', '#e2d6bf'],
+  barracks: ['<path d="M31.6 11.2l2.2.8-9.6 26.5-2.2-.8z" fill="' + DARK_WOOD + '"/><path d="M34.6 5l.4 7-3.6-1.3z" fill="#9aa0a6"/><circle cx="21" cy="26" r="10.5"/>', '<circle cx="21" cy="26" r="7.8" stroke="#8a5d1f"/><path d="M17 30l4-8.5 4 8.5" stroke="#7a2335" stroke-width="2"/>', '#c98b3c'],
+  academy: ['<path d="M22 37c-6.5-1.5-11-7-11-14 0-4 1.3-7.5 3.5-10.5M26 37c6.5-1.5 11-7 11-14 0-4-1.3-7.5-3.5-10.5" fill="none"/><ellipse cx="13.5" cy="30" rx="2" ry="4" transform="rotate(-40 13.5 30)"/><ellipse cx="11.5" cy="23" rx="2" ry="4" transform="rotate(-10 11.5 23)"/><ellipse cx="13" cy="16.5" rx="2" ry="4" transform="rotate(20 13 16.5)"/><ellipse cx="34.5" cy="30" rx="2" ry="4" transform="rotate(40 34.5 30)"/><ellipse cx="36.5" cy="23" rx="2" ry="4" transform="rotate(10 36.5 23)"/><ellipse cx="35" cy="16.5" rx="2" ry="4" transform="rotate(-20 35 16.5)"/>', '', '#6f8a3e'],
+  lighthouse: ['<path d="M18 38l2-18h8l2 18zM17 17h14v3H17z"/><path d="M24 6c3 3.5 4.5 6 4 8.5-.4 2-2 3.5-4 3.5s-3.6-1.5-4-3.5c-.4-2.4 1-5 4-8.5z" fill="' + FLAME + '"/>', '<path d="M20.5 27h7M19.8 33h8.4"/>', '#e2d6bf'],
+  sanctuary: ['<path d="M24 9c4 4 6.5 7.5 6 11-.4 3-3 5-6 5s-5.6-2-6-5c-.5-3.5 2-7 6-11z" fill="' + FLAME + '"/><path d="M14 26h20v4H14zM16 30h16v6H16zM12 36h24v3H12z"/>', '<path d="M19 33h10" stroke="' + CLAY + '"/>', MARBLE],
+  cypresses: ['<path d="M18 34v4M30 34v4" fill="none"/><path d="M18 9c3.5 4 5 10 5 15s-2 10-5 10-5-5-5-10 1.5-11 5-15zM30 13c3 3.5 4.5 8.5 4.5 13s-2 8-4.5 8-4.5-3.5-4.5-8 1.5-9.5 4.5-13z"/>', '', '#2f6a3e'],
+  shrine: ['<path d="M20 18h8v16h-8zM15 34h18v4H15z"/><circle cx="24" cy="13" r="4.5"/>', '<path d="M20.5 22c2 1.5 5 1.5 7 0" stroke="#5a984a"/>', MARBLE],
+  fountain: ['<path d="M31.5 19c2 2 2.5 5 2 10" fill="none" stroke="#6fa8cf" stroke-width="2.5"/><path d="M21 12h6v14h-6zM27 16h4v3h-4z"/><path d="M10 30h28v3c0 3-3 5-6 5H16c-3 0-6-2-6-5z"/><path d="M12 30h24v2.5H12z" fill="#6fa8cf" stroke="none"/>', '', MARBLE],
+  statue: ['<path d="M28 17l6-6" fill="none"/><path d="M15 32h18v6H15z" fill="' + MARBLE + '"/><path d="M20.5 15h7l1.5 9-2 1 .5 7h-7l.5-7-2-1z"/><circle cx="24" cy="11" r="3"/>', '', '#c98b3c'],
 };
-
 
 /** Interface icons: ink outlines in the game's palette. */
 const LINE: Record<Exclude<UiIcon, StageLook>, string> = {
@@ -159,21 +161,22 @@ const LINE: Record<Exclude<UiIcon, StageLook>, string> = {
 };
 
 const SVG = 'xmlns="http://www.w3.org/2000/svg"';
-/** The clay tondo of goods, and the metope of buildings, each with a black rim. */
-const TONDO = `<circle cx="24" cy="24" r="22.5" fill="${CLAY}" stroke="${INK}" stroke-width="1.5"/><circle cx="24" cy="24" r="19.8" fill="none" stroke="${INK}" stroke-width=".8" opacity=".4"/>`;
-const METOPE = `<rect x="2" y="2" width="44" height="44" rx="7" fill="${CLAY}" stroke="${INK}" stroke-width="1.5"/><rect x="4.8" y="4.8" width="38.4" height="38.4" rx="5" fill="none" stroke="${INK}" stroke-width=".8" opacity=".4"/>`;
+/** A marble plaque with a clay rim, behind each building. */
+const PLAQUE = `<rect x="2" y="2" width="44" height="44" rx="8" fill="#fbf6ec" stroke="${CLAY}" stroke-width="2"/>`;
 
-function figureSvg(frame: string, [shape, incised]: Glyph) {
-  return `<svg ${SVG} viewBox="0 0 48 48" stroke-linecap="round" stroke-linejoin="round">${frame}<g fill="${INK}" stroke="${INK}" stroke-width="0">${shape}</g><g fill="none" stroke="${CLAY}" stroke-width="1.8">${incised}</g></svg>`;
+/** Goods fill their whole icon (the picture's margin is cropped); buildings sit on their plaque. */
+function glyphSvg([shape, lines, color]: Glyph, plaque: boolean) {
+  const view = plaque ? '0 0 48 48' : '7 7 34 34';
+  return `<svg ${SVG} viewBox="${view}" stroke-linecap="round" stroke-linejoin="round">${plaque ? PLAQUE : ''}<g fill="${color}" stroke="${INK}" stroke-width="2">${shape}</g><g fill="none" stroke="${INK}" stroke-width="1.5">${lines}</g></svg>`;
 }
 
 export function iconSvg(id: IconId): string {
-  if (id in ROUND) return figureSvg(TONDO, ROUND[id as keyof typeof ROUND]);
-  if (id in SQUARE) {
-    const g = SQUARE[id as BuildingId];
-    return figureSvg(METOPE, typeof g === 'string' ? ROUND[g] : g);
+  if (id in GOODS) return glyphSvg(GOODS[id as keyof typeof GOODS], false);
+  if (id in BUILT) {
+    const g = BUILT[id as BuildingId];
+    return glyphSvg(typeof g === 'string' ? GOODS[g] : g, true);
   }
-  return `<svg ${SVG} viewBox="0 0 24 24" fill="none" stroke="#3a2c25" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${LINE[id as keyof typeof LINE]}</svg>`;
+  return `<svg ${SVG} viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${LINE[id as keyof typeof LINE]}</svg>`;
 }
 
 /** Inline icon for HTML strings. */
