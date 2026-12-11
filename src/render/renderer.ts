@@ -3,7 +3,7 @@ import { BUILDINGS, type BuildingId, type Tool } from '../game/defs';
 import type { Building, Game } from '../game/game';
 import { CENTER, SIZE } from '../game/island';
 import { iconImage, type IconId } from '../ui/icons';
-import { HH, HW, diamond, diamondPath, drawBuilding, drawNode, poly, shade } from './art';
+import { HH, HW, diamond, diamondPath, drawBuilding, drawNode, drawPerson, poly, shade } from './art';
 
 export const LAND_H = 10;
 
@@ -23,6 +23,15 @@ const GRASS = ['#a5c46a', '#9bbb62'];
 const SAND = ['#f5e4bb', '#efdbad'];
 const SHALLOW = ['', '#2f9fcf', '#4cc0da', '#3aaad3'];
 
+/** A citizen strolling along the road network. */
+interface Walker {
+  from: number;
+  to: number;
+  start: number;
+  dur: number;
+  variant: number;
+}
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const easeOutBack = (k: number) => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
 
@@ -35,6 +44,7 @@ export class Renderer {
   now = 0;
 
   private particles: Particle[] = [];
+  private walkers: Walker[] = [];
   private wobble = new Map<number, number>();
   private rising = new Map<number, number>();
   private placed = new Map<number, number>();
@@ -427,8 +437,75 @@ export class Renderer {
       });
     }
 
+    // workers at their buildings
+    for (const b of game.buildings) {
+      const n = BUILDINGS[b.type].workers;
+      if (!n || b.status !== 'ok') continue;
+      const p = iso(b.x, b.y);
+      const gy = p.y - this.lift[b.y * SIZE + b.x];
+      for (let i = 0; i < n; i++) {
+        const px = p.x - 12 + i * 9;
+        const py = gy + 9 - i * 2;
+        items.push({ d: b.x + b.y + 0.4, x: b.x, fn: () => drawPerson(ctx, px, py, t, b.id * 3 + i, 'work') });
+      }
+    }
+    // strolling citizens
+    this.updateWalkers(t);
+    for (const w of this.walkers) {
+      const k = clamp((t - w.start) / w.dur, 0, 1);
+      const fx = w.from % SIZE;
+      const fy = (w.from - fx) / SIZE;
+      const tx = w.to % SIZE;
+      const ty = (w.to - tx) / SIZE;
+      const wx = fx + (tx - fx) * k;
+      const wy = fy + (ty - fy) * k;
+      const p = iso(wx, wy);
+      // keep to one side of the road so people don't overlap head-on
+      const side = (w.variant % 2 ? 1 : -1) * 4;
+      items.push({ d: wx + wy + 0.2, x: wx, fn: () => drawPerson(ctx, p.x + side, p.y - LAND_H + 2, t, w.variant, 'walk') });
+    }
+
     items.sort((a, b) => a.d - b.d || a.x - b.x);
     for (const it of items) it.fn();
+  }
+
+  /** Keep about half of the population walking around the connected roads. */
+  private updateWalkers(t: number) {
+    const game = this.game;
+    const roads = [...game.roads].filter((i) => game.isConnectedRoad(i % SIZE, Math.floor(i / SIZE)));
+    if (!roads.length) {
+      this.walkers = [];
+      return;
+    }
+    const want = Math.min(30, Math.ceil(game.pop / 2), roads.length * 2);
+    while (this.walkers.length > want) this.walkers.pop();
+    while (this.walkers.length < want) {
+      const i = roads[Math.floor(Math.random() * roads.length)];
+      this.walkers.push({ from: i, to: i, start: t, dur: 0, variant: Math.floor(Math.random() * 1000) });
+    }
+    for (const w of this.walkers) {
+      if (t < w.start + w.dur) continue;
+      if (!game.roads.has(w.to)) {
+        // road removed under their feet: reappear somewhere else
+        w.to = roads[Math.floor(Math.random() * roads.length)];
+      }
+      const x = w.to % SIZE;
+      const y = (w.to - x) / SIZE;
+      const next: number[] = [];
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ])
+        if (game.isConnectedRoad(x + dx, y + dy)) next.push((y + dy) * SIZE + x + dx);
+      const forward = next.filter((n) => n !== w.from);
+      const choice = forward.length ? forward : next;
+      w.from = w.to;
+      w.to = choice.length ? choice[Math.floor(Math.random() * choice.length)] : w.to;
+      w.start = t + (choice.length ? 0 : 1 + Math.random() * 2);
+      w.dur = 1.1 + Math.random() * 0.5;
+    }
   }
 
   private drawStatusIcons(t: number) {

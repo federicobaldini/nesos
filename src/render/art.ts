@@ -638,3 +638,40 @@ function drawAgora(ctx: Ctx, x: number, y: number, t: number, stage: number) {
   gable(ctx, x, top - 5, 0.86, 10, PAL.terracotta, PAL.marble);
   flag(ctx, x + 14, top - 14, 10, PAL.aegean, t);
 }
+
+// ---------------- people ----------------
+
+const TUNICS = [PAL.plaster, PAL.terracotta, PAL.aegean, PAL.ochre, PAL.olive, '#b9a1c9'];
+const SKIN = ['#e9c39b', '#d6a57a', '#b98458'];
+
+/** A tiny citizen in a chiton. (x, y) is where the feet touch the ground. */
+export function drawPerson(ctx: Ctx, x: number, y: number, t: number, variant: number, mode: 'walk' | 'work' | 'idle') {
+  const step = mode === 'walk' ? Math.sin(t * 10 + variant) * 1.6 : 0;
+  const bob = mode === 'work' ? Math.abs(Math.sin(t * 5 + variant)) * 1.5 : 0;
+  ctx.fillStyle = 'rgba(60,50,20,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(x, y, 3, 1.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#6b4f3a';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(x - 0.8, y - 3);
+  ctx.lineTo(x - 0.8 + step, y);
+  ctx.moveTo(x + 0.8, y - 3);
+  ctx.lineTo(x + 0.8 - step, y);
+  ctx.stroke();
+  const top = y - 3 - bob;
+  poly(ctx, [x - 2.6, top, x + 2.6, top, x + 1.7, top - 5.5, x - 1.7, top - 5.5], TUNICS[variant % TUNICS.length]);
+  if (mode === 'work') {
+    // raised arm with a tool
+    const a = Math.sin(t * 5 + variant) * 0.8;
+    ctx.strokeStyle = PAL.woodDark;
+    ctx.beginPath();
+    ctx.moveTo(x + 1.5, top - 4.5);
+    ctx.lineTo(x + 4 + a, top - 7.5);
+    ctx.stroke();
+  }
+  circle(ctx, x, top - 7.3, 1.9, SKIN[variant % SKIN.length]);
+  ctx.fillStyle = '#3a2c25';
+  ctx.fillRect(x - 1.8, top - 9.4, 3.6, 1.3);
+}
