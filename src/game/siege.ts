@@ -45,7 +45,7 @@ export interface SiegeState {
  * 'withdrawn' they are back at the landing, 'lost' every one fell. */
 export type SiegeOutcome = 'going' | 'goal' | 'timeout' | 'taken' | 'withdrawn' | 'lost';
 
-/** Squads fall back to the landing within this many tiles of it. */
+/** Squads fall back to the landing within this many tiles of it (or against the squads standing there). */
 const AT_LANDING = 1;
 /** Squads land this far apart around the landing, in tiles. */
 const LANDING_SPREAD = 0.6;
@@ -53,6 +53,11 @@ const LANDING_SPREAD = 0.6;
 const LAST_MAN = 0.05;
 /** A squad works at a building from the tile next to it, this near in tiles, rather than standing on it. */
 const WORK_REACH = 1.1;
+/** Share of the hold (or landing) radius a squad walks into before it stands: inside, with room to be shouldered aside
+ * without stepping out, so squads gathered on one spot stand still instead of swarming its centre. */
+const STAND_WITHIN = 0.7;
+/** A squad this close to one already standing nearer the spot, in squad rooms, stands too: the crowd settles in rings. */
+const STAND_TOUCH = 1.1;
 /** Squads of one side keep this far apart, in tiles, so each can be told from the others. */
 const SQUAD_ROOM = 0.9;
 
@@ -90,6 +95,8 @@ export function newSiege(r: Rival, kind: AttackKind, men: number, landing: Point
 export class Siege {
   /** Whole hoplites who fell this step: each was a citizen. */
   fallen = 0;
+  /** Squads standing at the spot they gather on this step (ids). */
+  private standing = new Set<number>();
 
   constructor(
     private game: Game,
@@ -110,7 +117,7 @@ export class Siege {
     this.bury();
     if (!s.attackers.length) return 'lost';
     if (this.kind === 'conquest' && this.holdAgora(dt)) return 'taken';
-    if (s.withdrawing) return s.attackers.every((a) => Math.hypot(a.x - s.landing[0], a.y - s.landing[1]) < AT_LANDING) ? 'withdrawn' : 'going';
+    if (s.withdrawing) return s.attackers.every((a) => this.standing.has(a.id)) ? 'withdrawn' : 'going';
     if (goalReached) return this.withdraw('goal');
     return s.time >= EXPEDITION.maxTime ? this.withdraw('timeout') : 'going';
   }
@@ -162,7 +169,11 @@ export class Siege {
     const s = this.s;
     for (const q of [...s.attackers, ...s.defenders]) q.vx = q.vy = 0;
     for (const d of s.defenders) if (d.foe === null) this.walk(d, nearest(s.attackers, d.x, d.y) ?? { x: this.r.x, y: this.r.y }, dt);
-    for (const a of s.attackers) if (a.foe === null) this.attackerStep(a, dt);
+    this.standing.clear();
+    // nearest the rally spot first, so a squad knows whether the ones ahead of it already stand
+    const [rx, ry] = s.withdrawing ? s.landing : [this.r.x, this.r.y];
+    const order = [...s.attackers].sort((p, q) => Math.hypot(p.x - rx, p.y - ry) - Math.hypot(q.x - rx, q.y - ry));
+    for (const a of order) if (a.foe === null) this.attackerStep(a, dt);
     this.keepApart(s.attackers);
     this.keepApart(s.defenders);
     return s.goalCount > 0 && s.done.length >= s.goalCount;
@@ -170,10 +181,10 @@ export class Siege {
 
   private attackerStep(a: Squad, dt: number) {
     const s = this.s;
-    if (s.withdrawing) return this.walk(a, { x: s.landing[0], y: s.landing[1] }, dt);
+    if (s.withdrawing) return this.gather(a, { x: s.landing[0], y: s.landing[1] }, AT_LANDING, dt);
     const threat = nearest(s.defenders, a.x, a.y);
     if (threat && Math.hypot(threat.x - a.x, threat.y - a.y) < EXPEDITION.aggroRange) return this.walk(a, threat, dt);
-    if (this.kind === 'conquest') return this.walk(a, { x: this.r.x, y: this.r.y }, dt);
+    if (this.kind === 'conquest') return this.gather(a, this.r, EXPEDITION.holdRadius, dt);
     const b = this.goalOf(a);
     if (!b) return;
     if (Math.hypot(b.x - a.x, b.y - a.y) <= WORK_REACH || this.walk(a, b, dt)) this.work(a, b, dt);
@@ -207,6 +218,14 @@ export class Siege {
     if (q.foe !== null || !this.game.isGround(Math.round(q.x + dx), Math.round(q.y + dy))) return;
     q.x += dx;
     q.y += dy;
+  }
+
+  /** Walk to a spot shared by every squad, standing once well inside its radius or against the squads standing there. */
+  private gather(q: Squad, at: { x: number; y: number }, radius: number, dt: number) {
+    const inside = Math.hypot(at.x - q.x, at.y - q.y) <= radius * STAND_WITHIN;
+    const against = this.s.attackers.some((o) => this.standing.has(o.id) && Math.hypot(o.x - q.x, o.y - q.y) < SQUAD_ROOM * STAND_TOUCH);
+    if (inside || against) this.standing.add(q.id);
+    else this.walk(q, at, dt);
   }
 
   private walk(q: Squad, to: { x: number; y: number }, dt: number) {
