@@ -56,7 +56,13 @@ export type BuildingId =
   | 'cypresses'
   | 'shrine'
   | 'fountain'
-  | 'statue';
+  | 'statue'
+  | 'flowers'
+  | 'pergola'
+  | 'exedra'
+  | 'sundial'
+  | 'mosaic'
+  | 'tholos';
 export type Cost = Partial<Record<ResourceId, number>>;
 /** What the player can place: a building, a road, or the demolish tool. */
 export type Tool = BuildingId | 'road' | 'demolish';
@@ -538,6 +544,72 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     mood: { amount: 25, radius: 3 },
     buildable: true,
   },
+  flowers: {
+    name: 'Flower Garden',
+    desc: 'Beds of roses, crocuses and violets around a marble urn. A little joy for the cottages nearby.',
+    stage: 0,
+    cost: { wood: 10, stone: 6 },
+    workers: 0,
+    placement: 'land',
+    decor: true,
+    mood: { amount: 10, radius: 2 },
+    buildable: true,
+  },
+  pergola: {
+    name: 'Vine Pergola',
+    desc: 'Grapes hang from the beams, and neighbours meet in the shade below.',
+    stage: 1,
+    cost: { planks: 12 },
+    workers: 0,
+    placement: 'land',
+    decor: true,
+    mood: { amount: 15, radius: 2 },
+    buildable: true,
+  },
+  exedra: {
+    name: 'Exedra',
+    desc: 'A curved marble bench under an old olive tree, for long talks at sunset.',
+    stage: 2,
+    cost: { stone: 45 },
+    workers: 0,
+    placement: 'land',
+    decor: true,
+    mood: { amount: 15, radius: 2 },
+    buildable: true,
+  },
+  sundial: {
+    name: 'Sundial',
+    desc: 'It tells the hours to the whole quarter: nobody is late for dinner any more.',
+    stage: 3,
+    cost: { stone: 40, gold: 120 },
+    workers: 0,
+    placement: 'land',
+    decor: true,
+    mood: { amount: 15, radius: 3 },
+    buildable: true,
+  },
+  mosaic: {
+    name: 'Mosaic Court',
+    desc: 'A dolphin leaps over the waves, made of thousands of sea pebbles.',
+    stage: 4,
+    cost: { stone: 30, terracotta: 25 },
+    workers: 0,
+    placement: 'land',
+    decor: true,
+    mood: { amount: 20, radius: 3 },
+    buildable: true,
+  },
+  tholos: {
+    name: 'Tholos',
+    desc: 'A round hall of slender columns, as elegant as the one at Delphi.',
+    stage: 5,
+    cost: { stone: 150, terracotta: 40, gold: 600 },
+    workers: 0,
+    placement: 'land',
+    decor: true,
+    mood: { amount: 30, radius: 4 },
+    buildable: true,
+  },
 };
 
 export const BUILD_ORDER: BuildingId[] = [
@@ -574,6 +646,12 @@ export const BUILD_ORDER: BuildingId[] = [
   'shrine',
   'fountain',
   'statue',
+  'flowers',
+  'pergola',
+  'exedra',
+  'sundial',
+  'mosaic',
+  'tholos',
 ];
 
 // ---------------- economy ----------------

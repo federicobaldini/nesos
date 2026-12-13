@@ -119,6 +119,12 @@ const BUILT: Record<BuildingId, Glyph | ResourceId> = {
   shrine: ['<path d="M20 18h8v16h-8zM15 34h18v4H15z"/><circle cx="24" cy="13" r="4.5"/>', '<path d="M20.5 22c2 1.5 5 1.5 7 0" stroke="#5a984a"/>', MARBLE],
   fountain: ['<path d="M31.5 19c2 2 2.5 5 2 10" fill="none" stroke="#6fa8cf" stroke-width="2.5"/><path d="M21 12h6v14h-6zM27 16h4v3h-4z"/><path d="M10 30h28v3c0 3-3 5-6 5H16c-3 0-6-2-6-5z"/><path d="M12 30h24v2.5H12z" fill="#6fa8cf" stroke="none"/>', '', MARBLE],
   statue: ['<path d="M28 17l6-6" fill="none"/><path d="M15 32h18v6H15z" fill="' + MARBLE + '"/><path d="M20.5 15h7l1.5 9-2 1 .5 7h-7l.5-7-2-1z"/><circle cx="24" cy="11" r="3"/>', '', '#c98b3c'],
+  flowers: ['<path d="M24 38V22M16 38V28M32 38V28" fill="none" stroke="#4f7a38" stroke-width="2.5"/><circle cx="24" cy="16" r="5.5"/><circle cx="15" cy="25" r="4.5" fill="#f0c84e"/><circle cx="33" cy="25" r="4.5" fill="#a45fb0"/>', '<circle cx="24" cy="16" r="1.5"/><circle cx="15" cy="25" r="1.2"/><circle cx="33" cy="25" r="1.2"/>', '#d9586a'],
+  pergola: ['<path d="M11 20h3v18h-3zM34 20h3v18h-3z" fill="' + DARK_WOOD + '"/><path d="M8 14h32v6H8z"/><path d="M20 20c0 5 2 9 4 9s4-4 4-9z" fill="#7a4a86"/>', '<path d="M14 14v6M20 14v6M28 14v6M34 14v6"/>', '#6aa04c'],
+  exedra: ['<path d="M8 22c2-9 30-9 32 0v12h-6v-6c-3-5-17-5-20 0v6H8z"/>', '<path d="M14 28c1-6 19-6 20 0"/>', MARBLE],
+  sundial: ['<path d="M20 26h8v10h-8zM14 36h20v3H14z"/><path d="M11 12h26c0 8-5 14-13 14s-13-6-13-14z"/>', '<path d="M24 12v11M24 12l-8 8M24 12l8 8"/>', MARBLE],
+  mosaic: ['<path d="M8 10h32v28H8z"/><path d="M12 14h24v20H12z" fill="#6fa8cf"/><path d="M14 28c4-11 14-12 20-5-5-1-8 0-10 3-3 3-7 3-10 2z" fill="' + MARBLE + '"/>', '', CLAY],
+  tholos: ['<path d="M9 20L24 8l15 12z" fill="' + CLAY + '"/><path d="M11 20h26v3H11zM13 23h3v11h-3zM19 23h3v11h-3zM26 23h3v11h-3zM32 23h3v11h-3zM9 34h30v4H9z"/>', '', MARBLE],
 };
 
 /** Interface icons: ink outlines in the game's palette. */

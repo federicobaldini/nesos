@@ -18,7 +18,7 @@ const CATEGORIES: Category[] = [
   { name: 'Resources', icon: 'wood', items: ['woodcutter', 'quarry', 'olivegrove', 'vineyard', 'fold', 'mine', 'papermaker'] },
   { name: 'Workshops', icon: 'oil', items: ['oilpress', 'winery', 'weaver', 'sawmill', 'kiln', 'foundry', 'scriptorium'] },
   { name: 'Sea & war', icon: 'harbor', items: ['harbor', 'storehouse', 'lighthouse', 'barracks'] },
-  { name: 'Decor', icon: 'statue', items: ['cypresses', 'shrine', 'fountain', 'statue'] },
+  { name: 'Decor', icon: 'statue', items: ['cypresses', 'flowers', 'shrine', 'pergola', 'exedra', 'fountain', 'sundial', 'statue', 'mosaic', 'tholos'] },
 ];
 /** Tools always at hand, beside the tabs. */
 const TOOLS: ToolOnly[] = ['road', 'demolish'];
