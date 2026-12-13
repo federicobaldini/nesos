@@ -80,7 +80,7 @@
   background: var(--paper-2);
   border-radius: var(--radius-s);
   width: 90px;
-  height: 132px;
+  height: 138px;
   flex: none;
   padding: 8px 5px 6px;
   display: flex;
@@ -106,7 +106,16 @@
 }
 .card .big {
   flex: none;
-  height: 42px;
+  width: 100%;
+  height: 48px;
+  display: grid;
+  place-items: center;
+}
+.big img {
+  display: block;
+  max-width: 100%;
+  height: 48px;
+  object-fit: contain;
 }
 /* every card keeps room for two lines of name and two of costs, so heights match */
 .card .name {
@@ -195,6 +204,9 @@
 }
 .tip-head .big {
   font-size: 22px;
+}
+.tip-head .big img {
+  height: 40px;
 }
 kbd {
   margin-left: auto;

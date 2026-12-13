@@ -1,6 +1,7 @@
 // Build menu: category tabs, a card per tool or building with its live cost, and the hover tooltip.
 import { BUILDINGS, BUILD_ORDER, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, STAGES, type BuildingId, type Cost, type Tool } from '../game/defs';
 import type { Game } from '../game/game';
+import { buildingPicture } from '../render/buildingPicture';
 import { $, costHtml, el, fitX, ioHtml, setHtml, tipRow, uiScale } from './dom';
 import { icon, type IconId } from './icons';
 import { addScrollCue } from './scrollCue';
@@ -36,6 +37,9 @@ const TOOL_INFO: Record<ToolOnly, { name: string; key: string; desc: string }> =
 };
 const isToolOnly = (id: Tool): id is ToolOnly => id === 'road' || id === 'demolish';
 
+/** What a card shows: the building as it stands on the map, or the tool's icon. */
+const picture = (id: Tool) => (isToolOnly(id) ? icon(id) : `<img src="${buildingPicture(id)}" alt="">`);
+
 const PLACEMENT_TEXT = { land: 'Anywhere on land', grass: 'On grass (not sand)', coast: 'On the coast' };
 
 /** Number key for one of the first nine buildings, or '' for the rest. */
@@ -47,8 +51,8 @@ function hotkey(id: Tool) {
 
 interface Card {
   root: HTMLButtonElement;
+  picture: HTMLElement;
   costEl: HTMLElement;
-  /** Last rendered cost state, to touch the DOM only when it changes. */
 }
 
 /** What the build menu needs from the input controller. */
@@ -86,7 +90,9 @@ export class BuildMenu {
 
   private buildCard(id: Tool) {
     const name = isToolOnly(id) ? TOOL_INFO[id].name : BUILDINGS[id].name;
-    const root = el('button', 'card', `<span class="key">${hotkey(id)}</span><span class="big">${icon(id)}</span><span class="name">${name}</span>`);
+    const root = el('button', 'card', `<span class="key">${hotkey(id)}</span><span class="big"></span><span class="name">${name}</span>`);
+    const big = root.querySelector<HTMLElement>('.big')!;
+    if (isToolOnly(id)) setHtml(big, picture(id));
     const costEl = el('span', 'costs');
     root.appendChild(costEl);
     root.addEventListener('click', () => {
@@ -100,14 +106,20 @@ export class BuildMenu {
       this.hovered = null;
       this.tooltipEl.classList.add('hidden');
     });
-    this.cards.set(id, { root, costEl });
+    this.cards.set(id, { root, picture: big, costEl });
     return root;
   }
 
   showTab(i: number) {
     this.tab = i;
     this.tabs.forEach((t, j) => t.classList.toggle('on', j === i));
-    for (const [id, c] of this.cards) if (!isToolOnly(id)) c.root.classList.toggle('hidden', !CATEGORIES[i].items.includes(id));
+    for (const [id, c] of this.cards) {
+      if (isToolOnly(id)) continue;
+      const shown = CATEGORIES[i].items.includes(id);
+      c.root.classList.toggle('hidden', !shown);
+      // painted the first time its tab is opened, so starting the game does not wait for all of them
+      if (shown) setHtml(c.picture, picture(id));
+    }
     this.refreshCue();
   }
 
@@ -188,7 +200,7 @@ export class BuildMenu {
     if (def.needsAdjacent) rows.push(tipRow('Bonus', `×1 per adjacent ${NODES[def.needsAdjacent].name.toLowerCase()} (max ${MAX_ADJACENT_NODES})`));
     const key = hotkey(id);
     const lock = g.stage < def.stage ? `<div class="tip-lock">${icon('lock')} Unlocks when your island becomes a ${STAGES[def.stage].name}</div>` : '';
-    return `<div class="tip-head"><span class="big">${icon(id)}</span><b>${def.name}</b>${key ? `<kbd>${key}</kbd>` : ''}</div>
+    return `<div class="tip-head"><span class="big">${picture(id)}</span><b>${def.name}</b>${key ? `<kbd>${key}</kbd>` : ''}</div>
       <p>${def.desc}</p>${rows.join('')}${lock}`;
   }
 }

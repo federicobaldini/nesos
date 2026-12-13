@@ -231,7 +231,7 @@ export class MovingSprites {
 }
 
 /** The smallest rectangle holding every pixel that is not fully transparent. */
-function paintedBounds(img: ImageData) {
+export function paintedBounds(img: ImageData) {
   const { width, height, data } = img;
   let x0 = width;
   let y0 = height;
