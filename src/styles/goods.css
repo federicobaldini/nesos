@@ -1,5 +1,4 @@
 /* Goods button and its drop-down panel. */
-/* Goods button and drop-down panel */
 .goods-btn {
   font: inherit;
   color: inherit;
@@ -42,7 +41,9 @@
 .goods-panel {
   position: fixed;
   z-index: 30;
-  width: 330px;
+  /* sized by its text, like the columns of its rows: small interface sizes enlarge the text but not plain pixels */
+  font-size: max(13px, var(--text-min));
+  width: calc(180px + 16.5em);
   max-height: calc(100vh / var(--ui-scale) - 90px);
   overflow-y: auto;
   padding: 8px 12px 10px;
@@ -57,22 +58,25 @@
 }
 .goods-row {
   display: grid;
-  grid-template-columns: 26px 1fr 48px 52px 58px 28px;
+  grid-template-columns: 24px 1fr 3.2em 3.9em calc(38px + 2.6em) 28px;
   align-items: center;
-  gap: 4px;
+  gap: 9px;
   padding: 3px 0;
   border-top: 1px dashed var(--paper-3);
-  font-size: max(13px, var(--text-min));
+  font-variant-numeric: tabular-nums;
 }
 .goods-row.hidden {
   display: none;
 }
 .g-ic {
+  display: grid;
+  place-items: center;
   width: 22px;
   height: 22px;
 }
 .g-name {
   font-weight: 700;
+  white-space: nowrap;
 }
 .g-amt {
   font-weight: 800;

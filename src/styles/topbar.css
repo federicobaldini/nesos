@@ -50,7 +50,7 @@
 /* Sell toggle: a small badge on the resource icon, so chips stay narrow. */
 .sell {
   position: absolute;
-  left: 22px;
+  left: 18px;
   bottom: 1px;
   width: 17px;
   height: 17px;
@@ -61,9 +61,10 @@
   background: var(--paper);
   border-radius: 50%;
   cursor: pointer;
-  font-size: max(9px, var(--text-min));
 }
 .sell .icon {
+  width: 13px;
+  height: 13px;
   opacity: 0.35;
   filter: grayscale(1);
 }
@@ -96,7 +97,7 @@
   font-size: max(14px, var(--text-min));
 }
 #resources.many .sell {
-  left: 17px;
+  left: 13px;
 }
 @media (max-width: 1500px) {
   .brand.crowded {

@@ -114,6 +114,7 @@ small {
   flex-direction: column;
   line-height: 1.05;
   min-width: 34px;
+  font-variant-numeric: tabular-nums;
 }
 .amt {
   font-weight: 800;
@@ -123,7 +124,10 @@ small {
   font-size: max(10.5px, var(--text-min));
   font-weight: 700;
   color: var(--muted);
-  min-height: 11px;
+}
+/* with no rate to show, the amount sits in the middle of the chip */
+.rate:empty {
+  display: none;
 }
 .rate.pos {
   color: var(--ok);
