@@ -151,44 +151,56 @@ function drawSchool(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpt
 }
 
 function drawAcademy(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // round marble tholos in an olive grove, with a philosopher's statue
-  groundShadow(ctx, x, y, 0.95);
-  tholos(ctx, x + 3, y - 2, 17, 17);
-  oliveTree(ctx, x - 20, y + 6, o.working ? t : 0, 0.7);
-  oliveTree(ctx, x - 9, y + 12, o.working ? t : 0, 0.6);
-  statue(ctx, x + 18, y + 11);
+  // round marble tholos on a paved court among olive trees, two philosophers debating before it
+  const clock = o.working ? t : 0;
+  groundShadow(ctx, x, y, 0.92);
+  box(ctx, x, y + 1, 0.92, 1.5, PAL.limestone);
+  tholos(ctx, x, y - 4, 14.5, 17);
+  oliveTree(ctx, x - 21, y + 2.5, clock, 0.8);
+  oliveTree(ctx, x + 21, y + 2.5, clock, 0.8);
+  drawPerson(ctx, x - 5, y + 10, clock, 0, 'idle');
+  drawPerson(ctx, x + 5, y + 10, clock, 2, 'idle');
 }
 
-/** Round temple: stepped base, a ring of columns around the cella, a conical tiled roof. */
+/** Round temple: stepped base, a ring of columns around the cella, a frieze and a conical tiled roof. */
 function tholos(ctx: Ctx, x: number, y: number, r: number, h: number) {
-  ellipse(ctx, x, y + 2, r + 4, PAL.marbleShade);
-  ellipse(ctx, x, y, r + 2, PAL.marble);
-  const cr = r * 0.66;
-  ctx.fillStyle = PAL.plasterWarm;
-  ctx.fillRect(x - cr, y - h, cr * 2, h);
-  ctx.fillStyle = shade(PAL.plasterWarm, 0.8);
-  ctx.fillRect(x + cr * 0.3, y - h, cr * 0.7, h);
-  const angles = [0.15, 0.32, 0.5, 0.68, 0.85].map((u) => u * Math.PI);
-  angles.sort((a, b) => Math.sin(a) - Math.sin(b));
-  for (const a of angles) column(ctx, x - Math.cos(a) * r, y + Math.sin(a) * r * 0.5, h);
-  const top = y - h - 1.5;
-  ctx.fillStyle = PAL.marble;
-  ctx.fillRect(x - r - 1, top - 3, r * 2 + 2, 3);
-  ellipse(ctx, x, top, r + 1, PAL.marbleShade);
-  ctx.fillStyle = PAL.aegean;
-  ctx.fillRect(x - r - 1, top - 2, r * 2 + 2, 1);
-  const rh = r * 0.8;
-  poly(ctx, [x - r - 3, top - 3, x, top - 3 - rh, x + r + 3, top - 3], PAL.terracotta);
-  poly(ctx, [x + r * 0.15, top - 3, x, top - 3 - rh, x + r + 3, top - 3], shade(PAL.terracotta, 0.74));
-  circle(ctx, x, top - 3 - rh, 1.6, shade(PAL.terracotta, 0.8));
+  drum(ctx, x, y, r + 4, r + 4, 2, PAL.marbleShade);
+  drum(ctx, x, y - 2, r + 2, r + 2, 2, PAL.marble);
+  const fy = y - 4;
+  drum(ctx, x, fy, r * 0.66, r * 0.66, h, PAL.plasterWarm);
+  ctx.fillStyle = PAL.woodDark;
+  ctx.fillRect(x - 2.6, fy + r * 0.33 - 11.5, 5.2, 11.5);
+  const spots = [0, 0.17, 0.35, 0.65, 0.83, 1].map((u) => u * Math.PI).sort((a, b) => Math.sin(a) - Math.sin(b));
+  for (const a of spots) column(ctx, x - Math.cos(a) * r, fy + Math.sin(a) * r * 0.5, h, 1.7);
+  const top = fy - h - 1;
+  drum(ctx, x, top, r + 2, r + 2, 2, PAL.marble);
+  drum(ctx, x, top - 2, r + 1.6, r + 1.6, 2, PAL.aegean);
+  drum(ctx, x, top - 4, r + 2.4, r + 2.4, 1.2, PAL.marble);
+  coneRoof(ctx, x, top - 5.2, r + 3.5, r * 0.75);
 }
 
-/** Flat isometric disc of radius r. */
-function ellipse(ctx: Ctx, x: number, y: number, r: number, color: string) {
-  ctx.beginPath();
-  ctx.ellipse(x, y, r, r * 0.5, 0, 0, Math.PI * 2);
-  ctx.fillStyle = color;
-  ctx.fill();
+/** Conical roof of terracotta tiles, its eaves a circle of radius r around (x, y). */
+function coneRoof(ctx: Ctx, x: number, y: number, r: number, rise: number) {
+  const side = (from: number, to: number, light: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y - rise);
+    ctx.ellipse(x, y, r, r * 0.5, 0, from, to);
+    ctx.closePath();
+    ctx.fillStyle = shade(PAL.terracotta, light);
+    ctx.fill();
+  };
+  // the cone's outline leaves the eaves a little behind their widest points
+  const behind = Math.asin(Math.min(1, (r * 0.5) / rise));
+  side(Math.PI * 0.45, Math.PI + behind, 1);
+  side(-behind, Math.PI * 0.45, 0.74);
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * Math.PI;
+    const ex = x + Math.cos(a) * r;
+    const ey = y + Math.sin(a) * r * 0.5;
+    if (i % 10) line(ctx, 0.8, shade(PAL.terracotta, i < 5 ? 0.62 : 0.84), [ex, ey, x, y - rise]);
+    circle(ctx, ex, ey, 0.7, i < 5 ? '#cfa983' : '#f0d3ad');
+  }
+  circle(ctx, x, y - rise - 0.5, 1.7, shade(PAL.terracotta, 0.8));
 }
 
 function drawLighthouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
