@@ -28,43 +28,101 @@ export type SoldierKind = 'hoplite' | 'raider';
 const PAINTED_FACING: Record<SoldierKind, 1 | -1> = { hoplite: 1, raider: -1 };
 const SOLDIER_ART = { hoplite: drawHoplite, raider: drawRaider };
 
-interface Sprite {
-  canvas: HTMLCanvasElement | null;
-  /** Offset from the anchor and size, in world pixels. */
+/** A rectangle around the anchor, in world pixels. */
+interface Bounds {
   x: number;
   y: number;
   w: number;
   h: number;
 }
 
+interface Cached {
+  /** Zoom step it was painted at. */
+  level: number;
+  /** Count of zoom steps taken when it was last stamped. */
+  seen: number;
+}
+
+interface Sprite extends Cached {
+  /** Null when the art paints nothing. */
+  canvas: HTMLCanvasElement | null;
+  /** The pixels painted, whatever the zoom: found once, so painting it again needs no reading back. */
+  art: Bounds;
+  /** Where the canvas goes: the art and a pixel or so around it. */
+  box: Bounds;
+}
+
+/**
+ * After a zoom step, sprites already painted are stretched until repainted at the new size, at most this many a frame:
+ * repainting all at once made zooming stutter.
+ */
+const REPAINTS_PER_FRAME = 10;
+let repaintsLeft = REPAINTS_PER_FRAME;
+/** Called once a frame, before any sprite is drawn. */
+export function startSpriteFrame() {
+  repaintsLeft = REPAINTS_PER_FRAME;
+}
+
+/** Sprites not stamped for this many zoom steps are dropped: about the whole zoom range, so zooming in and out keeps them. */
+const KEEP_STEPS = 10;
+
+/** Sprites by key, each remembering the zoom step it was painted at. */
+class ZoomCache<T extends Cached> {
+  level = NaN;
+  private items = new Map<string, T>();
+  private steps = 0;
+
+  setScale(scale: number) {
+    const level = zoomLevel(scale);
+    if (level === this.level) return;
+    this.level = level;
+    this.steps++;
+    for (const [key, it] of this.items) if (this.steps - it.seen > KEEP_STEPS) this.items.delete(key);
+  }
+  get(key: string) {
+    const it = this.items.get(key);
+    if (it) it.seen = this.steps;
+    return it;
+  }
+  add(key: string, it: Omit<T, 'seen'>) {
+    const item = { ...it, seen: this.steps } as T;
+    this.items.set(key, item);
+    return item;
+  }
+  /** Whether a sprite painted at another zoom step gets its turn to be repainted in this frame. */
+  mayRepaint(it: T) {
+    if (it.level === this.level || repaintsLeft <= 0) return false;
+    repaintsLeft--;
+    return true;
+  }
+}
+
 export class SpriteCache {
-  private sprites = new Map<string, Sprite>();
-  private level = NaN;
+  private sprites = new ZoomCache<Sprite>();
   /** Painted in software so trimming can read the pixels back cheaply. */
   private scratch = document.createElement('canvas');
   private scratchCtx = this.scratch.getContext('2d', { willReadFrequently: true })!;
 
-  constructor(private box: PaintBox) {}
+  constructor(private room: PaintBox) {}
 
   /** Stamps sprite `key` with its anchor at (x, y), painting it first if needed. `scale` is device pixels per world pixel. */
   draw(ctx: Ctx, key: string, x: number, y: number, scale: number, paint: (c: Ctx) => void) {
-    const level = zoomLevel(scale);
-    if (level !== this.level) {
-      this.sprites.clear();
-      this.level = level;
-    }
-    let s = this.sprites.get(key);
+    const { sprites } = this;
+    sprites.setScale(scale);
+    let s = sprites.get(key);
     if (!s) {
-      s = this.paint(levelScale(level), paint);
-      this.sprites.set(key, s);
-    }
-    if (s.canvas) ctx.drawImage(s.canvas, x + s.x, y + s.y, s.w, s.h);
+      const art = this.measure(levelScale(sprites.level), paint);
+      s = sprites.add(key, { level: NaN, canvas: art && document.createElement('canvas'), art: art ?? NOTHING, box: NOTHING });
+      paintSprite(s, sprites.level, paint);
+    } else if (sprites.mayRepaint(s)) paintSprite(s, sprites.level, paint);
+    if (s.canvas) ctx.drawImage(s.canvas, x + s.box.x, y + s.box.y, s.box.w, s.box.h);
   }
 
-  private paint(scale: number, paint: (c: Ctx) => void): Sprite {
-    const box = this.box;
-    const w = Math.ceil((box.left + box.right) * scale);
-    const h = Math.ceil((box.up + box.down) * scale);
+  /** The rectangle the art paints, or null if it paints nothing. */
+  private measure(scale: number, paint: (c: Ctx) => void): Bounds | null {
+    const { room } = this;
+    const w = Math.ceil((room.left + room.right) * scale);
+    const h = Math.ceil((room.up + room.down) * scale);
     if (this.scratch.width < w || this.scratch.height < h) {
       this.scratch.width = Math.max(w, this.scratch.width);
       this.scratch.height = Math.max(h, this.scratch.height);
@@ -72,16 +130,29 @@ export class SpriteCache {
     const c = this.scratchCtx;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, w, h);
-    c.setTransform(scale, 0, 0, scale, box.left * scale, box.up * scale);
+    c.setTransform(scale, 0, 0, scale, room.left * scale, room.up * scale);
     paint(c);
     const b = paintedBounds(c.getImageData(0, 0, w, h));
-    if (!b) return { canvas: null, x: 0, y: 0, w: 0, h: 0 };
-    const canvas = document.createElement('canvas');
-    canvas.width = b.w;
-    canvas.height = b.h;
-    canvas.getContext('2d')!.drawImage(this.scratch, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h);
-    return { canvas, x: b.x / scale - box.left, y: b.y / scale - box.up, w: b.w / scale, h: b.h / scale };
+    return b && { x: b.x / scale - room.left, y: b.y / scale - room.up, w: b.w / scale, h: b.h / scale };
   }
+}
+
+const NOTHING: Bounds = { x: 0, y: 0, w: 0, h: 0 };
+
+/** Paints a sprite at a zoom step, on whole pixels with one to spare on each side for soft edges. */
+function paintSprite(s: Sprite, level: number, paint: (c: Ctx) => void) {
+  s.level = level;
+  if (!s.canvas) return;
+  const { art, canvas } = s;
+  const scale = levelScale(level);
+  const x = Math.floor(art.x * scale) - 1;
+  const y = Math.floor(art.y * scale) - 1;
+  canvas.width = Math.ceil((art.x + art.w) * scale) + 1 - x;
+  canvas.height = Math.ceil((art.y + art.h) * scale) + 1 - y;
+  s.box = { x: x / scale, y: y / scale, w: canvas.width / scale, h: canvas.height / scale };
+  const c = canvas.getContext('2d')!;
+  c.setTransform(scale, 0, 0, scale, -x, -y);
+  paint(c);
 }
 
 /** Citizens, hoplites and raiders on screen at once: cached in a few looks and poses. */
@@ -126,25 +197,20 @@ const levelScale = (level: number) => 2 ** (level / STEPS_PER_OCTAVE);
  * so all buildings of a kind share one frame, repainted a few times a second.
  */
 export class MovingSprites {
-  private frames = new Map<string, { canvas: HTMLCanvasElement; time: number }>();
-  private level = NaN;
+  private frames = new ZoomCache<Cached & { canvas: HTMLCanvasElement; time: number }>();
 
   /** Stamps the current frame of `key` with its anchor at (x, y), repainted `fps` times a second; `paint` draws it at time `t`. */
   draw(ctx: Ctx, key: string, x: number, y: number, t: number, fps: number, scale: number, paint: (c: Ctx, t: number) => void) {
-    const level = zoomLevel(scale);
-    if (level !== this.level) {
-      this.frames.clear();
-      this.level = level;
-    }
+    const { frames } = this;
+    frames.setScale(scale);
     const time = Math.floor(t * fps) / fps;
-    let f = this.frames.get(key);
-    if (!f) {
-      f = { canvas: document.createElement('canvas'), time: NaN };
-      this.frames.set(key, f);
+    const f = frames.get(key) ?? frames.add(key, { level: NaN, canvas: document.createElement('canvas'), time: NaN });
+    if (f.time !== time || frames.mayRepaint(f)) {
+      this.repaint(f.canvas, levelScale(frames.level), (c) => paint(c, time));
+      f.level = frames.level;
+      f.time = time;
     }
     const b = MOVING_BOX;
-    if (f.time !== time) this.repaint(f.canvas, levelScale(level), (c) => paint(c, time));
-    f.time = time;
     ctx.drawImage(f.canvas, x - b.left, y - b.up, b.left + b.right, b.up + b.down);
   }
 

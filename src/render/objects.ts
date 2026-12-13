@@ -14,7 +14,7 @@ import { BoonEffects } from './boonEffects';
 import { expeditionItems } from './expedition';
 import { Casualties } from './battlefield';
 import { RaidLayer } from './raiders';
-import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache } from './sprites';
+import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache, startSpriteFrame } from './sprites';
 import { Traffic } from './traffic';
 import { LAND_H, clamp, easeOutBack, inView, iso, type DrawItem, type Scene } from './view';
 
@@ -78,6 +78,7 @@ export class ObjectLayer {
   }
 
   draw(t: number) {
+    startSpriteFrame();
     const items: DrawItem[] = [];
     const { game } = this.s;
     for (const tile of this.nodeTiles()) {
