@@ -17,24 +17,29 @@ export class RoadNetwork {
   readonly tiles = new Set<number>();
   /** Road tiles linked to the Agora (recomputed lazily). */
   private connected = new Set<number>();
+  /** Whether a tile touches an Agora or a linked road, for those asked about since the last change. */
+  private linked = new Map<number, boolean>();
   private dirty = true;
   /** Road tile -> road tiles to the nearest depot, and the next tile on the way there. */
   private haulDist = new Map<number, number>();
   private haulNext = new Map<number, number>();
+  /** Ids of the depots the haul distances were worked out for; null when roads or buildings changed since. */
+  private haulDepots: number[] | null = null;
 
   constructor(private world: RoadWorld) {}
 
   add(i: number) {
     this.tiles.add(i);
-    this.dirty = true;
+    this.invalidate();
   }
   remove(i: number) {
     this.tiles.delete(i);
-    this.dirty = true;
+    this.invalidate();
   }
-  /** Something other than a road changed what the roads link to. */
+  /** Roads, buildings or land changed: links and haul distances are worked out again when next needed. */
   invalidate() {
     this.dirty = true;
+    this.haulDepots = null;
   }
 
   isRoad(x: number, y: number) {
@@ -47,8 +52,14 @@ export class RoadNetwork {
   /** A building works only if it touches an Agora or a road linked to one. */
   isLinked(b: { x: number; y: number; type?: string }) {
     if (b.type === 'hall') return true;
-    const halls = this.halls();
-    return DIRS4.some(([dx, dy]) => halls.some((h) => b.x + dx === h.x && b.y + dy === h.y) || this.isConnected(b.x + dx, b.y + dy));
+    if (this.dirty) this.refreshConnected();
+    const i = tileIndex(b.x, b.y);
+    let linked = this.linked.get(i);
+    if (linked === undefined) {
+      linked = DIRS4.some(([dx, dy]) => this.world.buildingAt(b.x + dx, b.y + dy)?.type === 'hall' || this.isConnected(b.x + dx, b.y + dy));
+      this.linked.set(i, linked);
+    }
+    return linked;
   }
   isDepot(b: Building) {
     return !!BUILDINGS[b.type].depot && (b.type === 'hall' || (b.status === 'ok' && b.assigned > 0));
@@ -66,6 +77,7 @@ export class RoadNetwork {
   private refreshConnected() {
     this.dirty = false;
     this.connected.clear();
+    this.linked.clear();
     const queue: number[] = [];
     const visit = (x: number, y: number) => {
       const i = tileIndex(x, y);
@@ -80,8 +92,17 @@ export class RoadNetwork {
     }
   }
 
-  /** Breadth-first search over the linked roads outward from every working depot; updates each building's haul distance. */
+  /** Keeps the haul distances up to date: they change only with the roads, the buildings and which depots are working. */
   refreshHaul() {
+    const depots = this.world.buildings.filter((b) => this.isDepot(b));
+    const known = this.haulDepots;
+    if (known?.length === depots.length && depots.every((d, i) => d.id === known[i])) return;
+    this.measureHaul(depots);
+    this.haulDepots = depots.map((d) => d.id);
+  }
+
+  /** Breadth-first search over the linked roads outward from every working depot; updates each building's haul distance. */
+  private measureHaul(depots: Building[]) {
     this.haulDist.clear();
     this.haulNext.clear();
     const queue: number[] = [];
@@ -92,10 +113,7 @@ export class RoadNetwork {
       this.haulNext.set(i, from);
       queue.push(i);
     };
-    for (const d of this.world.buildings) {
-      if (!this.isDepot(d)) continue;
-      for (const [dx, dy] of DIRS4) visit(d.x + dx, d.y + dy, tileIndex(d.x, d.y), 1);
-    }
+    for (const d of depots) for (const [dx, dy] of DIRS4) visit(d.x + dx, d.y + dy, tileIndex(d.x, d.y), 1);
     for (let q = 0; q < queue.length; q++) {
       const i = queue[q];
       const [x, y] = tileCoords(i);

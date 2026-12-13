@@ -4,6 +4,7 @@ import { BUILDINGS, CLEAR_NODE_YIELD, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, N
 import { annex } from './annex';
 import { gatherNode, workBuilding, type Handwork } from './handwork';
 import { Boons } from './boons';
+import { BuildingIndex } from './buildingIndex';
 import { loadGame, saveGame } from './gameSave';
 import { CENTER, generateIsland, type Tile } from './island';
 import { IslandMap } from './islandMap';
@@ -36,6 +37,7 @@ export class Game implements Town {
   /** Boons granted by the gods for offerings at the Sanctuary. */
   readonly boons = new Boons(this, (e) => this.emit(e));
   buildings: Building[] = [];
+  private readonly index = new BuildingIndex();
   /** Smoothed net change per second, for the HUD. */
   rates = zeroRes();
   workersFree = 0;
@@ -161,7 +163,7 @@ export class Game implements Town {
     return this.tileAt(x, y)?.node ?? null;
   }
   buildingAt(x: number, y: number) {
-    return this.buildings.find((b) => b.x === x && b.y === y);
+    return this.index.at(x, y);
   }
   count(type: BuildingId) {
     return rules.countOf(this, type);
@@ -248,6 +250,8 @@ export class Game implements Town {
     const building: Building = { id: this.nextId++, type, x, y, status: 'ok', eff: 0, paused: !!opts.paused, assigned: 0, haul: -1 };
     if (opts.annexed) building.annexed = true;
     this.buildings.push(building);
+    this.index.add(building);
+    this.network.invalidate();
     this.mapRevision++;
   }
 
@@ -272,6 +276,8 @@ export class Game implements Town {
 
   removeBuilding(b: Building) {
     this.buildings = this.buildings.filter((o) => o !== b);
+    this.index.remove(b);
+    this.network.invalidate();
     this.mapRevision++;
   }
 

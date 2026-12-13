@@ -1,6 +1,7 @@
 // A rival island's town: its goods, people, buildings, roads, technologies and trade, run by the same rules
 // and the same simulation as the player's island.
 import { BUILDINGS, NODES, ROAD_COST, START_POP, START_RES, TECHS, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
+import { BuildingIndex } from './buildingIndex';
 import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
 import { TechBonuses } from './techBonuses';
@@ -64,6 +65,7 @@ export class RivalTown implements Town {
   workersFree = 0;
   readonly rates = zeroRes();
   buildings: Building[] = [];
+  private readonly index = new BuildingIndex();
   readonly techs = new Set<string>();
   readonly bonuses = new TechBonuses(this.techs);
   readonly boons: TownBoons;
@@ -108,7 +110,7 @@ export class RivalTown implements Town {
     return this.network.isRoad(x, y);
   }
   buildingAt(x: number, y: number) {
-    return this.buildings.find((b) => b.x === x && b.y === y);
+    return this.index.at(x, y);
   }
   adjacentNodes(x: number, y: number, type: NodeType) {
     let n = 0;
@@ -135,6 +137,7 @@ export class RivalTown implements Town {
   }
   remove(b: Building) {
     this.buildings = this.buildings.filter((o) => o !== b);
+    this.index.remove(b);
     this.network.invalidate();
     this.revision++;
   }
@@ -160,7 +163,9 @@ export class RivalTown implements Town {
   }
 
   private add(type: BuildingId, x: number, y: number) {
-    this.buildings.push({ id: this.nextId++, type, x, y, status: 'ok', eff: 0, paused: false, assigned: 0, haul: -1 });
+    const building: Building = { id: this.nextId++, type, x, y, status: 'ok', eff: 0, paused: false, assigned: 0, haul: -1 };
+    this.buildings.push(building);
+    this.index.add(building);
     this.network.invalidate();
     this.revision++;
   }
