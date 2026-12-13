@@ -33,7 +33,7 @@ const FOOD_MAKERS: BuildingId[] = ['fishery', 'orchard'];
 const DECOR = BUILDABLE.filter((t) => BUILDINGS[t].decor);
 const HAND_NODES: NodeType[] = ['tree', 'rock', 'bush'];
 /** Technologies that help a rival's own town; the others (the Sanctuary, the player's wars) it researches last. */
-const USEFUL = new Set(['click', 'production', 'allProduction', 'sell', 'buyPrice', 'routeCost', 'buildCost', 'foodUse', 'growth', 'housing', 'haulFree', 'transport', 'price', 'soldierStrength']);
+const USEFUL = new Set(['click', 'production', 'allProduction', 'byproduct', 'companions', 'sandFarms', 'happyOutput', 'mood', 'sell', 'buyPrice', 'routeCost', 'buildCost', 'foodUse', 'growth', 'housing', 'haulFree', 'transport', 'price', 'soldierStrength']);
 
 type Placed = 'built' | 'saving' | 'nosite';
 

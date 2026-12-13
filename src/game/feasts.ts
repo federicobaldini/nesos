@@ -22,6 +22,11 @@ export class Feasts {
     return this.left > 0;
   }
 
+  /** Seconds the next one will go on. */
+  get lasts() {
+    return FEAST.lasts * this.game.bonuses.feastLastsMult;
+  }
+
   /** Enough for every citizen: a larger town eats and drinks more. */
   get cost(): Cost {
     const guests = Math.max(FEAST.minGuests, Math.floor(this.game.pop));
@@ -39,7 +44,7 @@ export class Feasts {
     const { cost, game } = this;
     if (this.on || this.rest > 0 || !this.venue || !game.canAfford(cost)) return false;
     game.pay(cost);
-    this.left = FEAST.lasts;
+    this.left = this.lasts;
     this.notify({ type: 'feast', what: 'begun' });
     this.notify({ type: 'toast', text: `A feast! Everyone is happy, and all buildings produce ${Math.round((FEAST.prodMult - 1) * 100)}% more while it lasts.`, kind: 'good' });
     return true;
@@ -52,7 +57,7 @@ export class Feasts {
     }
     this.left = Math.max(0, this.left - dt);
     if (this.on) return;
-    this.rest = FEAST.rest;
+    this.rest = FEAST.rest * this.game.bonuses.feastRestMult;
     this.notify({ type: 'feast', what: 'over' });
     this.notify({ type: 'toast', text: 'The feast is over: back to work, with a song still in the head.', kind: 'info' });
   }

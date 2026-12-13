@@ -1,6 +1,7 @@
 // Requests: now and then a port or the citizens ask for some of a good the island makes, with a reward for delivering it in time. Ignoring one costs nothing.
 import { BUILDINGS, CITIZEN_WISHES, PARTNERS, REQUEST, RESOURCES, type PartnerId, type ResourceId } from './defs';
 import type { Game } from './game';
+import { outputsOf } from './town';
 import { costEntries, type GameEvent } from './types';
 
 export interface Request {
@@ -75,8 +76,8 @@ export class Requests {
 
   /** Units a second the island makes of a good, by the pace of its buildings now. */
   private output(r: ResourceId) {
-    const { boons, buildings } = this.game;
-    return buildings.reduce((n, b) => n + (b.eff > 0 ? (boons.outputs(b.type)?.[r] ?? 0) * b.eff : 0), 0);
+    const { game } = this;
+    return game.buildings.reduce((n, b) => n + (b.eff > 0 ? (outputsOf(game, b.type)[r] ?? 0) * b.eff : 0), 0);
   }
 
   /** A new request for a good the island makes, or null if nobody has one to make. */

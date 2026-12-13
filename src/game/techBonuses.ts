@@ -1,5 +1,5 @@
 // Technology bonuses: what the researched discoveries add up to, recomputed only when a new one is researched.
-import { HAUL_FREE_TILES, RESOURCES, TECHS, type BuildingId, type ResourceId, type TechEffect } from './defs';
+import { HAUL_FREE_TILES, RESOURCES, TECHS, type BuildingId, type Cost, type ResourceId, type TechEffect } from './defs';
 
 type Match = (e: TechEffect) => number | undefined;
 
@@ -87,6 +87,39 @@ export class TechBonuses {
   /** Value of one unit of a good in drachmae: trade partners pay and ask multiples of it. */
   price(r: ResourceId) {
     return RESOURCES[r].price * this.mult((e) => (e.kind === 'price' && e.res === r ? e.mult : undefined));
+  }
+  /** Goods a building makes beside its own. */
+  byproducts(type: BuildingId): Cost {
+    const out: Cost = {};
+    for (const e of this.all()) if (e.kind === 'byproduct' && e.building === type) out[e.res] = (out[e.res] ?? 0) + e.rate;
+    return out;
+  }
+  /** Happiness of every cottage, in percent, whatever stands around it. */
+  get mood() {
+    return this.sum((e) => (e.kind === 'mood' ? e.add : undefined));
+  }
+  get moodCap() {
+    return this.all().reduce((m, e) => (e.kind === 'moodCap' ? Math.min(m, e.max) : m), 100);
+  }
+  /** How much more buildings make in a fully happy town. */
+  get happyOutput() {
+    return this.sum((e) => (e.kind === 'happyOutput' ? e.max : undefined));
+  }
+  /** Output multiplier of a crop with a different one beside it. */
+  companionMult(type: BuildingId) {
+    return this.mult((e) => (e.kind === 'companions' && e.building === type ? e.mult : undefined));
+  }
+  get sandFarms() {
+    return this.all().some((e) => e.kind === 'sandFarms');
+  }
+  get feastLastsMult() {
+    return this.mult((e) => (e.kind === 'feast' ? e.lasts : undefined));
+  }
+  get feastRestMult() {
+    return this.mult((e) => (e.kind === 'feast' ? e.rest : undefined));
+  }
+  get wonderSpeed() {
+    return this.mult((e) => (e.kind === 'wonderSpeed' ? e.mult : undefined));
   }
   get haulFreeTiles() {
     return HAUL_FREE_TILES + this.sum((e) => (e.kind === 'haulFree' ? e.add : undefined));

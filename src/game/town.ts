@@ -1,11 +1,13 @@
 // A town's economy, the player's island or a rival's: what the simulation and trade read, and the rules every town
 // plays by (prices, housing, food, hauling, placement, technologies, hoplites), so the rivals follow the player's rules.
-import { BUILDINGS, COST_GROWTH, EDIBLES, HALL_POP, HAUL_MAX_LOSS, NODES, RAID, STAGES, TECHS, TRANSPORT_TIERS, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
+import { BUILDINGS, COST_GROWTH, CROPS, EDIBLES, HALL_POP, HAUL_MAX_LOSS, NODES, RAID, STAGES, TECHS, TRANSPORT_TIERS, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import type { Happiness } from './happiness';
 import type { RoadNetwork } from './roads';
 import type { TechBonuses } from './techBonuses';
 import type { Trade } from './trade';
 import { costEntries, footprint, type Building } from './types';
+
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 /** The hooks through which the gods' boons touch a town's economy: a rival, without a Sanctuary, has neutral ones. */
 export interface TownBoons {
@@ -93,6 +95,21 @@ export function foodStock(town: Town) {
   return EDIBLES.reduce((n, r) => n + town.res[r], 0);
 }
 
+/** What a type of building makes each second at full work: its own goods, and those boons and discoveries add. */
+export function outputsOf(town: Town, type: BuildingId): Cost {
+  const out: Cost = { ...town.boons.outputs(type) };
+  for (const [r, v] of costEntries(town.bonuses.byproducts(type))) out[r] = (out[r] ?? 0) + v;
+  return out;
+}
+
+/** Whether a crop has a different crop beside it. */
+export function hasCompanion(town: Town, { type, x, y }: Pick<Building, 'type' | 'x' | 'y'>) {
+  return SIDES.some(([dx, dy]) => {
+    const other = town.buildingAt(x + dx, y + dy)?.type;
+    return !!other && other !== type && CROPS.has(other);
+  });
+}
+
 /** Share of a building's output lost on the way to the depot. */
 export function haulLoss(town: Town, b: Building) {
   if (b.haul < 0 || town.boons.freeHaul) return 0;
@@ -112,7 +129,7 @@ export function siteError(town: Town, type: BuildingId, x: number, y: number, cl
   const site = footprint(type, x, y);
   if (!site.every(([tx, ty]) => town.isActive(tx, ty))) return def.size ? `Needs ${def.size} × ${def.size} tiles of land` : 'Not on the island';
   if (site.some(([tx, ty]) => (!clearing && town.nodeAt(tx, ty)) || town.buildingAt(tx, ty) || town.isRoad(tx, ty))) return def.size ? `Clear ${def.size} × ${def.size} tiles first` : 'Tile is occupied';
-  if (def.placement === 'grass' && town.isCoast(x, y)) return 'Needs grass, not sand';
+  if (def.placement === 'grass' && town.isCoast(x, y) && !town.bonuses.sandFarms) return 'Needs grass, not sand';
   if (def.placement === 'coast' && !town.isCoast(x, y)) return 'Must be built on the coast';
   if (def.openSea && !town.touchesSea(x, y)) return 'Must face the open sea, not a lake';
   if (def.needsAdjacent && town.adjacentNodes(x, y, def.needsAdjacent) === 0) return `Needs ${NODES[def.needsAdjacent].plural} nearby`;
@@ -129,10 +146,17 @@ export function roadError(town: Town, x: number, y: number): string | null {
   return null;
 }
 
-export function techState(town: Town, id: string): 'done' | 'available' | 'locked' {
+export type TechState = 'done' | 'closed' | 'available' | 'locked';
+
+const techDef = (id: string) => TECHS.find((t) => t.id === id)!;
+
+/** Whether a discovery is open to a town; 'closed' when it chose the twin. */
+export function techState(town: Town, id: string): TechState {
   if (town.techs.has(id)) return 'done';
-  const tech = TECHS.find((t) => t.id === id)!;
-  if (town.stage < tech.stage || !tech.requires.every((r) => town.techs.has(r))) return 'locked';
+  const tech = techDef(id);
+  if (tech.twin && town.techs.has(tech.twin)) return 'closed';
+  const met = (r: string) => town.techs.has(r) || town.techs.has(techDef(r).twin ?? '');
+  if (town.stage < tech.stage || !tech.requires.every(met)) return 'locked';
   return 'available';
 }
 

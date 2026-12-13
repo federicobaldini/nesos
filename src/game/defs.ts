@@ -1071,6 +1071,22 @@ export type TechEffect =
   | { kind: 'expeditionLoot'; mult: number }
   /** Drachmae paid for goods delivered on request. */
   | { kind: 'requestPay'; mult: number }
+  /** A second good a building makes beside its own, per second at full work. */
+  | { kind: 'byproduct'; building: BuildingId; res: ResourceId; rate: number }
+  /** Happiness of every cottage, in percent, whatever stands around it. */
+  | { kind: 'mood'; add: number }
+  /** Happiness no cottage can go beyond, in percent. */
+  | { kind: 'moodCap'; max: number }
+  /** Output of every building, growing with the town's happiness up to `max` more. */
+  | { kind: 'happyOutput'; max: number }
+  /** Output of a crop with a different crop beside it. */
+  | { kind: 'companions'; building: BuildingId; mult: number }
+  /** Crops and flocks may stand on sand. */
+  | { kind: 'sandFarms' }
+  /** Feasts: how long they last, and the rest after them. */
+  | { kind: 'feast'; lasts: number; rest: number }
+  /** Speed of the work on the Great Temple. */
+  | { kind: 'wonderSpeed'; mult: number }
   /** Goods the gods ask as offerings for their boons. */
   | { kind: 'offeringCost'; mult: number };
 
@@ -1094,14 +1110,17 @@ export interface TechDef {
   /** Column in the tree (0 = first). */
   tier: number;
   cost: Cost;
+  /** Discoveries needed first; the twin of one does as well. */
   requires: string[];
+  /** The other half of a choice, in the same branch and tier: discovering one closes the other for good. */
+  twin?: string;
   /** Island stage (0-based) needed before it can be researched. */
   stage: number;
   effects: TechEffect[];
 }
 
 /**
- * One discovery per branch and tier. Early tiers cost drachmae and basic goods, later ones need
+ * One discovery per branch and tier, or two to choose between (`twin`). Early tiers cost drachmae and basic goods, later ones need
  * the goods of each stage, and the last ones need wisdom from schools.
  */
 export const TECHS: TechDef[] = [
@@ -1109,24 +1128,27 @@ export const TECHS: TechDef[] = [
   { id: 'bronzeTools', name: 'Bronze Tools', desc: 'Each click on a tree, rock or bush gathers twice as much.', branch: 'crafts', tier: 0, cost: { gold: 15 }, requires: [], stage: 0, effects: [{ kind: 'click', mult: 2 }] },
   { id: 'ironTools', name: 'Iron Tools', desc: 'Each click gathers twice as much again. Woodcutters work 20% faster.', branch: 'crafts', tier: 1, cost: { gold: 80, stone: 40 }, requires: ['bronzeTools'], stage: 0, effects: [{ kind: 'click', mult: 2 }, { kind: 'production', building: 'woodcutter', mult: 1.2 }] },
   { id: 'masonry', name: 'Masonry', desc: 'Quarries cut 50% more marble.', branch: 'crafts', tier: 2, cost: { gold: 340, planks: 35 }, requires: ['ironTools'], stage: 1, effects: [{ kind: 'production', building: 'quarry', mult: 1.5 }] },
-  { id: 'deepShafts', name: 'Deep Shafts', desc: 'Timbered galleries: copper mines dig 50% more ore.', branch: 'crafts', tier: 3, cost: { gold: 660, planks: 90 }, requires: ['masonry'], stage: 2, effects: [{ kind: 'production', building: 'mine', mult: 1.5 }] },
-  { id: 'bronzeCasting', name: 'Bronze Casting', desc: 'Foundries cast 50% more bronze.', branch: 'crafts', tier: 4, cost: { gold: 1100, ore: 170 }, requires: ['deepShafts'], stage: 3, effects: [{ kind: 'production', building: 'foundry', mult: 1.5 }] },
+  { id: 'deepShafts', name: 'Deep Shafts', desc: 'Timbered galleries through the living rock: copper mines dig 20% more ore, and bring up marble too.', branch: 'crafts', tier: 3, cost: { gold: 660, planks: 90 }, requires: ['masonry'], stage: 2, effects: [{ kind: 'production', building: 'mine', mult: 1.2 }, { kind: 'byproduct', building: 'mine', res: 'stone', rate: 0.15 }] },
+  { id: 'bronzeCasting', name: 'Bronze Casting', desc: 'Foundries cast 50% more bronze.', branch: 'crafts', tier: 4, cost: { gold: 1100, ore: 170 }, requires: ['deepShafts'], twin: 'slagTiles', stage: 3, effects: [{ kind: 'production', building: 'foundry', mult: 1.5 }] },
+  { id: 'slagTiles', name: 'Shared Furnaces', desc: 'Potters fire their tiles in the heat of the foundries: each foundry also makes terracotta.', branch: 'crafts', tier: 4, cost: { gold: 1100, stone: 260 }, requires: ['deepShafts'], twin: 'bronzeCasting', stage: 3, effects: [{ kind: 'byproduct', building: 'foundry', res: 'terracotta', rate: 0.2 }] },
   { id: 'lostWax', name: 'Lost-Wax Casting', desc: 'Fine bronze statuettes: bronze is worth 50% more, kilns fire 30% more.', branch: 'crafts', tier: 5, cost: { gold: 2450, bronze: 110, wisdom: 70 }, requires: ['bronzeCasting'], stage: 4, effects: [{ kind: 'price', res: 'bronze', mult: 1.5 }, { kind: 'production', building: 'kiln', mult: 1.3 }] },
 
   // Farming: food, olives and oil
   { id: 'plough', name: 'Plough', desc: 'Barley fields grow 25% more.', branch: 'farming', tier: 0, cost: { gold: 30 }, requires: [], stage: 0, effects: [{ kind: 'production', building: 'garden', mult: 1.25 }] },
   { id: 'grafting', name: 'Olive Grafting', desc: 'Olive groves yield 25% more.', branch: 'farming', tier: 1, cost: { gold: 100, wood: 50 }, requires: ['plough'], stage: 0, effects: [{ kind: 'production', building: 'olivegrove', mult: 1.25 }] },
   { id: 'screwPress', name: 'Screw Press', desc: 'Oil presses work 50% faster.', branch: 'farming', tier: 2, cost: { gold: 430, planks: 50 }, requires: ['grafting'], stage: 1, effects: [{ kind: 'production', building: 'oilpress', mult: 1.5 }] },
-  { id: 'irrigation', name: 'Irrigation', desc: 'Channels from the springs: barley fields and olive groves grow 30% more.', branch: 'farming', tier: 3, cost: { gold: 660, stone: 180 }, requires: ['screwPress'], stage: 2, effects: [{ kind: 'production', building: 'garden', mult: 1.3 }, { kind: 'production', building: 'olivegrove', mult: 1.3 }] },
-  { id: 'cropRotation', name: 'Crop Rotation', desc: 'Barley fields grow 50% more.', branch: 'farming', tier: 4, cost: { gold: 840, wisdom: 30 }, requires: ['irrigation'], stage: 4, effects: [{ kind: 'production', building: 'garden', mult: 1.5 }] },
+  { id: 'irrigation', name: 'Irrigation', desc: 'Channels from the springs: barley fields and olive groves grow 30% more.', branch: 'farming', tier: 3, cost: { gold: 660, stone: 180 }, requires: ['screwPress'], twin: 'terraces', stage: 2, effects: [{ kind: 'production', building: 'garden', mult: 1.3 }, { kind: 'production', building: 'olivegrove', mult: 1.3 }] },
+  { id: 'terraces', name: 'Beach Terraces', desc: 'Soil carried to the shore: every crop, and sheepfolds too, can stand on sand.', branch: 'farming', tier: 3, cost: { gold: 660, stone: 180 }, requires: ['screwPress'], twin: 'irrigation', stage: 2, effects: [{ kind: 'sandFarms' }] },
+  { id: 'cropRotation', name: 'Companion Crops', desc: 'Barley fields grow 80% more beside an olive grove, an orchard or a vineyard.', branch: 'farming', tier: 4, cost: { gold: 840, wisdom: 30 }, requires: ['irrigation'], stage: 4, effects: [{ kind: 'companions', building: 'garden', mult: 1.8 }] },
   { id: 'granaries', name: 'Granaries', desc: 'Grain kept dry in sealed jars: people eat 25% less food.', branch: 'farming', tier: 5, cost: { gold: 1750, terracotta: 180, wisdom: 70 }, requires: ['cropRotation'], stage: 5, effects: [{ kind: 'foodUse', mult: 0.75 }] },
 
   // Sea & trade: fishing, harbors and prices
   { id: 'coinage', name: 'Coinage', desc: 'Harbors ship 25% more goods, sold or bought.', branch: 'sea', tier: 0, cost: { gold: 40 }, requires: [], stage: 0, effects: [{ kind: 'sell', mult: 1.25 }] },
   { id: 'fishingNets', name: 'Fishing Nets', desc: 'Fishing huts catch 50% more fish.', branch: 'sea', tier: 1, cost: { gold: 80, wood: 50 }, requires: ['coinage'], stage: 0, effects: [{ kind: 'production', building: 'fishery', mult: 1.5 }] },
   { id: 'merchantShips', name: 'Merchant Ships', desc: 'Harbors ship 25% more goods, and new trade routes cost half.', branch: 'sea', tier: 2, cost: { gold: 260, planks: 50 }, requires: ['fishingNets'], stage: 1, effects: [{ kind: 'sell', mult: 1.25 }, { kind: 'routeCost', mult: 0.5 }] },
-  { id: 'tradeLeague', name: 'Trade League', desc: 'Harbors ship 50% more goods, and partners sell to you 15% cheaper.', branch: 'sea', tier: 3, cost: { gold: 1300, oil: 45 }, requires: ['merchantShips'], stage: 3, effects: [{ kind: 'sell', mult: 1.5 }, { kind: 'buyPrice', mult: 0.85 }] },
-  { id: 'stampedAmphorae', name: 'Stamped Amphorae', desc: 'Trusted seals on every jar: olive oil and terracotta are worth 30% more.', branch: 'sea', tier: 4, cost: { gold: 1400, terracotta: 110, wisdom: 30 }, requires: ['tradeLeague'], stage: 4, effects: [{ kind: 'price', res: 'oil', mult: 1.3 }, { kind: 'price', res: 'terracotta', mult: 1.3 }] },
+  { id: 'tradeLeague', name: 'Trade League', desc: 'Harbors ship 50% more goods, and partners sell to you 15% cheaper.', branch: 'sea', tier: 3, cost: { gold: 1300, oil: 45 }, requires: ['merchantShips'], twin: 'colony', stage: 3, effects: [{ kind: 'sell', mult: 1.5 }, { kind: 'buyPrice', mult: 0.85 }] },
+  { id: 'colony', name: 'Colony', desc: 'A daughter city over the sea sends free wood and copper ore to each harbor.', branch: 'sea', tier: 3, cost: { gold: 1300, bread: 120 }, requires: ['merchantShips'], twin: 'tradeLeague', stage: 3, effects: [{ kind: 'byproduct', building: 'harbor', res: 'wood', rate: 0.5 }, { kind: 'byproduct', building: 'harbor', res: 'ore', rate: 0.2 }] },
+  { id: 'stampedAmphorae', name: 'Stamped Amphorae', desc: 'Trusted seals on every jar: olive oil and terracotta are worth 20% more, and requests pay 50% more.', branch: 'sea', tier: 4, cost: { gold: 1400, terracotta: 110, wisdom: 30 }, requires: ['tradeLeague'], stage: 4, effects: [{ kind: 'price', res: 'oil', mult: 1.2 }, { kind: 'price', res: 'terracotta', mult: 1.2 }, { kind: 'requestPay', mult: 1.5 }] },
   { id: 'astronomy', name: 'Astronomy', desc: 'Sailors steer by the stars: harbors ship 30% more goods.', branch: 'sea', tier: 5, cost: { gold: 2800, wisdom: 140 }, requires: ['stampedAmphorae', 'mathematics'], stage: 5, effects: [{ kind: 'sell', mult: 1.3 }] },
 
   // Transport: carriers and roads
@@ -1135,15 +1157,17 @@ export const TECHS: TechDef[] = [
   { id: 'wheel', name: 'Ox Carts', desc: 'Carts on wheels haul even more per trip.', branch: 'transport', tier: 2, cost: { gold: 310, planks: 35 }, requires: ['waystations'], stage: 1, effects: [{ kind: 'transport', tier: 2 }] },
   { id: 'pavedRoads', name: 'Paved Roads', desc: 'Stone-paved streets: 4 more road tiles before long hauls lose output.', branch: 'transport', tier: 3, cost: { gold: 660, stone: 260 }, requires: ['wheel'], stage: 2, effects: [{ kind: 'haulFree', add: 4 }] },
   { id: 'horseCarts', name: 'Horse Carts', desc: 'Fast horse carts: distance barely matters.', branch: 'transport', tier: 4, cost: { gold: 1550, oil: 55 }, requires: ['pavedRoads'], stage: 3, effects: [{ kind: 'transport', tier: 3 }] },
-  { id: 'diolkos', name: 'Diolkos', desc: 'A paved trackway across the island: 5 more road tiles before long hauls lose output.', branch: 'transport', tier: 5, cost: { gold: 2800, stone: 700, bronze: 100 }, requires: ['horseCarts'], stage: 5, effects: [{ kind: 'haulFree', add: 5 }] },
+  { id: 'diolkos', name: 'Diolkos', desc: 'A paved trackway across the island: 3 more road tiles before long hauls lose output, and the Great Temple rises 50% faster.', branch: 'transport', tier: 5, cost: { gold: 2800, stone: 700, bronze: 100 }, requires: ['horseCarts'], stage: 5, effects: [{ kind: 'haulFree', add: 3 }, { kind: 'wonderSpeed', mult: 1.5 }] },
 
   // Civic life: homes, people and building
   { id: 'courtyards', name: 'Courtyard Houses', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 0, cost: { gold: 50 }, requires: [], stage: 0, effects: [{ kind: 'housing', add: 2 }] },
-  { id: 'festivals', name: 'Festivals', desc: 'Feasts for the gods draw settlers: the population grows twice as fast.', branch: 'civic', tier: 1, cost: { gold: 100, bread: 60 }, requires: ['courtyards'], stage: 0, effects: [{ kind: 'growth', mult: 2 }] },
-  { id: 'wells', name: 'Public Wells', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 2, cost: { gold: 340, stone: 70 }, requires: ['festivals'], stage: 2, effects: [{ kind: 'housing', add: 2 }] },
+  { id: 'festivals', name: 'Guest-friendship', desc: 'Every stranger is under the protection of Zeus: the population grows twice as fast.', branch: 'civic', tier: 1, cost: { gold: 100, bread: 60 }, requires: ['courtyards'], stage: 0, effects: [{ kind: 'growth', mult: 2 }] },
+  { id: 'wells', name: 'Public Wells', desc: 'Each cottage houses 2 more people.', branch: 'civic', tier: 2, cost: { gold: 340, stone: 70 }, requires: ['festivals'], twin: 'sacredGroves', stage: 2, effects: [{ kind: 'housing', add: 2 }] },
+  { id: 'sacredGroves', name: 'Sacred Groves', desc: 'Shade, springs and altars among the houses: every cottage is 25% happier.', branch: 'civic', tier: 2, cost: { gold: 340, wood: 140 }, requires: ['festivals'], twin: 'wells', stage: 2, effects: [{ kind: 'mood', add: 25 }] },
   { id: 'guilds', name: 'Builders\' Guilds', desc: 'Skilled builders: every building costs 15% less.', branch: 'civic', tier: 3, cost: { gold: 770, planks: 130 }, requires: ['wells', 'masonry'], stage: 2, effects: [{ kind: 'buildCost', mult: 0.85 }] },
-  { id: 'democracy', name: 'Democracy', desc: 'Citizens vote in the assembly: all buildings produce 10% more.', branch: 'civic', tier: 4, cost: { gold: 1700, wisdom: 55 }, requires: ['guilds', 'philosophy'], stage: 4, effects: [{ kind: 'allProduction', mult: 1.1 }] },
-  { id: 'theater', name: 'Theater', desc: 'Cottages house 2 more people and all buildings produce 5% more.', branch: 'civic', tier: 5, cost: { gold: 3150, stone: 700, wisdom: 120 }, requires: ['democracy'], stage: 6, effects: [{ kind: 'housing', add: 2 }, { kind: 'allProduction', mult: 1.05 }] },
+  { id: 'democracy', name: 'Democracy', desc: 'Citizens vote in the assembly: the happier they are, the more all buildings produce, up to 25%.', branch: 'civic', tier: 4, cost: { gold: 1700, wisdom: 55 }, requires: ['guilds', 'philosophy'], twin: 'tyranny', stage: 4, effects: [{ kind: 'happyOutput', max: 0.25 }] },
+  { id: 'tyranny', name: 'Tyranny', desc: 'One man rules: all buildings produce 15% more, but happiness stops at 40%.', branch: 'civic', tier: 4, cost: { gold: 2300, bronze: 40 }, requires: ['guilds', 'philosophy'], twin: 'democracy', stage: 4, effects: [{ kind: 'allProduction', mult: 1.15 }, { kind: 'moodCap', max: 40 }] },
+  { id: 'theater', name: 'Great Dionysia', desc: 'Poets compete before the whole city: feasts last twice as long, the rest after them is halved, and cottages house 2 more people.', branch: 'civic', tier: 5, cost: { gold: 3150, stone: 700, wisdom: 120 }, requires: ['democracy'], stage: 6, effects: [{ kind: 'feast', lasts: 2, rest: 0.5 }, { kind: 'housing', add: 2 }] },
 
   // Learning: omens, papyrus, scrolls and wisdom
   { id: 'oracle', name: 'Oracle', desc: 'A priestess reads the will of the gods in the laurel smoke: offerings at the Sanctuary cost 20% less.', branch: 'learning', tier: 0, cost: { gold: 90, olives: 30 }, requires: [], stage: 1, effects: [{ kind: 'offeringCost', mult: 0.8 }] },
@@ -1151,7 +1175,8 @@ export const TECHS: TechDef[] = [
   { id: 'inkRecipes', name: 'Ink Recipes', desc: 'Better soot ink: scriptoria copy 30% more scrolls.', branch: 'learning', tier: 2, cost: { gold: 340, oil: 35 }, requires: ['writing'], stage: 4, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.3 }] },
   { id: 'philosophy', name: 'Philosophy', desc: 'All buildings produce 10% more.', branch: 'learning', tier: 3, cost: { gold: 880, wisdom: 35 }, requires: ['inkRecipes'], stage: 4, effects: [{ kind: 'allProduction', mult: 1.1 }] },
   { id: 'mathematics', name: 'Mathematics', desc: 'Schools and the Academy produce 50% more wisdom.', branch: 'learning', tier: 4, cost: { gold: 1400, wisdom: 70 }, requires: ['philosophy'], stage: 5, effects: [{ kind: 'production', building: 'school', mult: 1.5 }, { kind: 'production', building: 'academy', mult: 1.5 }] },
-  { id: 'library', name: 'Great Library', desc: 'Scriptoria copy 50% more scrolls and papyrus is worth 50% more.', branch: 'learning', tier: 5, cost: { gold: 2450, scrolls: 140, wisdom: 110 }, requires: ['mathematics'], stage: 6, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.5 }, { kind: 'price', res: 'paper', mult: 1.5 }] },
+  { id: 'library', name: 'Great Library', desc: 'Scriptoria copy 50% more scrolls and papyrus is worth 50% more.', branch: 'learning', tier: 5, cost: { gold: 2450, scrolls: 140, wisdom: 110 }, requires: ['mathematics'], twin: 'sophists', stage: 6, effects: [{ kind: 'production', building: 'scriptorium', mult: 1.5 }, { kind: 'price', res: 'paper', mult: 1.5 }] },
+  { id: 'sophists', name: 'Sophists', desc: 'Teachers of eloquence, paid by the lesson: schools also earn drachmae.', branch: 'learning', tier: 5, cost: { gold: 2450, scrolls: 100, wisdom: 110 }, requires: ['mathematics'], twin: 'library', stage: 6, effects: [{ kind: 'byproduct', building: 'school', res: 'gold', rate: 2 }] },
 
   // Household: bread, figs, wool and cloth, wine
   { id: 'donkeyMills', name: 'Donkey Mills', desc: 'A donkey at the millstone instead of hand querns: mills grind 50% more.', branch: 'household', tier: 0, cost: { gold: 45 }, requires: [], stage: 0, effects: [{ kind: 'production', building: 'mill', mult: 1.5 }] },
@@ -1170,6 +1195,11 @@ export const TECHS: TechDef[] = [
   { id: 'triremes', name: 'Trireme Patrols', desc: 'Warships with bronze rams: attacks come half as often and expeditions sail 50% faster.', branch: 'war', tier: 5, cost: { gold: 2600, planks: 300, bronze: 90 }, requires: ['strategoi'], stage: 5, effects: [{ kind: 'raidInterval', mult: 2 }, { kind: 'fleetSpeed', mult: 1.5 }] },
   { id: 'hegemony', name: 'Hegemony', desc: 'You lead a league of cities: soldiers fight 30% stronger and expeditions bring back 50% more loot.', branch: 'war', tier: 6, cost: { gold: 4000, bronze: 120, wisdom: 90 }, requires: ['triremes'], stage: 6, effects: [{ kind: 'soldierStrength', mult: 1.3 }, { kind: 'expeditionLoot', mult: 1.5 }] },
 ];
+/** How many of them one town can make: of two twins, only one. */
+export const TECHS_TO_FIND = TECHS.length - TECHS.filter((t) => t.twin).length / 2;
+/** Crops that keep each other company in the fields. */
+export const CROPS: ReadonlySet<BuildingId> = new Set(['garden', 'olivegrove', 'orchard', 'vineyard']);
+
 
 // ---------------- boons of the gods ----------------
 

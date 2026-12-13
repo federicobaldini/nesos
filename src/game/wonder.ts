@@ -64,7 +64,7 @@ export class Wonder {
   /** The builders work on, whether or not the player is there; but a phase is finished only under their eyes (see `tick`). */
   work(dt: number) {
     const b = this.building;
-    if (b && !isResting(b) && b.status === 'ok') b.wonder.left = Math.max(LAST_MOMENT, b.wonder.left - dt * b.eff);
+    if (b && !isResting(b) && b.status === 'ok') b.wonder.left = Math.max(LAST_MOMENT, b.wonder.left - dt * b.eff * this.game.bonuses.wonderSpeed);
   }
 
   tick() {

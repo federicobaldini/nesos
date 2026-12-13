@@ -29,8 +29,8 @@ function sourcesAt(felt: Building[], x: number, y: number) {
 /** Happiness (0-1) of a cottage that feels these kinds of building. */
 export function happinessOf(town: Town, sources: MoodSource[]) {
   if (town.feasting) return 1;
-  const sum = sources.reduce((n, s) => n + s.amount, town.cheer);
-  return Math.max(0, Math.min(100, sum)) / 100;
+  const sum = sources.reduce((n, s) => n + s.amount, town.cheer + town.bonuses.mood);
+  return Math.max(0, Math.min(town.bonuses.moodCap, sum)) / 100;
 }
 
 /** Cottages a building of a type would reach from (x, y). */

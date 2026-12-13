@@ -39,9 +39,12 @@ export function startSave(): SaveData {
   return blankSave(0);
 }
 
+/** Every discovery one town can make: the first of each pair to choose from. */
+const ALL_TECHS = TECHS.filter((t, i) => !TECHS.slice(0, i).some((o) => o.twin === t.id)).map((t) => t.id);
+
 /** The whole island built up: every technology, a road grid and buildings of every kind in each block. */
 export function citySave(): SaveData {
-  const game = new Game({ ...blankSave(STAGES.length - 1), techs: TECHS.map((t) => t.id) });
+  const game = new Game({ ...blankSave(STAGES.length - 1), techs: ALL_TECHS });
   layRoads(game);
   fillBlocks(game);
   for (const r of RESOURCE_IDS) game.trade.setMode(r, 'sell');

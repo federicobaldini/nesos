@@ -2,6 +2,7 @@
 import {
   BEACON_SELL_MULT,
   BUILDINGS,
+  CROPS,
   EDIBLES,
   FEAST,
   FOOD_PER_POP,
@@ -10,7 +11,7 @@ import {
   RESOURCE_IDS,
   type ResourceId,
 } from './defs';
-import { foodStock, haulLoss, popCap, type Town } from './town';
+import { foodStock, hasCompanion, haulLoss, outputsOf, popCap, type Town } from './town';
 import { costEntries, crewMult, zeroRes, type Building } from './types';
 import { isResting } from './wonder';
 
@@ -112,11 +113,12 @@ function runBuilding(game: Town, b: Building, morale: number, beacon: boolean, d
   let mult = morale * crewMult(def, b.assigned);
   if (def.workers > 0 && !def.depot && !b.wonder) mult *= 1 - haulLoss(game, b);
   if (def.needsAdjacent) mult *= Math.min(MAX_ADJACENT_NODES, game.adjacentNodes(b.x, b.y, def.needsAdjacent));
-  if (def.produces) mult *= game.bonuses.prodMult(b.type) * game.boons.prodMult(b);
+  if (def.produces) mult *= game.bonuses.prodMult(b.type) * game.boons.prodMult(b) * (1 + game.bonuses.happyOutput * game.happiness.value);
+  if (CROPS.has(b.type) && hasCompanion(game, b)) mult *= game.bonuses.companionMult(b.type);
   if ((def.produces || b.wonder) && game.feasting) mult *= FEAST.prodMult;
   if (def.sells && beacon) mult *= BEACON_SELL_MULT;
   const ratio = def.consumes ? consume(game, def.consumes, mult, dt, flow) : 1;
-  for (const [r, rate] of costEntries(game.boons.outputs(b.type) ?? {})) {
+  for (const [r, rate] of costEntries(outputsOf(game, b.type))) {
     const made = rate * mult * dt * ratio;
     game.res[r] += made;
     flow[r] += made / dt;
