@@ -30,7 +30,8 @@ function scenarios(saves) {
     { name: 'start', save: saves.start, day: 'day' },
     { name: 'city', save: saves.city, day: 'day' },
     { name: 'city-night', save: saves.city, day: 'night' },
-    { name: 'city-pan', save: saves.city, day: 'day', pan: true },
+    { name: 'city-pan', save: saves.city, day: 'day', drive: panFor },
+    { name: 'city-zoom', save: saves.city, day: 'day', drive: zoomFor },
   ];
 }
 
@@ -83,9 +84,9 @@ async function connect(url) {
 }
 
 // ---------- in-page probes ----------
-/** Counts canvas draw calls and the frames that actually drew something, and keeps every canvas for its memory. */
+/** Counts canvas draw calls, times the frames that actually drew something, and keeps every canvas for its memory. */
 const PROBE = `
-  window.__perf = { ops: 0, frames: 0 };
+  window.__perf = { ops: 0, frames: [] };
   window.__canvases = [];
   const create = document.createElement.bind(document);
   document.createElement = (tag, o) => {
@@ -101,8 +102,9 @@ const PROBE = `
   const raf = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (cb) => raf((t) => {
     const before = window.__perf.ops;
+    const start = performance.now();
     cb(t);
-    if (window.__perf.ops > before) window.__perf.frames++;
+    if (window.__perf.ops > before) window.__perf.frames.push(performance.now() - start);
   });
 `;
 
@@ -154,6 +156,25 @@ async function panFor(cdp, sid, ms) {
   }
 }
 
+/** Wheel steps this far apart and this strong sweep the whole zoom range in about a second each way. */
+const WHEEL = { everyMs: 25, delta: 25, stepsEachWay: 40 };
+
+/** Zooms in and out over the city with the wheel. */
+async function zoomFor(cdp, sid, ms) {
+  const end = performance.now() + ms;
+  for (let i = 0; performance.now() < end; i++) {
+    const deltaY = Math.floor(i / WHEEL.stepsEachWay) % 2 ? WHEEL.delta : -WHEEL.delta;
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: VIEWPORT.width / 2, y: VIEWPORT.height / 2, deltaX: 0, deltaY }, sid);
+    await wait(WHEEL.everyMs);
+  }
+}
+
+/** Presses Play with the mouse: a scripted click would leave the sound, which waits for a real one, off. */
+async function pressPlay(cdp, sid) {
+  const at = await evaluate(cdp, sid, `(() => { const r = document.querySelector('[data-action="play"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  for (const type of ['mousePressed', 'mouseReleased']) await cdp.send('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 }, sid);
+}
+
 async function measure(cdp, url, sc) {
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId: sid } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
@@ -164,14 +185,14 @@ async function measure(cdp, url, sc) {
   const loaded = cdp.once('Page.loadEventFired', sid);
   await cdp.send('Page.navigate', { url }, sid);
   await loaded;
-  await evaluate(cdp, sid, `document.querySelector('[data-action="play"]').click()`);
+  await pressPlay(cdp, sid);
   await wait(SETTLE_MS);
 
   const t0 = performance.now();
   const cpu0 = await cpuTimes(cdp);
   const task0 = await metric(cdp, sid, 'TaskDuration');
   const probe0 = await evaluate(cdp, sid, 'window.__perf');
-  if (sc.pan) await panFor(cdp, sid, MEASURE_MS);
+  if (sc.drive) await sc.drive(cdp, sid, MEASURE_MS);
   else await wait(MEASURE_MS);
   const probe1 = await evaluate(cdp, sid, 'window.__perf');
   const task1 = await metric(cdp, sid, 'TaskDuration');
@@ -186,9 +207,12 @@ async function measure(cdp, url, sc) {
   const heap = await metric(cdp, sid, 'JSHeapUsedSize');
   const canvasMB = await evaluate(cdp, sid, CANVAS_MB);
   await cdp.send('Target.closeTarget', { targetId });
+  const times = probe1.frames.slice(probe0.frames.length).sort((a, b) => a - b);
   const pct = (a, b) => Math.round(((b - a) / secs) * 1000) / 10;
   return {
-    fps: Math.round((probe1.frames - probe0.frames) / secs),
+    fps: Math.round(times.length / secs),
+    frameP50Ms: percentile(times, 0.5),
+    frameP99Ms: percentile(times, 0.99),
     drawCallsPerSec: Math.round((probe1.ops - probe0.ops) / secs),
     mainThreadPct: pct(task0, task1),
     rendererCpuPct: pct(cpu0.renderer, cpu1.renderer),
@@ -198,6 +222,9 @@ async function measure(cdp, url, sc) {
     canvasMB,
   };
 }
+
+/** The value `share` of the way up a sorted list, to a tenth. */
+const percentile = (sorted, share) => Math.round(sorted[Math.floor((sorted.length - 1) * share)] * 10) / 10;
 
 /** The middle value of each metric over several runs. */
 function median(results) {
