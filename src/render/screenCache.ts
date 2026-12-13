@@ -1,20 +1,25 @@
-// Offscreen layer a margin larger than the screen: repainted only when stale, shifted while the camera pans.
+// Offscreen layer a margin larger than the screen: repainted only when stale, shifted and stretched while the camera moves.
 import type { Ctx } from './art/primitives';
 import type { Scene } from './view';
 
 /**
- * Screen points painted beyond each edge of the view: a pan shifts the cached image and
- * repaints it only once it runs past this margin, or when the camera comes to rest.
+ * Screen points painted beyond each edge of the view: while the camera moves the cached image is shifted and stretched,
+ * and repainted only once it no longer covers the view, gets too blurred, or the camera comes to rest.
  */
-const PAN_MARGIN = 160;
+const MARGIN = 160;
+/** Most the image is magnified while zooming in before it is painted again. */
+const MAX_STRETCH = 1.25;
+/** Frames the camera holds still before it counts as at rest: wheel steps come further apart than frames. */
+const REST_FRAMES = 4;
 
 export class ScreenCache {
   private canvas = document.createElement('canvas');
   private ctx = this.canvas.getContext('2d')!;
   private key = '';
-  /** Camera position the cache was painted at, and on the previous frame. */
-  private paintedCam = { x: 0, y: 0 };
-  private lastCam = { x: NaN, y: NaN };
+  /** The camera the cache was painted for, and that of the previous frame. */
+  private painted = { x: 0, y: 0, zoom: 1 };
+  private last = { x: NaN, y: NaN, zoom: NaN };
+  private stillFrames = 0;
 
   constructor(private s: Scene) {}
 
@@ -24,38 +29,60 @@ export class ScreenCache {
 
   /**
    * Copies the layer to the screen, first repainting it with `paint` (in world space, culled
-   * against the view grown by the margin) when `key`, the zoom or the screen size changed.
+   * against the view grown by the margin) when `key` or the screen size changed or the image no longer does for the camera.
    */
   draw(key: string, paint: (c: Ctx) => void) {
-    const { cam, w, h, dpr } = this.s;
-    const fullKey = `${key}|${cam.zoom}|${w}|${h}|${dpr}`;
-    const ox = (this.paintedCam.x - cam.x) * cam.zoom;
-    const oy = (this.paintedCam.y - cam.y) * cam.zoom;
-    const resting = cam.x === this.lastCam.x && cam.y === this.lastCam.y;
-    this.lastCam.x = cam.x;
-    this.lastCam.y = cam.y;
-    const outside = Math.abs(ox) > PAN_MARGIN || Math.abs(oy) > PAN_MARGIN;
-    if (fullKey !== this.key || outside || (resting && (ox || oy))) {
-      this.repaint(fullKey, paint);
-      this.blit(0, 0);
-    } else this.blit(ox, oy);
+    const { w, h, dpr } = this.s;
+    const fullKey = `${key}|${w}|${h}|${dpr}`;
+    if (fullKey !== this.key || this.outgrown() || (this.resting() && this.moved())) this.repaint(fullKey, paint);
+    this.blit();
   }
 
-  /** Copies the cache with its centre shifted by (ox, oy) screen points. */
-  private blit(ox: number, oy: number) {
+  private resting() {
+    const { cam } = this.s;
+    const { last } = this;
+    const still = cam.x === last.x && cam.y === last.y && cam.zoom === last.zoom;
+    this.stillFrames = still ? this.stillFrames + 1 : 0;
+    Object.assign(last, { x: cam.x, y: cam.y, zoom: cam.zoom });
+    return this.stillFrames >= REST_FRAMES;
+  }
+
+  private moved() {
+    const { cam } = this.s;
+    const { painted } = this;
+    return cam.x !== painted.x || cam.y !== painted.y || cam.zoom !== painted.zoom;
+  }
+
+  /** How much the image must be stretched for the camera, and the offset of its centre from the screen's, in screen points. */
+  private placement() {
+    const { cam } = this.s;
+    const { painted } = this;
+    return { stretch: cam.zoom / painted.zoom, ox: (painted.x - cam.x) * cam.zoom, oy: (painted.y - cam.y) * cam.zoom };
+  }
+
+  /** The image no longer covers the view, or is magnified too much. */
+  private outgrown() {
+    const { w, h } = this.s;
+    const { stretch, ox, oy } = this.placement();
+    const spare = (size: number) => (size / 2 + MARGIN) * stretch - size / 2;
+    return stretch > MAX_STRETCH || Math.abs(ox) > spare(w) || Math.abs(oy) > spare(h);
+  }
+
+  private blit() {
     const { ctx, dpr } = this.s;
-    const pad = marginPixels(dpr);
+    const { stretch, ox, oy } = this.placement();
+    const w = this.canvas.width * stretch;
+    const h = this.canvas.height * stretch;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(this.canvas, ox * dpr - pad, oy * dpr - pad);
+    ctx.drawImage(this.canvas, (ctx.canvas.width - w) / 2 + ox * dpr, (ctx.canvas.height - h) / 2 + oy * dpr, w, h);
     ctx.restore();
   }
 
   private repaint(key: string, paint: (c: Ctx) => void) {
     const { ctx, cam, view, dpr } = this.s;
     this.key = key;
-    this.paintedCam.x = cam.x;
-    this.paintedCam.y = cam.y;
+    Object.assign(this.painted, { x: cam.x, y: cam.y, zoom: cam.zoom });
     const pad = marginPixels(dpr);
     const w = ctx.canvas.width + pad * 2;
     const h = ctx.canvas.height + pad * 2;
@@ -67,7 +94,7 @@ export class ScreenCache {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, w, h);
     c.setTransform(new DOMMatrix().translate(pad, pad).multiply(ctx.getTransform()));
-    const m = PAN_MARGIN / cam.zoom;
+    const m = MARGIN / cam.zoom;
     view.x0 -= m;
     view.y0 -= m;
     view.x1 += m;
@@ -80,4 +107,4 @@ export class ScreenCache {
   }
 }
 
-const marginPixels = (dpr: number) => Math.round(PAN_MARGIN * dpr);
+const marginPixels = (dpr: number) => Math.round(MARGIN * dpr);
