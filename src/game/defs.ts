@@ -841,7 +841,7 @@ export interface StageDef {
   agora: AgoraLook;
 }
 
-export type AgoraLook = 'camp' | 'megaron' | 'stoa' | 'temple';
+export type AgoraLook = 'camp' | 'megaron' | 'stoa' | 'greatStoa';
 
 export const STAGES: StageDef[] = [
   { name: 'Camp', radius: 5.3, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '', agora: 'camp' },
@@ -850,7 +850,7 @@ export const STAGES: StageDef[] = [
   { name: 'Market Town', radius: 12.8, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, Baths, Bronze Statue, more land', agora: 'stoa' },
   { name: 'Town', radius: 15.3, cost: { bronze: 50, scrolls: 30, wisdom: 25, gold: 2000 }, unlocks: 'Scriptorium, School, Theatre, more land', agora: 'stoa' },
   { name: 'City', radius: 17.8, cost: { terracotta: 150, bronze: 80, wisdom: 60, gold: 4000 }, unlocks: 'Beacon Tower, more land', agora: 'stoa' },
-  { name: 'Polis', radius: 99, cost: null, unlocks: 'Academy, the Great Temple, the whole island', agora: 'temple' },
+  { name: 'Polis', radius: 99, cost: null, unlocks: 'Academy, the Great Temple, the whole island', agora: 'greatStoa' },
 ];
 
 // ---------------- the Great Temple ----------------

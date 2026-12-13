@@ -172,16 +172,6 @@ export function pediment(ctx: Ctx, x: number, y: number, a: number, b: number, r
   for (const [px, py] of [[lx, ly], [ax, ay], [fx, fy]]) circle(ctx, px, py - 1, 1.3, PAL.ochre);
 }
 
-export function statue(ctx: Ctx, x: number, y: number) {
-  box(ctx, x, y, 0.12, 7, PAL.marble);
-  const top = y - 7;
-  ctx.fillStyle = '#a07a45';
-  ctx.fillRect(x - 2, top - 10, 4, 10);
-  circle(ctx, x, top - 12, 2.2, '#a07a45');
-  ctx.fillRect(x + 1, top - 10, 5, 1.5);
-}
-
-
 /** Olive tree: a short thick trunk forking under a low, wide silvery crown. */
 export function oliveTree(ctx: Ctx, x: number, y: number, t: number, s = 1) {
   poly(ctx, [x - 2.4 * s, y, x - 1.2 * s, y - 3.5 * s, x - 4 * s, y - 8 * s, x - 2 * s, y - 8 * s, x + 0.2 * s, y - 5 * s, x + 2.4 * s, y - 8 * s, x + 4 * s, y - 8 * s, x + 1.4 * s, y - 3.5 * s, x + 2.4 * s, y], '#7d6a55');

@@ -1,9 +1,10 @@
-// Art for homes, the Agora and civic buildings: houses, learning, the beacon tower and the sanctuary.
+// Art for homes and civic buildings: houses, learning, the beacon tower and the sanctuary.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
+import { drawAgora } from './agora';
 import { drawPerson } from './people';
-import { STAGES, type AgoraLook, type BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, poly, diamond, box, block, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, smoke, line, drum, type Ctx } from './primitives';
-import { logs, amphora, column, colonnade, pediment, statue, oliveTree, fire } from './props';
+import { STAGES, type BuildingId } from '../../game/defs';
+import { HW, HH, PAL, shade, poly, diamond, box, block, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, smoke, line, drum, type Ctx } from './primitives';
+import { amphora, column, colonnade, pediment, oliveTree, fire } from './props';
 
 /** House looks: each cottage picks one from its variant, with a warm or white wall on top. */
 const HOUSE_FORMS = 5;
@@ -220,55 +221,6 @@ function drawLighthouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingAr
     poly(ctx, [x - 6, top - 3, x + 6, top - 3, x + Math.sin(t * 9) * 2, top - 18 * f], '#ff8c2a');
     poly(ctx, [x - 3, top - 3, x + 3, top - 3, x + Math.sin(t * 11), top - 10 * f], '#ffe066');
   }
-}
-
-function drawAgora(ctx: Ctx, x: number, y: number, t: number, look: AgoraLook) {
-  if (look === 'camp') {
-    // settlers' camp: striped tent + campfire
-    groundShadow(ctx, x - 4, y - 2, 0.5);
-    pyramid(ctx, x - 5, y - 2, 0.5, 26, '#f3ead8');
-    for (let i = 0; i < 3; i++) {
-      const u = 0.15 + i * 0.3;
-      poly(ctx, [x - 5 - 16 + u * 16, y - 2 + u * 8, x - 5 - 16 + (u + 0.12) * 16, y - 2 + (u + 0.12) * 8, x - 5, y - 28], 'rgba(207,106,67,0.85)');
-    }
-    poly(ctx, [x - 5, y - 2 + 8, x - 1, y - 2 + 6, x - 5, y - 18], '#5a4434');
-    logs(ctx, x + 12, y + 6);
-    const f = 1 + Math.sin(t * 14) * 0.15;
-    poly(ctx, [x + 10, y + 5, x + 18, y + 5, x + 14 + Math.sin(t * 9), y - 9 * f], '#ff8c2a');
-    poly(ctx, [x + 12, y + 5, x + 16, y + 5, x + 14 + Math.sin(t * 11), y - 3 * f], '#ffe066');
-    return;
-  }
-  if (look === 'megaron') {
-    // megaron: hall with a two-column porch
-    groundShadow(ctx, x, y, 0.7);
-    box(ctx, x + 2, y - 1, 0.5, 16, PAL.plaster);
-    leftRect(ctx, x + 2, y - 1, 0.5, 0.35, 0.65, 0, 10, PAL.woodDark);
-    colonnade(ctx, x, y, 0.68, 16, 2, 'left');
-    gable(ctx, x, y - 16, 0.68, 10, PAL.terracotta, PAL.marble);
-    return;
-  }
-  if (look === 'stoa') {
-    // agora with a stoa and a bronze statue
-    groundShadow(ctx, x, y, 0.85);
-    box(ctx, x + 3, y - 2, 0.6, 15, PAL.plasterWarm);
-    colonnade(ctx, x, y, 0.8, 15, 5, 'left');
-    gable(ctx, x, y - 15, 0.8, 9, PAL.terracotta, PAL.marble);
-    statue(ctx, x + 18, y + 8);
-    return;
-  }
-  // marble temple on a stepped base, painted frieze, tiled roof
-  groundShadow(ctx, x, y, 1);
-  box(ctx, x, y, 0.95, 3, PAL.marbleShade);
-  box(ctx, x, y - 3, 0.88, 3, '#e8e2d6');
-  const base = y - 6;
-  box(ctx, x, base, 0.6, 24, PAL.plasterWarm);
-  colonnade(ctx, x, base, 0.82, 24, 4);
-  const top = base - 24;
-  box(ctx, x, top, 0.86, 5, PAL.marble);
-  leftRect(ctx, x, top, 0.86, 0, 1, 1.5, 3.5, PAL.aegean);
-  rightRect(ctx, x, top, 0.86, 0, 1, 1.5, 3.5, PAL.terracottaDark);
-  gable(ctx, x, top - 5, 0.86, 10, PAL.terracotta, PAL.marble);
-  flag(ctx, x + 14, top - 14, 10, PAL.aegean, t);
 }
 
 /** Marble temple facing front-left: a stepped base, columns before the cella and along its side, a painted pediment. */

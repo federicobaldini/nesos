@@ -1,7 +1,7 @@
 // Art for the Great Temple, three tiles a side, as it rises phase by phase: foundations, colonnade, walls and roof, sculptures, and the goddess before it.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import type { BuildingId } from '../../game/defs';
-import { PAL, shade, poly, block, circle, diamond, drum, groundShadow, line, type Ctx } from './primitives';
+import { PAL, shade, at, poly, block, circle, diamond, drum, groundShadow, line, type Ctx } from './primitives';
 import { column, logs, pediment } from './props';
 
 const GOLD = '#e8b84a';
@@ -15,9 +15,6 @@ const COLUMN_H = 38;
 const COLUMNS = { front: 6, side: 9 };
 /** The temple stands back from the middle of its site, leaving a court for the altar and the statue. */
 const SET_BACK = { x: 6, y: -3 };
-
-/** A point `u` px toward the bottom right and `v` px toward the top right of (x, y) on the ground. */
-const at = (x: number, y: number, u: number, v: number): [number, number] => [x + u + v, y + (u - v) / 2];
 
 const spread = (n: number, half: number) => Array.from({ length: n }, (_, i) => -half + (2 * half * i) / (n - 1));
 

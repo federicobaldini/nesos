@@ -66,6 +66,23 @@ export function diamondPath(ctx: Ctx, x: number, y: number, k: number) {
   ctx.closePath();
 }
 
+/** A point `u` px toward the bottom right and `v` px toward the top right of (x, y) on the ground; a tile reaches 16 px each way. */
+export const at = (x: number, y: number, u: number, v: number): [number, number] => [x + u + v, y + (u - v) / 2];
+
+/** Upright panel facing the bottom left, from u0 to u1 at depth v, between heights h0 and h1. */
+export function panelLeft(ctx: Ctx, x: number, y: number, u0: number, u1: number, v: number, h0: number, h1: number, color: string) {
+  const [ax, ay] = at(x, y, u0, v);
+  const [bx, by] = at(x, y, u1, v);
+  poly(ctx, [ax, ay - h0, bx, by - h0, bx, by - h1, ax, ay - h1], color);
+}
+
+/** Upright panel facing the bottom right, from v0 to v1 at u, between heights h0 and h1. */
+export function panelRight(ctx: Ctx, x: number, y: number, u: number, v0: number, v1: number, h0: number, h1: number, color: string) {
+  const [ax, ay] = at(x, y, u, v0);
+  const [bx, by] = at(x, y, u, v1);
+  poly(ctx, [ax, ay - h0, bx, by - h0, bx, by - h1, ax, ay - h1], color);
+}
+
 /** Isometric box standing on ground point (x, y), footprint scale k, height h. */
 export function box(ctx: Ctx, x: number, y: number, k: number, h: number, color: string) {
   const hw = HW * k;
@@ -85,14 +102,6 @@ export function block(ctx: Ctx, x: number, y: number, a: number, b: number, h: n
   poly(ctx, [...left, ...front, ...up(front), ...up(left)], shade(color, 0.94));
   poly(ctx, [...front, ...right, ...up(right), ...up(front)], shade(color, 0.74));
   poly(ctx, [...up(left), ...up(front), ...up(right), ...up(back)], shade(color, 1.06));
-}
-
-/** Pyramid roof whose base sits at (x, y). */
-export function pyramid(ctx: Ctx, x: number, y: number, k: number, rh: number, color: string) {
-  const hw = HW * k;
-  const hh = HH * k;
-  poly(ctx, [x - hw, y, x, y + hh, x, y - rh], shade(color, 0.98));
-  poly(ctx, [x, y + hh, x + hw, y, x, y - rh], shade(color, 0.72));
 }
 
 /** Gable roof whose base sits at (x, y); ridge runs toward the bottom-right. */
