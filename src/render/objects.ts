@@ -4,7 +4,7 @@ import type { Rival } from '../game/rivals';
 import { tileCoords, type Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
 import { artFps, artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
-import { drawNode } from './art/nodes';
+import { CROWN_HEIGHT, breeze, drawNode } from './art/nodes';
 import { ruin } from './art/props';
 import { PAL, flag } from './art/primitives';
 import { borderWall } from './art/walls';
@@ -38,10 +38,10 @@ const GHOST_ALPHA = 0.6;
 /** The rival's flag flies beside its Agora: offset from the Agora's anchor and pole height, in pixels. */
 const RIVAL_FLAG = { x: 22, y: 4, h: 40 };
 /**
- * Trees and rocks on the rival islands stand still and come in this many looks of each kind, so each is one stamp
- * from the sprite cache: those islands now fill the edges of the screen, and drawing them shape by shape cost thousands of draw calls.
+ * Trees and rocks come in this many looks of each kind, so each is one stamp from the sprite cache instead of several shapes.
+ * Twenty, so that the shares at which `drawNode` changes species (0.35, 0.5, 0.75) fall between two looks.
  */
-const RIVAL_NODE_LOOKS = 16;
+const NODE_LOOKS = 20;
 /** Half a border wall's thickness, as a share of a tile. */
 const WALL_THICK = 0.1;
 /** Share of the border's stretches that carry a tower. */
@@ -125,14 +125,14 @@ export class ObjectLayer {
     const p = iso(tile.x, tile.y);
     const gy = p.y - this.s.lift[i];
     if (!this.visible(p.x, gy)) return null;
-    const wob = this.wobbleOffset(i, t);
+    const lean = breeze(node, tile.rnd, t) + this.wobbleOffset(i, t);
     const fade = this.s.highlight.size > 0;
     return {
       d: tile.x + tile.y,
       x: tile.x,
       fn: () => {
         if (fade) ctx.globalAlpha = FADED_NODE;
-        drawNode(ctx, node, p.x, gy, tile.rnd, wob, t);
+        this.stampNode(node, tile.rnd, p.x, gy, lean);
         ctx.globalAlpha = 1;
       },
     };
@@ -172,17 +172,22 @@ export class ObjectLayer {
   private stamp(type: BuildingId, opts: BuildingArtOpts, t: number) {
     const { ctx } = this.s;
     const zoom = this.s.cam.zoom * this.s.dpr;
-    const motion = artMotion(type, opts.working);
+    const motion = artMotion(type, opts);
     if (motion === 'still') this.sprites.draw(ctx, artKey(type, opts), 0, 0, zoom, (c) => drawBuilding(c, type, 0, 0, 0, opts));
     else if (motion === 'shared') this.moving.draw(ctx, artKey(type, opts), 0, 0, t, artFps(type), zoom, (c, ft) => drawBuilding(c, type, 0, 0, ft, opts));
     else drawBuilding(ctx, type, 0, 0, t, opts);
   }
 
-  /** A still tree, rock, bush or copper vein from the sprite cache, in one of a few looks. */
-  private stampNode(node: NodeType, rnd: number, x: number, y: number) {
-    const look = Math.floor(rnd * RIVAL_NODE_LOOKS);
-    const r = (look + 0.5) / RIVAL_NODE_LOOKS;
-    this.sprites.draw(this.s.ctx, `node:${node}:${look}`, x, y, this.s.cam.zoom * this.s.dpr, (c) => drawNode(c, node, 0, 0, r, 0, 0));
+  /** A tree, rock, bush or copper vein from the sprite cache, in one of a few looks, its top leaning sideways by `lean` world pixels. */
+  private stampNode(node: NodeType, rnd: number, x: number, y: number, lean = 0) {
+    const { ctx } = this.s;
+    const look = Math.floor(rnd * NODE_LOOKS);
+    const r = (look + 0.5) / NODE_LOOKS;
+    // slanting the image about its foot moves the crown and keeps the trunk planted
+    const slant = -lean / CROWN_HEIGHT;
+    if (lean) ctx.transform(1, 0, slant, 1, -slant * y, 0);
+    this.sprites.draw(ctx, `node:${node}:${look}`, x, y, this.s.cam.zoom * this.s.dpr, (c) => drawNode(c, node, 0, 0, r));
+    if (lean) ctx.transform(1, 0, -slant, 1, slant * y, 0);
   }
 
   /**
