@@ -1,7 +1,7 @@
 // Art for the household economy: fig orchard, vineyard, sheepfold, mill, winery and weaver.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import type { BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, poly, diamond, box, dome, gable, hipRoof, openShed, wall, door, circle, groundShadow, smoke, drum, disc, type Ctx } from './primitives';
+import { HW, HH, PAL, shade, poly, diamond, box, block, leftRect, line, dome, gable, hipRoof, openShed, wall, door, circle, groundShadow, smoke, drum, disc, type Ctx } from './primitives';
 import { amphora, sack } from './props';
 
 /** Screen point at grid offset (a, b) of a tile footprint with scale k, both in -0.5..0.5. */
@@ -78,53 +78,102 @@ function drawVineyard(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtO
   }
 }
 
-function sheep(ctx: Ctx, x: number, y: number, t: number, phase: number, working: boolean) {
-  const nod = working ? Math.max(0, Math.sin(t * 1.4 + phase)) * 1.5 : 0;
-  ctx.fillStyle = '#5a4434';
-  ctx.fillRect(x - 3, y - 2, 1, 3);
-  ctx.fillRect(x + 2, y - 2, 1, 3);
+const WOOL = '#f4eee0';
+const DARK_WOOL = '#7a6250';
+
+/** A sheep looking left (facing -1) or right (1), lowering its head to graze while the fold works. */
+function sheep(ctx: Ctx, x: number, y: number, facing: number, wool: string, graze: number) {
+  ctx.fillStyle = 'rgba(60,50,20,0.2)';
   ctx.beginPath();
-  ctx.ellipse(x, y - 4, 4.6, 3.2, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#f4eee0';
+  ctx.ellipse(x, y + 0.6, 5, 1.8, 0, 0, Math.PI * 2);
   ctx.fill();
-  circle(ctx, x - 1, y - 5.5, 2, '#fbf7ee');
-  const hx = phase % 2 > 1 ? x + 5 : x - 5;
-  circle(ctx, hx, y - 4 + nod, 1.8, '#3a2c25');
+  ctx.fillStyle = '#4a382d';
+  for (const dx of [-3, -1.2, 1.4, 3]) ctx.fillRect(x + dx - 0.45, y - 2.5, 0.9, 3);
+  // fleece: the shaded underside, then the curls in the light
+  ctx.beginPath();
+  ctx.ellipse(x, y - 4.2, 4.8, 2.9, 0, 0, Math.PI * 2);
+  ctx.fillStyle = shade(wool, 0.84);
+  ctx.fill();
+  for (const [dx, dy, r] of [[-2.8, -4.9, 2.1], [2.8, -4.9, 2.1], [0, -5.5, 2.6]]) circle(ctx, x + dx, y + dy, r, wool);
+  const hx = x + facing * 5.2;
+  const hy = y - 5.6 + graze * 3;
+  poly(ctx, [hx - facing * 1.6, hy - 1.5, hx + facing * 0.6, hy - 1.3, hx + facing * 1.7, hy + 1.5, hx + facing * 0.4, hy + 2.1, hx - facing * 1.5, hy + 1], '#4a382d');
+  circle(ctx, hx - facing * 0.9, hy - 1.3, 1.3, wool);
 }
 
-/** Low dry-stone wall along the two edges that meet at the back (back = true) or at the front. */
-function penWall(ctx: Ctx, x: number, y: number, k: number, back: boolean) {
-  const hw = HW * k;
-  const hh = HH * k;
-  const pts = back ? [x - hw, y, x, y - hh, x + hw, y] : [x - hw, y, x, y + hh, x + hw, y];
-  ctx.strokeStyle = PAL.rubble;
-  ctx.lineWidth = 3.5;
-  ctx.beginPath();
-  ctx.moveTo(pts[0], pts[1] - 2);
-  ctx.lineTo(pts[2], pts[3] - 2);
-  ctx.lineTo(pts[4], pts[5] - 2);
-  ctx.stroke();
-  ctx.strokeStyle = shade(PAL.rubble, 1.2);
-  ctx.lineWidth = 1;
-  ctx.stroke();
+const PEN = 0.82;
+/** Half the thickness of the pen's walls, in pixels. */
+const PEN_WALL = 1.2;
+/** How far a wall runs past a corner to close it, as a share of its length. */
+const PEN_CORNER = PEN_WALL / (HW * PEN);
+const PEN_STONE = '#c4b89f';
+/** Where the gate opens along the front-left wall, as shares of its length. */
+const GATE = [0.36, 0.62];
+
+/** Dry-stone wall along one edge of the pen, from share u0 to u1 of its length, with the joints between the stones. */
+function penWall(ctx: Ctx, x: number, y: number, edge: 'frontLeft' | 'frontRight' | 'backLeft' | 'backRight', u0: number, u1: number) {
+  const height = 4.5;
+  const hw = HW * PEN;
+  const falling = edge === 'frontLeft' || edge === 'backRight';
+  const slope = falling ? 0.5 : -0.5;
+  const startX = edge === 'frontLeft' || edge === 'backLeft' ? x - hw : x;
+  const startY = edge === 'backRight' ? y - HH * PEN : edge === 'frontRight' ? y + HH * PEN : y;
+  const at = (u: number) => [startX + u * hw, startY + u * hw * slope];
+  const half = ((u1 - u0) * hw) / 2;
+  const [cx, cy] = at((u0 + u1) / 2);
+  block(ctx, cx, cy, falling ? half : PEN_WALL, falling ? PEN_WALL : half, height, PEN_STONE);
+  if (edge.startsWith('back')) return;
+  const joint = shade(PEN_STONE, falling ? 0.76 : 0.58);
+  const stones = Math.round((u1 - u0) * 6);
+  for (let i = 0; i < stones; i++) {
+    const [jx, jy] = at(u0 + ((i + 0.5) / stones) * (u1 - u0));
+    const low = i % 2 ? 0 : height / 2;
+    const foot = jy + PEN_WALL / 2 - low;
+    line(ctx, 0.6, joint, [jx, foot, jx, foot - height / 2]);
+  }
 }
+
+/** Wooden hurdle closing the gap in the front-left wall. */
+function hurdle(ctx: Ctx, x: number, y: number) {
+  const hw = HW * PEN;
+  const [x0, x1] = GATE.map((u) => x - hw + u * hw);
+  const ground = (px: number) => y + (px - x + hw) / 2;
+  for (const up of [2, 4.6]) line(ctx, 1, PAL.wood, [x0, ground(x0) - up, x1, ground(x1) - up]);
+  for (const px of [x0, x1]) line(ctx, 1.6, PAL.woodDark, [px, ground(px) + 0.6, px, ground(px) - 7]);
+}
+
+/** Stone cote under a thatched roof, open on the yard, where the flock spends the night. */
+function cote(ctx: Ctx, x: number, y: number) {
+  const k = 0.36;
+  box(ctx, x, y, k, 9, PAL.limestone);
+  leftRect(ctx, x, y, k, 0.2, 0.8, 0, 7, '#3b2c22');
+  gable(ctx, x, y - 9, k + 0.05, 8, PAL.thatch, PAL.limestone);
+}
+
+/** The flock, back to front: place on the tile, side each looks to, wool. */
+const FLOCK: [number, number, number, string][] = [
+  [0.26, -0.22, 1, WOOL],
+  [-0.22, 0.28, -1, WOOL],
+  [0.14, 0.06, -1, WOOL],
+  [0.3, 0.2, 1, DARK_WOOL],
+  [0.04, 0.32, 1, WOOL],
+];
 
 function drawFold(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  diamond(ctx, x, y, 0.88, '#9fb36a');
-  penWall(ctx, x, y, 0.85, true);
-  openShed(ctx, x, y - 9, 0.3, 9, 3, PAL.thatch);
-  const flock: [number, number][] = [
-    [-0.2, 0.05],
-    [0.15, -0.1],
-    [0.05, 0.25],
-    [-0.25, 0.3],
-    [0.3, 0.2],
-  ];
-  flock.slice(0, 4 + (o.variant % 2)).forEach(([a, b], i) => {
-    const [px, py] = onTile(x, y, a, b, 0.85);
-    sheep(ctx, px, py + 2, t, i * 1.3, o.working);
+  // pen of dry-stone walls with a hurdle for a gate, a thatched cote at the back, the flock grazing
+  groundShadow(ctx, x, y, 0.88);
+  diamond(ctx, x, y, PEN, '#a9b871');
+  penWall(ctx, x, y, 'backLeft', 0, 1);
+  penWall(ctx, x, y, 'backRight', 0, 1 - PEN_CORNER);
+  cote(ctx, x, y - 6);
+  FLOCK.slice(0, 4 + (o.variant % 2)).forEach(([a, b, facing, wool], i) => {
+    const [px, py] = onTile(x, y, a, b, PEN);
+    sheep(ctx, px, py, facing, wool, o.working ? Math.max(0, Math.sin(t * 1.1 + i * 1.7)) : 0);
   });
-  penWall(ctx, x, y, 0.85, false);
+  penWall(ctx, x, y, 'frontLeft', -PEN_CORNER, GATE[0]);
+  hurdle(ctx, x, y);
+  penWall(ctx, x, y, 'frontLeft', GATE[1], 1 + PEN_CORNER);
+  penWall(ctx, x, y, 'frontRight', PEN_CORNER, 1 + PEN_CORNER);
 }
 
 function donkey(ctx: Ctx, x: number, y: number, facing: number) {
