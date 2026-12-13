@@ -1,7 +1,7 @@
 // Art for the places where the town enjoys itself: theatre and baths.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import type { BuildingId } from '../../game/defs';
-import { PAL, shade, poly, box, block, circle, disc, dome, drum, groundShadow, smoke, type Ctx } from './primitives';
+import { PAL, shade, poly, box, block, circle, disc, dome, drum, groundShadow, line, smoke, type Ctx } from './primitives';
 import { amphora, column } from './props';
 
 /** Tiers of the theatre from the top row down: radius of each and its height above the orchestra, in pixels. */
@@ -76,34 +76,43 @@ function crowd(ctx: Ctx, x: number, y: number) {
 }
 
 function drawBaths(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // round bath house under a dome with an oculus, the furnace against it, and an open pool on the paved court in front
+  // along the back of a paved court a round bath house under a dome, with the furnace at its side; in front, an open pool
   groundShadow(ctx, x, y, 0.9);
   box(ctx, x, y + 1, 0.9, 1.5, PAL.limestone);
-  const hx = x + 7;
-  const hy = y - 5;
-  block(ctx, x + 20, y + 1, 4, 4, 8, PAL.terracotta);
-  drum(ctx, x + 20, y - 7, 2.2, 1.8, 9, PAL.terracottaDark);
-  drum(ctx, hx, hy, 14, 13.6, 12, PAL.plaster);
-  drum(ctx, hx, hy - 12, 14.6, 14.6, 1.8, PAL.aegean);
-  dome(ctx, hx, hy - 13.8, 13.6, PAL.terracotta);
-  disc(ctx, hx, hy - 27.4, 3, '#4a3d33');
-  poly(ctx, [hx - 9.5, hy + 4, hx - 4.5, hy + 6, hx - 4.5, hy - 4, hx - 9.5, hy - 6], PAL.woodDark);
-  pool(ctx, x - 10, y + 4.5, t, o.working);
-  for (const [dx, dy] of [[-22, 2], [-3, 12]]) column(ctx, x + dx, y + dy, 9, 1.3);
-  amphora(ctx, x + 8, y + 10, 0.6);
+  const [hx, hy] = onCourt(x, y, -3, 5.6);
+  const r = 12;
+  drum(ctx, hx, hy, r, r, 12, PAL.plaster);
+  bathDoor(ctx, hx, hy, r);
+  drum(ctx, hx, hy - 12, r + 0.8, r + 0.8, 1.8, PAL.aegean);
+  dome(ctx, hx, hy - 13.8, r, PAL.terracotta);
+  disc(ctx, hx, hy - 25.6, 2.4, '#4a3d33');
+  const [fx, fy] = onCourt(x, y, 10, 6);
+  block(ctx, fx, fy, 3.2, 4, 7, PAL.terracotta);
+  drum(ctx, fx, fy - 7, 2.2, 1.8, 10, PAL.terracottaDark);
+  pool(ctx, ...onCourt(x, y, -2, -8), t, o.working);
+  amphora(ctx, ...onCourt(x, y, 11.5, -8), 0.6);
   if (!o.working) return;
-  smoke(ctx, x + 20, y - 16, t);
-  steam(ctx, x - 10, y + 2, t);
+  smoke(ctx, fx, fy - 17, t);
+  steam(ctx, ...onCourt(x, y, -2, -8), t);
 }
 
-/** Sunken pool with a marble rim and steps of light on the water. */
+/** Screen position of a point of the court: `u` px toward the bottom right, `v` px toward the top right, as in `block`. */
+const onCourt = (x: number, y: number, u: number, v: number): [number, number] => [x + u + v, y - 0.5 + (u - v) / 2];
+
+/** Doorway in the round wall, facing the pool. */
+function bathDoor(ctx: Ctx, x: number, y: number, r: number) {
+  const foot = (dx: number) => y + Math.sqrt(r * r - dx * dx) / 2;
+  const [a, b] = [-10, -5.5];
+  poly(ctx, [x + a, foot(a), x + b, foot(b), x + b, foot(b) - 8, x + a, foot(a) - 8], PAL.woodDark);
+}
+
+/** Pool with a marble rim and glints of light on the water. */
 function pool(ctx: Ctx, x: number, y: number, t: number, warm: boolean) {
-  block(ctx, x, y, 8.5, 6, 2.5, PAL.marble);
-  poly(ctx, [x - 12, y - 3.6, x - 4.6, y + 0.2, x + 12, y - 2.6 + 0.2, x + 4.4, y - 6.2], warm ? '#6fb9cf' : '#5f9fc0');
-  const drift = warm ? Math.sin(t * 1.3) * 1.5 : 0;
-  ctx.fillStyle = 'rgba(255,255,255,0.45)';
-  ctx.fillRect(x - 5 + drift, y - 3.2, 5, 0.8);
-  ctx.fillRect(x + 1 - drift, y - 1.9, 4, 0.8);
+  const [a, b, h] = [9.5, 4.5, 2.2];
+  block(ctx, x, y, a, b, h, PAL.marble);
+  block(ctx, x, y - h + 0.5, a - 1.4, b - 1.4, 0, warm ? '#69aec4' : '#5a96b5');
+  const drift = warm ? Math.sin(t * 1.3) : 0;
+  for (const [u, v] of [[-4 + drift, 1], [3 - drift, -1]]) line(ctx, 0.8, 'rgba(255,255,255,0.55)', [x + u + v - 2, y - 2 + (u - v) / 2 - 1, x + u + v + 2, y - 2 + (u - v) / 2 + 1]);
 }
 
 /** Wisps of steam rising off warm water. */
