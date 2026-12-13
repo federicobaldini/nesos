@@ -8,6 +8,8 @@ import { inView, iso, type Scene } from './view';
 
 /** Water shades by depth: 1-2 = shallows, 3 = submerged future land. */
 const SHALLOW = ['', '#2f9fcf', '#4cc0da', '#3aaad3'];
+/** Shallow tiles are drawn a touch larger, so no seam shows between them. */
+const SHALLOW_SCALE = 1.02;
 /** Sea tiles drawn beyond the map edge so the water reaches the screen border. */
 const SEA_MARGIN = 24;
 /**
@@ -107,10 +109,10 @@ export class Water {
     for (let y = b.y0; y <= b.y1; y++)
       for (let x = b.x0; x <= b.x1; x++) {
         const p = iso(x, y);
-        if (!inView(this.s, p.x, p.y, HH, HH)) continue;
+        if (!inView(this.s, p.x, p.y, HH * SHALLOW_SCALE, HH * SHALLOW_SCALE, HW * SHALLOW_SCALE)) continue;
         const s = this.depth(x, y);
         const wave = Math.sin(t * 1.1 + x * 0.8 + y * 0.45) * 0.5 + 0.5;
-        if (s > 0) addDiamond(shades[s * SHADE_STEPS + Math.min(SHADE_STEPS - 1, Math.floor(wave * SHADE_STEPS))], p.x, p.y, 1.02);
+        if (s > 0) addDiamond(shades[s * SHADE_STEPS + Math.min(SHADE_STEPS - 1, Math.floor(wave * SHADE_STEPS))], p.x, p.y, SHALLOW_SCALE);
         else if (wave > 0.75 && night <= 0.05) addDiamond(glints[Math.min(GLINT_STEPS - 1, Math.floor((wave - 0.75) * 4 * GLINT_STEPS))], p.x, p.y, 0.9);
       }
     const { ctx } = this.s;
@@ -162,11 +164,11 @@ export class Water {
     if (this.coast?.revision !== game.mapRevision) this.coast = { revision: game.mapRevision, tiles: game.tiles.filter((t) => game.isCoast(t.x, t.y)) };
     for (const tile of this.coast.tiles) {
       const p = iso(tile.x, tile.y);
-      if (inView(this.s, p.x, p.y, HH * 2, HH * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
+      if (inView(this.s, p.x, p.y, HH * 2, HH * 2, HW * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
     }
     for (const tile of this.rivalCoast) {
       const p = iso(tile.x, tile.y);
-      if (inView(this.s, p.x, p.y, HH * 2, HH * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
+      if (inView(this.s, p.x, p.y, HH * 2, HH * 2, HW * 2)) addDiamond(path, p.x, p.y + 2, 1.18 + Math.sin(t * 2 + tile.rnd * 6) * 0.04);
     }
     ctx.fillStyle = `rgba(255,255,255,${0.25 + Math.sin(t * 2) * 0.08})`;
     ctx.fill(path);
