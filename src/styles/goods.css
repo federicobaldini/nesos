@@ -1,19 +1,22 @@
 /* Goods button and its drop-down panel. */
 .goods-btn {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 0 13px 0 12px;
+  border: 0;
+  border-left: 1px solid var(--paper-3);
+  border-radius: 0 999px 999px 0;
+  background: var(--paper-2);
   font-size: max(14px, var(--text-min));
-  padding-right: 10px;
-  /* stays in reach when the pinned goods overflow the bar */
-  position: sticky;
-  right: 0;
-  z-index: 1;
+  cursor: pointer;
   transition: background 0.15s;
 }
 .goods-btn:hover,
 .goods-btn.open {
-  background: var(--paper-2);
+  background: var(--paper-3);
 }
 .goods-btn .caret {
   width: 16px;
@@ -27,8 +30,8 @@
 .goods-btn .dot {
   display: none;
   position: absolute;
-  top: 2px;
-  right: 4px;
+  top: 7px;
+  left: 27px;
   width: 9px;
   height: 9px;
   border-radius: 50%;

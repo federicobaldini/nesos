@@ -1,4 +1,4 @@
-// Top bar resources: core chips, goods pinned by the player, the Goods drop-down with trade-order and pin toggles, and the music button.
+// Top bar resources, in one bar: core chips, goods pinned by the player, the Goods drop-down with trade-order and pin toggles, and the music button.
 import { audio } from '../audio/audio';
 import { EDIBLES, RESOURCE_GROUPS, RESOURCE_IDS, RESOURCES, type ResourceId } from '../game/defs';
 import type { Game } from '../game/game';
@@ -28,6 +28,8 @@ interface GoodsRow extends Chip {
 export class ResourceBar {
   private chips = new Map<ResourceId, Chip>();
   private food: Chip;
+  /** The goods the player pinned, behind a Greek key band: hidden together when there are none. */
+  private pins = el('div', 'res-pins');
   private rows = new Map<ResourceId, GoodsRow>();
   private goods: Dropdown;
   private tip: ResourceTip;
@@ -40,14 +42,20 @@ export class ResourceBar {
     private openTrade: () => void,
   ) {
     this.tip = new ResourceTip(game);
-    const bar = $('resources');
-    const order = [...CORE_ORDER, ...RESOURCE_IDS.filter((r) => !CORE_ORDER.includes(r))];
-    for (const r of order) bar.appendChild(this.buildChip(r));
+    const core = el('div', 'res-group');
+    for (const r of CORE_ORDER) core.appendChild(this.buildChip(r));
     this.food = this.buildFoodChip();
-    bar.children[0].after(this.food.root);
-    const btn = el('button', 'chip goods-btn', `<span class="ic">${icon('storehouse')}</span><b>Goods</b>${icon('caret', 'caret')}<span class="dot"></span>`);
+    core.children[0].after(this.food.root);
+    const pinnable = el('div', 'res-group');
+    for (const r of RESOURCE_IDS.filter((id) => !CORE_ORDER.includes(id))) pinnable.appendChild(this.buildChip(r));
+    this.pins.append(el('span', 'res-key'), pinnable);
+    const strip = el('div', 'res-strip');
+    strip.append(core, this.pins);
+    const btn = el('button', 'goods-btn', `${bareIcon('storehouse')}<b>Goods</b>${icon('caret', 'caret')}<span class="dot"></span>`);
     btn.title = 'All goods: amounts, trade orders and pinning to the bar';
-    bar.appendChild(btn);
+    const bar = el('div', 'res-bar');
+    bar.append(strip, btn);
+    $('resources').appendChild(bar);
     this.goods = new Dropdown(btn, this.buildGoodsPanel(), (r, w) => fitX(r.left + r.width / 2 - w / 2, w), refresh);
     this.setupMusicButton();
   }
@@ -60,7 +68,7 @@ export class ResourceBar {
 
   private buildChip(r: ResourceId) {
     const def = RESOURCES[r];
-    const chip = el('div', 'chip res');
+    const chip = el('div', 'res');
     this.tip.attach(chip, r);
     const amt = el('span', 'amt', '0');
     const rate = el('span', 'rate');
@@ -80,7 +88,7 @@ export class ResourceBar {
 
   /** All food in one chip: citizens eat a little of every edible good. */
   private buildFoodChip(): Chip {
-    const chip = el('div', 'chip res');
+    const chip = el('div', 'res');
     this.tip.attach(chip, 'food');
     const amt = el('span', 'amt', '0');
     const rate = el('span', 'rate');
@@ -152,15 +160,18 @@ export class ResourceBar {
     const g = this.game;
     this.tip.update();
     let shown = 0;
+    let pinned = 0;
     for (const [r, c] of this.chips) {
       const visible = this.unlocked(r) && (RESOURCES[r].group === 'core' || this.pinned.has(r));
       c.root.classList.toggle('hidden', !visible);
       if (visible) shown++;
+      if (visible && this.pinned.has(r)) pinned++;
       setText(c.amt, fmt(g.res[r]));
       setText(c.rate, fmtRate(g.rates[r]));
       c.rate.className = 'rate ' + (g.rates[r] < 0 ? 'neg' : 'pos');
       if (c.sell) this.showOrder(r, c.sell, false);
     }
+    this.pins.classList.toggle('hidden', !pinned);
     shown++;
     const foodRate = EDIBLES.reduce((n, r) => n + g.rates[r], 0);
     setText(this.food.amt, fmt(g.foodStock()));

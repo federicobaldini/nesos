@@ -5,7 +5,7 @@
   left: 12px;
   right: 12px;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   pointer-events: none;
 }
@@ -26,13 +26,83 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  flex-wrap: nowrap;
+  justify-content: center;
+}
+/* One slab for every resource, with the Goods button at its end. */
+.res-bar {
+  display: flex;
+  max-width: 100%;
+  height: max(44px, calc(var(--text-min) * 2.85));
+  background: var(--paper);
+  border: var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+}
+/* only the resources scroll when they overflow: the Goods button stays in reach */
+.res-strip {
+  display: flex;
+  min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: 0 2px 8px;
-  margin-bottom: -8px;
-  justify-content: safe center;
-  gap: 6px;
+  padding: 0 4px 0 8px;
+  border-radius: 999px 0 0 999px;
+}
+.res-group,
+.res-pins {
+  display: flex;
+  flex-shrink: 0;
+}
+.res {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  flex-shrink: 0;
+}
+.res:not(.hidden) ~ .res::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 11px;
+  bottom: 11px;
+  width: 1px;
+  background: var(--paper-3);
+}
+.res .ic .icon {
+  display: block;
+  width: 25px;
+  height: 25px;
+}
+/* wide enough for any rate, so the bar holds still while the numbers change */
+.res .nums {
+  font-size: max(11px, var(--text-min));
+  min-width: 3.6em;
+  line-height: 1;
+}
+.res .amt {
+  font-size: 1.15em;
+}
+.res .rate {
+  font-size: 1em;
+  font-weight: 600;
+}
+/* Greek key band, upright, between the core resources and the pinned goods */
+.res-key {
+  position: relative;
+  width: 10px;
+  margin: 0 5px;
+}
+.res-key::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 15px);
+  top: calc(50% - 5px);
+  width: 30px;
+  height: 10px;
+  background: var(--meander) repeat-x 0 0 / 10px 10px;
+  transform: rotate(90deg);
+  opacity: 0.5;
 }
 .top-right {
   display: flex;
@@ -47,11 +117,11 @@
   background: var(--terracotta);
   color: #fff;
 }
-/* Sell toggle: a small badge on the resource icon, so chips stay narrow. */
+/* Trade order: a small badge on the resource icon, shown while selling or buying; with no order it only appears under the mouse. */
 .sell {
   position: absolute;
-  left: 18px;
-  bottom: 1px;
+  left: 21px;
+  bottom: 2px;
   width: 17px;
   height: 17px;
   padding: 1px;
@@ -61,11 +131,18 @@
   background: var(--paper);
   border-radius: 50%;
   cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.res:hover .sell,
+.sell:focus-visible,
+.sell.on {
+  opacity: 1;
 }
 .sell .icon {
   width: 13px;
   height: 13px;
-  opacity: 0.35;
+  opacity: 0.6;
   filter: grayscale(1);
 }
 .sell.on .icon {
@@ -77,24 +154,13 @@
 }
 
 /* Compact resource chips once the island has more than a dozen goods. */
-#resources.many {
-  gap: 4px;
+#resources.many .res {
+  gap: 5px;
+  padding: 0 7px;
 }
-#resources.many .chip {
-  gap: 4px;
-  padding-left: 4px;
-  padding-right: 7px;
-  height: 36px;
-}
-#resources.many .ic {
-  width: 24px;
-  height: 24px;
-}
-#resources.many .nums {
-  min-width: 0;
-}
-#resources.many .amt {
-  font-size: max(14px, var(--text-min));
+#resources.many .ic .icon {
+  width: 22px;
+  height: 22px;
 }
 #resources.many .sell {
   left: 13px;
@@ -118,8 +184,8 @@
   #resources .rate {
     display: none;
   }
-  #resources .chip {
-    padding-right: 7px;
+  #resources .nums {
+    min-width: 2.8em;
   }
   .chip {
     padding-right: 9px;
