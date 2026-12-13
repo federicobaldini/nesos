@@ -3,6 +3,7 @@ import { BUILDINGS, BUILD_ORDER, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, STAGE
 import type { Game } from '../game/game';
 import { $, costHtml, el, fitX, ioHtml, setHtml, tipRow, uiScale } from './dom';
 import { icon, type IconId } from './icons';
+import { addScrollCue } from './scrollCue';
 
 interface Category {
   name: string;
@@ -62,6 +63,7 @@ export class BuildMenu {
   private tab = 0;
   private hovered: Tool | null = null;
   private tooltipEl = $('build-tooltip');
+  private refreshCue: () => void;
 
   constructor(
     private game: Game,
@@ -78,6 +80,7 @@ export class BuildMenu {
     for (const id of TOOLS) tools.appendChild(this.buildCard(id));
     const bar = $('buildbar');
     for (const c of CATEGORIES) for (const id of c.items) bar.appendChild(this.buildCard(id));
+    this.refreshCue = addScrollCue(bar);
     this.showTab(0);
   }
 
@@ -105,6 +108,7 @@ export class BuildMenu {
     this.tab = i;
     this.tabs.forEach((t, j) => t.classList.toggle('on', j === i));
     for (const [id, c] of this.cards) if (!isToolOnly(id)) c.root.classList.toggle('hidden', !CATEGORIES[i].items.includes(id));
+    this.refreshCue();
   }
 
   /** Called when a tool is chosen by keyboard: jump to its tab. */
@@ -129,7 +133,9 @@ export class BuildMenu {
   }
 
   private updateToolCard(id: ToolOnly, c: Card) {
-    return { cost: id === 'road' ? this.game.roadCost : {}, locked: false };
+    const cost = id === 'road' ? this.game.roadCost : {};
+    setHtml(c.costEl, costHtml(this.game, cost));
+    return { cost, locked: false };
   }
 
   private updateBuildingCard(id: BuildingId, c: Card) {
@@ -139,8 +145,8 @@ export class BuildMenu {
     const maxed = !!def.maxCount && g.count(id) >= def.maxCount;
     const locked = g.stage < def.stage || maxed;
     const lockText = maxed ? 'Built' : `${icon('lock')} ${STAGES[def.stage].name}`;
-    // the cost shows in the tooltip; the card only says why it cannot be built
-    setHtml(c.costEl, locked ? `<span class="lock">${lockText}</span>` : '');
+    // a card says what the building costs, or why it cannot be built
+    setHtml(c.costEl, locked ? `<span class="lock">${lockText}</span>` : costHtml(g, cost));
     return { cost, locked };
   }
 
@@ -187,12 +193,12 @@ export class BuildMenu {
   }
 }
 
-/** Uses / Makes / Ships rows for a building's inputs, outputs and selling. */
 /** What a building's crew is called: soldiers in the barracks, workers everywhere else. */
 export function crewTerms(type: BuildingId): { name: string; icon: IconId } {
   return type === 'barracks' ? { name: 'Hoplites', icon: 'shield' } : { name: 'Workers', icon: 'worker' };
 }
 
+/** Uses / Makes / Ships rows for a building's inputs, outputs and selling. */
 export function ioRows(consumes?: Cost, produces?: Cost, sells?: number) {
   const rows: string[] = [];
   if (consumes) rows.push(tipRow('Uses', `${ioHtml(consumes)} /s`));

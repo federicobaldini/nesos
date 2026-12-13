@@ -8,7 +8,8 @@
   align-items: stretch;
   gap: 10px;
   padding: 14px 12px 10px;
-  max-width: calc(100vw / var(--ui-scale) - 24px);
+  /* leaves the side panels (250px, 12px from the edge) free on both sides */
+  max-width: calc(100vw / var(--ui-scale) - 2 * 270px);
 }
 /* a Greek key band along the top edge */
 #build::before {
@@ -47,7 +48,7 @@
   border-radius: 999px;
   padding: 4px 11px 4px 5px;
   font-weight: 800;
-  font-size: 12.5px;
+  font-size: max(12.5px, var(--text-min));
   cursor: pointer;
   white-space: nowrap;
 }
@@ -78,10 +79,10 @@
   border: var(--border);
   background: var(--paper-2);
   border-radius: var(--radius-s);
-  width: 96px;
-  height: 104px;
+  width: 90px;
+  height: 132px;
   flex: none;
-  padding: 8px 6px 6px;
+  padding: 8px 5px 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -100,19 +101,20 @@
   box-shadow: inset 0 0 0 1.5px var(--terracotta);
 }
 .card .big .icon {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
 }
 .card .big {
   flex: none;
-  height: 44px;
+  height: 42px;
 }
-/* every card keeps room for two lines of name and one status line, so heights match */
+/* every card keeps room for two lines of name and two of costs, so heights match */
 .card .name {
   font-weight: 800;
-  font-size: 12px;
-  line-height: 14px;
-  height: 28px;
+  font-size: max(12px, var(--text-min));
+  line-height: 1.2;
+  flex: none;
+  height: 2.4em;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -123,7 +125,7 @@
   position: absolute;
   top: 6px;
   left: 9px;
-  font-size: 10px;
+  font-size: max(10px, var(--text-min));
   font-weight: 800;
   color: var(--muted);
 }
@@ -132,20 +134,26 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 2px 7px;
-  font-size: 12px;
+  font-size: max(12px, var(--text-min));
   font-weight: 800;
 }
-#buildbar .costs {
-  height: 15px;
-  line-height: 15px;
-  max-width: 100%;
+.card .costs {
+  flex: none;
+  gap: 1px 5px;
+  height: 2.5em;
+  line-height: 1.25;
+  align-content: center;
   white-space: nowrap;
-  overflow: hidden;
-  font-size: 11px;
+  font-size: max(11px, var(--text-min));
 }
-#buildbar .costs .icon {
-  width: 12px;
-  height: 12px;
+#build-tools .card {
+  width: 76px;
+}
+.card .cost .icon,
+.card .lock .icon {
+  width: 13px;
+  height: 13px;
+  margin-right: 1px;
   vertical-align: -2px;
 }
 .cost.short {
@@ -172,7 +180,7 @@
   width: 270px;
   padding: 12px 14px;
   pointer-events: none;
-  font-size: 13px;
+  font-size: max(13px, var(--text-min));
 }
 #build-tooltip p {
   margin: 6px 0 8px;
@@ -191,7 +199,7 @@
 kbd {
   margin-left: auto;
   font-family: var(--font);
-  font-size: 11px;
+  font-size: max(11px, var(--text-min));
   font-weight: 800;
   background: var(--paper-2);
   border: var(--border);
