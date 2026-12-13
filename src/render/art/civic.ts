@@ -1,9 +1,9 @@
-// Art for homes, the Agora and civic buildings: houses, storehouse, harbor, learning, the barracks, the beacon tower and the sanctuary.
+// Art for homes, the Agora and civic buildings: houses, learning, the beacon tower and the sanctuary.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import { drawPerson } from './people';
 import { STAGES, type AgoraLook, type BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, poly, diamond, box, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, smoke, type Ctx } from './primitives';
-import { logs, sack, amphora, ship, column, colonnade, statue, oliveTree, fire } from './props';
+import { HW, HH, PAL, shade, poly, diamond, box, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, smoke, line, drum, type Ctx } from './primitives';
+import { logs, amphora, column, colonnade, statue, oliveTree, fire } from './props';
 
 /** House looks: each cottage picks one from its variant, with a warm or white wall on top. */
 const HOUSE_FORMS = 5;
@@ -71,45 +71,6 @@ function houseStair(ctx: Ctx, x: number, y: number) {
   leftRect(ctx, x - 2, y - 21, 0.1, 0.3, 0.7, 2, 3.5, '#3b3430');
 }
 
-function drawStorehouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // long barn under a ridged roof with a wide door, sacks and amphorae waiting outside
-  groundShadow(ctx, x, y, 0.75);
-  wall(ctx, x - 2, y - 3, 0.6, 12, PAL.plasterWarm);
-  leftRect(ctx, x - 2, y - 3, 0.6, 0.32, 0.68, 0, 10, shade(PAL.limestone, 0.95));
-  leftRect(ctx, x - 2, y - 3, 0.6, 0.35, 0.65, 0, 9, PAL.woodDark);
-  leftRect(ctx, x - 2, y - 3, 0.6, 0.495, 0.505, 0, 9, PAL.wood);
-  gable(ctx, x - 2, y - 15, 0.6, 11, PAL.terracotta, PAL.plasterWarm);
-  for (const [dx, dy] of [
-    [-17, 7],
-    [-12, 9.5],
-  ])
-    sack(ctx, x + dx, y + dy);
-  amphora(ctx, x + 14, y + 6, 0.8);
-  amphora(ctx, x + 19, y + 3, 0.7);
-  box(ctx, x + 9, y + 10, 0.12, 5, PAL.wood);
-}
-
-function drawHarbor(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  if (o.water) ship(ctx, x + o.water.x * 0.95, y + o.water.y * 0.95 + 10, t, true);
-  box(ctx, x, y + 2, 0.85, 4, '#ddd3bf');
-  ctx.strokeStyle = 'rgba(120,100,70,0.3)';
-  ctx.lineWidth = 1;
-  const k = 0.85;
-  for (let i = 1; i < 5; i++) {
-    const b = i / 5 - 0.5;
-    const sx = x + (-0.5 - b) * HW * k;
-    const sy = y - 2 + (-0.5 + b) * HH * k;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(sx + HW * k, sy + HH * k);
-    ctx.stroke();
-  }
-  amphora(ctx, x - 10, y, 0.9);
-  amphora(ctx, x - 4, y + 3, 0.8);
-  amphora(ctx, x + 6, y - 1, 0.85);
-  box(ctx, x + 14, y + 2, 0.06, 5, '#5a4a3c');
-}
-
 function drawScriptorium(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
   // small marble library: stepped base, scroll racks behind a portico, painted frieze and a pediment
   groundShadow(ctx, x, y, 0.72);
@@ -137,31 +98,56 @@ function pedimentRoof(ctx: Ctx, x: number, y: number, k: number, rh: number) {
   gable(ctx, x, y - 4, k, rh, PAL.terracotta, PAL.marble);
 }
 
-function drawSchool(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // open stoa: a long lean-to portico on columns where a teacher reads to pupils seated on benches
-  groundShadow(ctx, x, y, 0.8);
-  diamond(ctx, x, y + 1, 0.8, PAL.limestone);
-  diamond(ctx, x, y, 0.66, 'rgba(80,55,30,0.22)');
-  box(ctx, x + 7, y - 8, 0.4, 18, '#c9b38e');
-  colonnade(ctx, x, y, 0.66, 15, 4, 'left');
-  shedRoof(ctx, x, y - 16, 0.7, 9, PAL.terracotta);
-  for (let i = 0; i < 2; i++) {
-    const bx = x - 14 + i * 9;
-    const by = y + 6 + i * 4.5;
-    poly(ctx, [bx - 5, by, bx + 3, by + 4, bx + 3, by + 5.5, bx - 5, by + 1.5], PAL.wood);
-    drawPerson(ctx, bx - 1, by + 1, o.working ? t : 0, i + 2, 'idle');
+/** Stoa: columns along the front-left edge under a lean-to roof, closed at the back and on the right. */
+function stoa(ctx: Ctx, x: number, y: number, k: number, h: number, rise: number) {
+  const hw = HW * k;
+  const hh = HH * k;
+  box(ctx, x, y, k + 0.06, 2, PAL.limestone);
+  const fy = y - 2;
+  poly(ctx, [x - hw, fy, x, fy - hh, x + hw, fy, x, fy + hh], shade(PAL.limestone, 0.8));
+  poly(ctx, [x, fy - hh, x + hw, fy, x + hw, fy - h, x, fy - hh - h], shade(PAL.plasterWarm, 0.8));
+  poly(ctx, [x, fy + hh, x + hw, fy, x + hw, fy - h - rise, x, fy + hh - h], shade(PAL.plasterWarm, 0.72));
+  rightRect(ctx, x, fy, k, 0, 1, 0, 3, shade(PAL.limestone, 0.66));
+  colonnade(ctx, x, fy, k, h - 1, 4, 'left');
+  shedRoof(ctx, x, fy - h, k + 0.05, rise, PAL.terracotta);
+}
+
+/** Lyre hung on a right-hand wall. */
+function lyre(ctx: Ctx, x: number, y: number) {
+  line(ctx, 1.2, PAL.ochre, [x - 1.6, y, x - 3, y - 3, x - 2.4, y - 7]);
+  line(ctx, 1.2, PAL.ochre, [x + 1.6, y - 1.4, x + 3, y - 5, x + 2.4, y - 9.4]);
+  line(ctx, 1, PAL.ochre, [x - 3.2, y - 5.8, x + 3.2, y - 9]);
+  line(ctx, 0.5, '#f0e2c0', [x - 0.6, y, x - 0.6, y - 7]);
+  line(ctx, 0.5, '#f0e2c0', [x + 0.8, y - 0.6, x + 0.8, y - 7.7]);
+  circle(ctx, x, y - 0.4, 2.2, '#7a4f2c');
+}
+
+/** Basket of papyrus scrolls. */
+function scrollBasket(ctx: Ctx, x: number, y: number) {
+  drum(ctx, x, y, 2.8, 3.2, 4.5, '#a9793f');
+  for (const [dx, dy] of [[-1.4, -0.4], [1.3, -0.6], [0, 0.6]]) {
+    line(ctx, 1.6, '#f1e6cc', [x + dx, y - 4 + dy, x + dx * 1.5, y - 9 + dy]);
+    circle(ctx, x + dx * 1.5, y - 9 + dy, 0.8, '#c9b48a');
   }
-  // wax tablet on an easel
-  ctx.strokeStyle = PAL.woodDark;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(x + 14, y + 10);
-  ctx.lineTo(x + 16, y + 1);
-  ctx.moveTo(x + 19, y + 10);
-  ctx.lineTo(x + 17, y + 1);
-  ctx.stroke();
-  poly(ctx, [x + 13, y - 3, x + 20, y - 1, x + 20, y + 4, x + 13, y + 2], '#9c7451');
-  poly(ctx, [x + 14, y - 2, x + 19, y - 0.5, x + 19, y + 3, x + 14, y + 1.5], '#e0c48c');
+}
+
+function drawSchool(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
+  // stoa opening on a paved court, where a teacher reads to pupils by the bench; a lyre on the wall for the music lessons
+  groundShadow(ctx, x, y, 0.85);
+  box(ctx, x, y + 1, 0.85, 1.5, PAL.limestone);
+  stoa(ctx, x + 6, y - 7, 0.54, 14, 8);
+  lyre(ctx, x + 12, y - 9);
+  oliveTree(ctx, x + 18, y + 4, o.working ? t : 0, 0.9);
+  const clock = o.working ? t : 0;
+  // bench along the court's edge, the pupils before it
+  box(ctx, x - 17, y + 1.5, 0.06, 2.5, PAL.marbleShade);
+  box(ctx, x - 7, y + 6.5, 0.06, 2.5, PAL.marbleShade);
+  poly(ctx, [x - 20, y - 2, x - 17, y - 3.5, x - 4, y + 3, x - 7, y + 4.5], PAL.marble);
+  poly(ctx, [x - 20, y - 2, x - 7, y + 4.5, x - 7, y + 6, x - 20, y - 0.5], PAL.marbleShade);
+  drawPerson(ctx, x - 15, y + 3.5, clock, 2, 'idle');
+  drawPerson(ctx, x - 8, y + 7, clock, 3, 'idle');
+  drawPerson(ctx, x + 3, y + 8, clock, 0, 'idle');
+  scrollBasket(ctx, x + 10, y + 8.5);
 }
 
 function drawAcademy(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
@@ -276,17 +262,6 @@ function drawAgora(ctx: Ctx, x: number, y: number, t: number, look: AgoraLook) {
   flag(ctx, x + 14, top - 14, 10, PAL.aegean, t);
 }
 
-function drawBarracks(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // a long barrack block with a shield rack, and a beaten-earth yard where the hoplites on duty drill (drawn as crew)
-  groundShadow(ctx, x, y, 0.85);
-  diamond(ctx, x, y + 1, 0.85, '#cdb48a');
-  wall(ctx, x + 8, y - 7, 0.5, 13, PAL.plasterWarm);
-  door(ctx, x + 8, y - 7, 0.5, 0.5);
-  gable(ctx, x + 8, y - 20, 0.5, 9, PAL.terracotta, PAL.plasterWarm);
-  for (let i = 0; i < 3; i++) circle(ctx, x - 1 + i * 4, y - 5 + i * 2, 2.4, i % 2 ? '#b77a32' : '#c98b3c');
-  flag(ctx, x + 22, y + 4, 26, '#9e2f2a', o.working ? t : 0);
-}
-
 const OAK = '#5d7f3a';
 
 /** Sacred oak: a gnarled trunk under a broad, lumpy crown. */
@@ -322,12 +297,9 @@ function drawSanctuary(ctx: Ctx, x: number, y: number, t: number, o: BuildingArt
 export const CIVIC_ART: Partial<Record<BuildingId, BuildingArt>> = {
   hall: (ctx, x, y, t, o) => drawAgora(ctx, x, y, t, STAGES[o.stage].agora),
   house: drawHouse,
-  storehouse: drawStorehouse,
-  harbor: drawHarbor,
   scriptorium: drawScriptorium,
   school: drawSchool,
   academy: drawAcademy,
   lighthouse: drawLighthouse,
-  barracks: drawBarracks,
   sanctuary: drawSanctuary,
 };

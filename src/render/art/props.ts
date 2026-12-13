@@ -1,5 +1,5 @@
 // Small props shared by buildings: logs, sacks, amphorae, columns, statues, olive trees, ships, fire and ruins.
-import { HW, HH, PAL, shade, poly, box, circle, diamond, type Ctx } from './primitives';
+import { HW, HH, PAL, shade, poly, box, circle, line, diamond, drum, hipRoof, type Ctx } from './primitives';
 
 export function logs(ctx: Ctx, x: number, y: number) {
   for (const [dx, dy] of [
@@ -12,14 +12,23 @@ export function logs(ctx: Ctx, x: number, y: number) {
   }
 }
 
-/** Tall stack of logs with their cut ends facing front-left, `rows` rows tapering upward. */
-export function woodpile(ctx: Ctx, x: number, y: number, rows: number) {
-  for (let r = 0; r < rows; r++)
-    for (let i = 0; i < rows - r; i++) {
-      const lx = x + i * 5.5 + r * 2.75;
-      const ly = y - i * 2.75 - r * 5.2;
-      circle(ctx, lx, ly, 3, '#7e5130');
-      circle(ctx, lx, ly, 1.7, '#e0b57c');
+/** Stack of logs lying along the bottom-right axis, cut ends facing the front-right; (x, y) is the nearest end of the bottom row. */
+export function woodpile(ctx: Ctx, x: number, y: number, rows: number, length: number) {
+  const r = 2.7;
+  ctx.lineCap = 'butt';
+  for (let row = 0; row < rows; row++)
+    // far logs first, so the nearer ones cover their flanks
+    for (let i = rows - row - 1; i >= 0; i--) {
+      const ex = x + (i + row / 2) * r * 1.9;
+      const ey = y - (i + row / 2) * r * 0.95 - r - row * r * 1.7;
+      const bx = ex - length;
+      const by = ey - length / 2;
+      circle(ctx, bx, by, r, '#6b4428');
+      line(ctx, r * 2, '#6b4428', [bx, by, ex, ey]);
+      line(ctx, r * 0.9, '#8f6040', [bx, by - r * 0.45, ex, ey - r * 0.45]);
+      circle(ctx, ex, ey, r, '#7e5130');
+      circle(ctx, ex, ey, r * 0.72, '#e0b57c');
+      circle(ctx, ex, ey, r * 0.28, '#c4935a');
     }
 }
 
@@ -125,6 +134,24 @@ export function colonnade(ctx: Ctx, x: number, y: number, k: number, h: number, 
   for (const [px, py] of pts) column(ctx, px, py, h);
 }
 
+/** Open hall: two back walls, columns on stone bases along the front and a tiled roof `h` px up. */
+export function portico(ctx: Ctx, x: number, y: number, k: number, h: number, columns: string = PAL.wood) {
+  const hw = HW * k;
+  const hh = HH * k;
+  box(ctx, x, y, k + 0.05, 2, PAL.limestone);
+  const fy = y - 2;
+  poly(ctx, [x - hw, fy, x, fy - hh, x, fy - hh - h, x - hw, fy - h], shade(PAL.plasterWarm, 0.66));
+  poly(ctx, [x, fy - hh, x + hw, fy, x + hw, fy - h, x, fy - hh - h], shade(PAL.plasterWarm, 0.82));
+  const spots = [[-1, 0], [1, 0], [-0.5, 0.5], [0.5, 0.5], [0, 1]];
+  for (const [u, v] of spots) {
+    const cx = x + u * hw * 0.94;
+    const cy = fy + v * hh * 0.94;
+    drum(ctx, cx, cy, 2, 2, 1.5, PAL.limestone);
+    drum(ctx, cx, cy - 1.5, 1.3, 1.1, h - 1.5, columns);
+  }
+  hipRoof(ctx, x, fy - h, k, 7);
+}
+
 export function statue(ctx: Ctx, x: number, y: number) {
   box(ctx, x, y, 0.12, 7, PAL.marble);
   const top = y - 7;
@@ -135,20 +162,21 @@ export function statue(ctx: Ctx, x: number, y: number) {
 }
 
 
+/** Old olive tree: a twisted trunk splitting in two under a loose silvery crown, dotted with ripe olives. */
 export function oliveTree(ctx: Ctx, x: number, y: number, t: number, s = 1) {
-  ctx.strokeStyle = '#7d6a55';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.quadraticCurveTo(x - 2, y - 4 * s, x + 1, y - 7 * s);
-  ctx.stroke();
+  const bark = '#7d6a55';
+  poly(ctx, [x - 2.8 * s, y + 0.6, x - 1.3 * s, y - 3.5 * s, x - 4 * s, y - 8 * s, x - 2.4 * s, y - 8.4 * s, x + 0.2 * s, y - 5 * s, x + 2.6 * s, y - 8.6 * s, x + 4 * s, y - 8 * s, x + 1.7 * s, y - 3.4 * s, x + 2.6 * s, y + 0.6], bark);
+  poly(ctx, [x + 0.2 * s, y - 5 * s, x + 2.6 * s, y - 8.6 * s, x + 4 * s, y - 8 * s, x + 1.7 * s, y - 3.4 * s, x + 2.6 * s, y + 0.6, x + 0.6 * s, y + 0.6], shade(bark, 0.75));
   const sw = Math.sin(t * 1.2 + x) * 0.5;
-  circle(ctx, x - 3 + sw, y - 9 * s, 4.5 * s, PAL.oliveDark);
-  circle(ctx, x + 3 + sw, y - 9 * s, 4.5 * s, PAL.olive);
-  circle(ctx, x + sw, y - 12 * s, 4.5 * s, shade(PAL.olive, 1.1));
-  ctx.fillStyle = '#3f3a52';
-  ctx.fillRect(x - 2 + sw, y - 10 * s, 1.5, 1.5);
-  ctx.fillRect(x + 3 + sw, y - 12 * s, 1.5, 1.5);
+  const leaf = (dx: number, dy: number, r: number, c: string) => circle(ctx, x + dx * s + sw, y + dy * s, r * s, c);
+  leaf(4.6, -9.6, 4, shade(PAL.oliveDark, 0.85));
+  leaf(-4.8, -9.8, 4.2, PAL.oliveDark);
+  leaf(0.8, -11, 4.6, PAL.oliveDark);
+  leaf(3.4, -13, 3.8, PAL.olive);
+  leaf(-2.4, -14, 4.2, PAL.olive);
+  leaf(-5, -11.4, 2.6, shade(PAL.olive, 1.1));
+  leaf(-1.6, -15.4, 2.6, shade(PAL.olive, 1.2));
+  for (const [dx, dy] of [[-5.6, -8.6], [-1, -10.4], [2.6, -9.2], [4.8, -11.6], [-2.8, -12.6], [1.2, -14]]) leaf(dx, dy, 0.75, '#3f3a52');
 }
 
 /** Flames licking up from (x, y), growing with `k` (0-1). */

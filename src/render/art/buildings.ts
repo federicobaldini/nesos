@@ -2,6 +2,8 @@
 import type { BuildingId } from '../../game/defs';
 import { type Ctx } from './primitives';
 import { CIVIC_ART } from './civic';
+import { PUBLIC_ART } from './publicWorks';
+import { GATHERING_ART } from './gathering';
 import { WORK_ART } from './workshops';
 import { HOUSEHOLD_ART } from './household';
 import { DECOR_ART } from './decor';
@@ -17,7 +19,7 @@ export interface BuildingArtOpts {
 
 export type BuildingArt = (ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) => void;
 
-const ART: Partial<Record<BuildingId, BuildingArt>> = { ...CIVIC_ART, ...WORK_ART, ...HOUSEHOLD_ART, ...DECOR_ART };
+const ART: Partial<Record<BuildingId, BuildingArt>> = { ...CIVIC_ART, ...PUBLIC_ART, ...GATHERING_ART, ...WORK_ART, ...HOUSEHOLD_ART, ...DECOR_ART };
 
 /** Art that moves every frame and is (nearly) the only one of its kind on screen. */
 const ALWAYS_MOVING = new Set<BuildingId>(['hall']);
