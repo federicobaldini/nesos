@@ -62,8 +62,13 @@ export function drawPerson(ctx: Ctx, x: number, y: number, t: number, variant: n
     ctx.stroke();
   }
   circle(ctx, x, top - 7.3, 1.9, SKIN[variant % SKIN.length]);
+  hair(ctx, x, top - 7.3);
+}
+
+/** Dark hair on a citizen's head centred on (x, y). */
+function hair(ctx: Ctx, x: number, y: number) {
   ctx.fillStyle = '#3a2c25';
-  ctx.fillRect(x - 1.8, top - 9.4, 3.6, 1.3);
+  ctx.fillRect(x - 1.8, y - 2.1, 3.6, 1.3);
 }
 
 const HOPLITE_TUNIC = '#9e2f2a';
@@ -290,20 +295,22 @@ export function drawCarrier(ctx: Ctx, x: number, y: number, t: number, tier: num
     drawPerson(ctx, 0, 0, t, variant, 'walk');
     if (cargo) ctx.drawImage(cargo, -4.5, -23, 9, 9);
   } else if (tier === 1) {
-    drawPerson(ctx, 8, 1.5, t, variant, 'walk');
     animal(ctx, t, 'donkey');
     if (cargo) {
       ctx.drawImage(cargo, -4.5, -12, 9, 9);
       ctx.fillStyle = '#b29a6c';
       ctx.fillRect(-3.5, -6, 3, 4);
     }
+    // ahead of the donkey, so that its head does not cover his
+    drawPerson(ctx, 14, 1.5, t, variant, 'walk');
   } else {
     cart(ctx, t, -9, cargo);
     animal(ctx, t, tier === 2 ? 'ox' : 'horse');
-    if (tier === 2) drawPerson(ctx, 5, 2, t, variant, 'walk');
+    if (tier === 2) drawPerson(ctx, 16, 2, t, variant, 'walk');
     else {
       // driver sitting on the cart
       circle(ctx, -6, -14.5, 1.9, SKIN[variant % SKIN.length]);
+      hair(ctx, -6, -14.5);
       poly(ctx, [-8.5, -9, -3.5, -9, -4.3, -13, -7.7, -13], TUNICS[variant % TUNICS.length]);
     }
   }
