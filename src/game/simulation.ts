@@ -12,6 +12,7 @@ import {
 } from './defs';
 import { foodStock, haulLoss, popCap, type Town } from './town';
 import { costEntries, crewMult, zeroRes, type Building } from './types';
+import { isResting } from './wonder';
 
 /** Below this share of its inputs a workshop counts as starved. */
 const STARVED = 0.05;
@@ -61,16 +62,21 @@ function eat(game: Town, need: number, flow: Flow, dt: number) {
   return Math.min(need, stock);
 }
 
-/** First one worker each, in building order, then fill them up to capacity. Returns the idle citizens. */
+/** The Great Temple's builders first, then one worker each in building order, then fill them up to capacity. Returns the idle citizens. */
 function staff(game: Town) {
   let free = Math.floor(game.pop * game.boons.workShare + 1e-6);
   for (const b of game.buildings) b.assigned = 0;
-  const all = game.buildings.filter((b) => BUILDINGS[b.type].workers > 0 && !b.paused && game.isLinked(b));
+  const all = game.buildings.filter((b) => BUILDINGS[b.type].workers > 0 && !b.paused && !isResting(b) && game.isLinked(b));
   const automatons = game.boons.automatons(all);
   for (const b of automatons) b.assigned = BUILDINGS[b.type].workers;
   const linked = all.filter((b) => !automatons.has(b));
+  for (const b of linked.filter((b) => b.wonder)) {
+    b.assigned = Math.min(free, BUILDINGS[b.type].workers);
+    free -= b.assigned;
+  }
   for (const b of linked) {
     if (free <= 0) break;
+    if (b.assigned) continue;
     b.assigned = 1;
     free--;
   }
@@ -83,10 +89,11 @@ function staff(game: Town) {
   return free;
 }
 
-/** Why a building is not working at all this step, if it isn't. */
+/** Why a building is not working at all this step, if it isn't ('ok' when it has nothing to do). */
 function idleStatus(game: Town, b: Building) {
   if (!game.isLinked(b)) return 'noRoad';
   if (b.paused) return 'paused';
+  if (isResting(b)) return 'ok';
   if (BUILDINGS[b.type].workers > 0 && b.assigned === 0) return 'noWorkers';
   if (game.boons.stalled(b)) return 'fire';
   return null;
@@ -103,10 +110,10 @@ function runBuilding(game: Town, b: Building, morale: number, beacon: boolean, d
     return 0;
   }
   let mult = morale * crewMult(def, b.assigned);
-  if (def.workers > 0 && !def.depot) mult *= 1 - haulLoss(game, b);
+  if (def.workers > 0 && !def.depot && !b.wonder) mult *= 1 - haulLoss(game, b);
   if (def.needsAdjacent) mult *= Math.min(MAX_ADJACENT_NODES, game.adjacentNodes(b.x, b.y, def.needsAdjacent));
   if (def.produces) mult *= game.bonuses.prodMult(b.type) * game.boons.prodMult(b);
-  if (def.produces && game.feasting) mult *= FEAST.prodMult;
+  if ((def.produces || b.wonder) && game.feasting) mult *= FEAST.prodMult;
   if (def.sells && beacon) mult *= BEACON_SELL_MULT;
   const ratio = def.consumes ? consume(game, def.consumes, mult, dt, flow) : 1;
   for (const [r, rate] of costEntries(game.boons.outputs(b.type) ?? {})) {

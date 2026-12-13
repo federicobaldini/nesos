@@ -121,7 +121,7 @@ export class RivalTown implements Town {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && this.isActive(x + dx, y + dy) && this.nodeAt(x + dx, y + dy) === type) n++;
     return n;
   }
-  isLinked(b: { x: number; y: number; type?: BuildingId }) {
+  isLinked(b: { x: number; y: number; type: BuildingId }) {
     return this.network.isLinked(b);
   }
 

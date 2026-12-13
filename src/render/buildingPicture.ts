@@ -1,7 +1,7 @@
 // Pictures of the buildings as they stand on the map, painted once and kept as still images for the interface.
-import type { BuildingId } from '../game/defs';
+import { BUILDINGS, type BuildingId } from '../game/defs';
 import { drawBuilding } from './art/buildings';
-import { BUILDING_BOX, paintedBounds } from './sprites';
+import { BUILDING_BOX, TEMPLE_BOX, paintedBounds } from './sprites';
 import { iso } from './view';
 
 /** Pixels per world pixel: sharp at the largest interface size on a dense screen. */
@@ -17,7 +17,7 @@ export function buildingPicture(type: BuildingId): string {
 }
 
 function paint(type: BuildingId) {
-  const { left, right, up, down } = BUILDING_BOX;
+  const { left, right, up, down } = BUILDINGS[type].size ? TEMPLE_BOX : BUILDING_BOX;
   const canvas = document.createElement('canvas');
   canvas.width = (left + right) * SCALE;
   canvas.height = (up + down) * SCALE;

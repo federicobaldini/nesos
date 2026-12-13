@@ -11,6 +11,7 @@ const LAMPS: Partial<Record<BuildingId, { h: number; r: number; a: number; whenW
   harbor: { h: -14, r: 18, a: 0.4 },
   school: { h: -10, r: 20, a: 0.32 },
   academy: { h: -12, r: 22, a: 0.32 },
+  greatTemple: { h: -14, r: 95, a: 0.4, whenWorking: true },
   theater: { h: -8, r: 34, a: 0.35, whenWorking: true },
   baths: { h: -8, r: 22, a: 0.35, whenWorking: true },
   scriptorium: { h: -10, r: 18, a: 0.32, whenWorking: true },

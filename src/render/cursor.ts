@@ -33,7 +33,7 @@ function drawSelection(s: Scene) {
   const p = iso(s.selected.x, s.selected.y);
   s.ctx.strokeStyle = '#ffd34d';
   s.ctx.lineWidth = 2.5;
-  diamondPath(s.ctx, p.x, p.y - LAND_H, 0.95);
+  diamondPath(s.ctx, p.x, p.y - LAND_H, (BUILDINGS[s.selected.type].size ?? 1) - 0.05);
   s.ctx.stroke();
 }
 
@@ -57,7 +57,7 @@ function drawHover(s: Scene) {
     fillHover(s, ok ? 0.5 : 1, ok ? 'rgba(255,240,200,0.6)' : 'rgba(255,90,80,0.35)');
   } else if (ghost) {
     const ok = !game.placementError(ghost, h.x, h.y);
-    fillHover(s, 1, ok ? 'rgba(120,255,140,0.35)' : 'rgba(255,90,80,0.35)');
+    fillHover(s, BUILDINGS[ghost].size ?? 1, ok ? 'rgba(120,255,140,0.35)' : 'rgba(255,90,80,0.35)');
     const need = BUILDINGS[ghost].needsAdjacent;
     if (need) outlineNearbyNodes(s, need);
   } else {

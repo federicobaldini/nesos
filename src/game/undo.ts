@@ -21,6 +21,11 @@ export class BuildUndo {
     this.recent.push({ building, paid, left: UNDO_SECONDS });
   }
 
+  /** A building work has gone into can no longer be taken back. */
+  forget(b: Building) {
+    this.recent = this.recent.filter((p) => p.building !== b);
+  }
+
   /** The placement an undo would take back now, if any. */
   get last(): Readonly<Placement> | undefined {
     return this.recent.at(-1);

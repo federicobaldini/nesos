@@ -3,7 +3,7 @@ import { STAGES } from './defs';
 import { annex, annexLand } from './annex';
 import type { Game } from './game';
 import { openSeaChannels, refundStranded } from './landGrowth';
-import { tileCoords, tileIndex, type SaveData } from './types';
+import { footprint, tileCoords, tileIndex, type SaveData } from './types';
 
 export function loadGame(game: Game, save: SaveData) {
   game.stage = Math.min(save.stage, STAGES.length - 1);
@@ -19,6 +19,7 @@ export function loadGame(game: Game, save: SaveData) {
   game.tribute.current = save.tribute ?? null;
   game.feasts.load(save.feast);
   game.requests.load(save.requests);
+  game.victory.load(save.victory);
   game.expeditions.load(save.expedition, save.hopliteRest);
   game.map.setForeign(game.rivals.foreignTiles());
   game.map.refresh();
@@ -30,7 +31,7 @@ export function loadGame(game: Game, save: SaveData) {
     game.tiles[i].node = null;
   }
   // nodes added to the island generator after this save was made never sit under buildings or roads
-  for (const b of game.buildings) game.tiles[tileIndex(b.x, b.y)].node = null;
+  for (const b of game.buildings) for (const [x, y] of footprint(b.type, b.x, b.y)) game.tiles[tileIndex(x, y)].node = null;
   for (const i of game.roads) game.tiles[i].node = null;
   // saves from before lakes were told apart may have harbors facing one
   openSeaChannels(game);
@@ -50,7 +51,7 @@ export function saveGame(game: Game): SaveData {
     pop: game.pop,
     techs: [...game.techs],
     boons: game.boons.toSave(),
-    buildings: game.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y, ...(b.paused ? { paused: true } : {}), ...(b.annexed ? { annexed: true } : {}) })),
+    buildings: game.buildings.map((b) => ({ type: b.type, x: b.x, y: b.y, ...(b.paused ? { paused: true } : {}), ...(b.annexed ? { annexed: true } : {}), ...(b.wonder ? { wonder: { ...b.wonder } } : {}) })),
     roads: [...game.roads],
     cleared: [...game.cleared],
     inlets: [...game.map.inlets],
@@ -61,6 +62,7 @@ export function saveGame(game: Game): SaveData {
     ...(game.expeditions.rest ? { hopliteRest: { ...game.expeditions.rest } } : {}),
     feast: game.feasts.toSave(),
     requests: game.requests.toSave(),
+    victory: game.victory.toSave(),
     savedAt: Date.now(),
   };
 }

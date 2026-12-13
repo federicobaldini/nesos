@@ -1,7 +1,7 @@
 // Road network: which roads link to an Agora (the player's own, or that of an annexed island), how far each road tile is from a depot, and carrier routes.
-import { BUILDINGS } from './defs';
+import { BUILDINGS, type BuildingId } from './defs';
 import { SIZE } from './island';
-import { DIRS4, tileCoords, tileIndex, type Building } from './types';
+import { DIRS4, doorsteps, tileCoords, tileIndex, type Building } from './types';
 
 /** What the road network needs to know about the rest of the game. */
 export interface RoadWorld {
@@ -50,13 +50,13 @@ export class RoadNetwork {
     return this.connected.has(tileIndex(x, y));
   }
   /** A building works only if it touches an Agora or a road linked to one. */
-  isLinked(b: { x: number; y: number; type?: string }) {
+  isLinked(b: { x: number; y: number; type: BuildingId }) {
     if (b.type === 'hall') return true;
     if (this.dirty) this.refreshConnected();
     const i = tileIndex(b.x, b.y);
     let linked = this.linked.get(i);
     if (linked === undefined) {
-      linked = DIRS4.some(([dx, dy]) => this.world.buildingAt(b.x + dx, b.y + dy)?.type === 'hall' || this.isConnected(b.x + dx, b.y + dy));
+      linked = doorsteps(b.type, b.x, b.y).some(([x, y]) => this.world.buildingAt(x, y)?.type === 'hall' || this.isConnected(x, y));
       this.linked.set(i, linked);
     }
     return linked;

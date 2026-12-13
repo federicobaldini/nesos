@@ -62,12 +62,12 @@ function worth(b: Building) {
   return costEntries(BUILDINGS[b.type].cost).reduce((n, [, v]) => n + v, 0);
 }
 
-/** The building a band would most like to burn from (x, y): the costliest, weighed against the walk (never the Agora). */
+/** The building a band would most like to burn from (x, y): the costliest, weighed against the walk (never the Agora, nor the Great Temple: not even raiders dare). */
 export function burnTarget(game: Game, x: number, y: number): Building | null {
   let best: Building | null = null;
   let bestScore = -Infinity;
   for (const b of game.buildings) {
-    if (b.type === 'hall') continue;
+    if (b.type === 'hall' || b.wonder) continue;
     const score = worth(b) / (1 + Math.hypot(b.x - x, b.y - y) * RAID.burnReach);
     if (score > bestScore) [best, bestScore] = [b, score];
   }

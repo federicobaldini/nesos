@@ -14,6 +14,8 @@ interface PaintBox {
   down: number;
 }
 export const BUILDING_BOX: PaintBox = { left: 64, right: 64, up: 128, down: 40 };
+/** The Great Temple stands on nine tiles. */
+export const TEMPLE_BOX: PaintBox = { left: 100, right: 100, up: 130, down: 54 };
 /** Moving art is not trimmed (it changes every frame), so its box is kept tight. */
 const MOVING_BOX: PaintBox = { left: 56, right: 56, up: 100, down: 36 };
 const PERSON_BOX: PaintBox = { left: 8, right: 8, up: 18, down: 4 };

@@ -1,7 +1,7 @@
 // Ways across the land for armies on foot: never over water, around woods, rocks and buildings where they can, keeping to the roads.
 import type { Game } from './game';
 import { SIZE, type Point } from './island';
-import { tileIndex } from './types';
+import { footprint, tileIndex } from './types';
 
 /**
  * Cost of crossing one tile: roads are quickest, open ground slower. Woods, rocks and buildings are not walls
@@ -44,7 +44,7 @@ function costlyTiles(game: Game) {
     for (const t of r.nodes()) tiles.set(tileIndex(t.x, t.y), NODE_COST);
     for (const b of r.buildings()) tiles.set(tileIndex(b.x, b.y), BUILDING_COST);
   }
-  for (const b of game.buildings) tiles.set(tileIndex(b.x, b.y), BUILDING_COST);
+  for (const b of game.buildings) for (const [x, y] of footprint(b.type, b.x, b.y)) tiles.set(tileIndex(x, y), BUILDING_COST);
   costly = { revision, tiles };
   return tiles;
 }

@@ -2,6 +2,7 @@
 import { BUILDINGS, HAPPINESS, type BuildingId } from './defs';
 import type { Town } from './town';
 import type { Building } from './types';
+import { isFinished } from './wonder';
 
 /** What one kind of building adds to the happiness of a cottage in its reach, in percent. */
 export interface MoodSource {
@@ -9,8 +10,8 @@ export interface MoodSource {
   amount: number;
 }
 
-/** Whether a building's mood is felt around it: an ornament's always, the others' only while they are at work. */
-const isFelt = (b: Building) => !!BUILDINGS[b.type].mood && (!!BUILDINGS[b.type].decor || b.status === 'ok');
+/** Whether a building's mood is felt around it: an ornament's always, the others' only while they are at work, the Great Temple's once it is finished. */
+const isFelt = (b: Building) => !!BUILDINGS[b.type].mood && (!!BUILDINGS[b.type].decor || (b.wonder ? isFinished(b) : b.status === 'ok'));
 
 const reaches = (type: BuildingId, dx: number, dy: number) => Math.hypot(dx, dy) <= BUILDINGS[type].mood!.radius;
 

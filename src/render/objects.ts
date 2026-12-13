@@ -1,7 +1,7 @@
 // Object layer: everything standing on the island (nodes, buildings, boats, workers, walkers) and on the rival islands, drawn back to front.
 import { BUILDINGS, type BuildingId, type NodeType } from '../game/defs';
 import type { Rival } from '../game/rivals';
-import { tileCoords, type Building } from '../game/types';
+import { footprint, tileCoords, type Building } from '../game/types';
 import { SIZE, type Tile } from '../game/island';
 import { artFps, artKey, artMotion, drawBuilding, type BuildingArtOpts } from './art/buildings';
 import { CROWN_HEIGHT, breeze, drawNode } from './art/nodes';
@@ -15,7 +15,7 @@ import { feastItems } from './feastEffects';
 import { expeditionItems } from './expedition';
 import { Casualties } from './battlefield';
 import { RaidLayer } from './raiders';
-import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache, startSpriteFrame } from './sprites';
+import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache, TEMPLE_BOX, startSpriteFrame } from './sprites';
 import { Traffic } from './traffic';
 import { LAND_H, clamp, easeOutBack, inView, iso, type DrawItem, type Scene } from './view';
 import { workerSpots } from './workerSpots';
@@ -47,7 +47,7 @@ const WALL_THICK = 0.1;
 /** Share of the border's stretches that carry a tower. */
 const WALL_TOWERS = 0.18;
 /** How far sprites reach around their ground point, in world pixels, for skipping those off screen. */
-const SPRITE_REACH = { above: 150, below: 30, side: 100 };
+const SPRITE_REACH = { above: 150, below: 54, side: 100 };
 
 export class ObjectLayer {
   /** Tiles with a node on them, and the map revision they were found for. */
@@ -59,6 +59,7 @@ export class ObjectLayer {
   private traffic: Traffic;
   private boonEffects: BoonEffects;
   private sprites = new SpriteCache(BUILDING_BOX);
+  private temple = new SpriteCache(TEMPLE_BOX);
   private moving = new MovingSprites();
   private people = new PeopleSprites();
   private casualties = new Casualties();
@@ -153,7 +154,7 @@ export class ObjectLayer {
     const { ctx, game, highlight } = this.s;
     const p = iso(b.x, b.y);
     const scale = this.popScale(b, t);
-    const opts: BuildingArtOpts = { stage: game.stage, variant: b.id, working: b.status === 'ok' };
+    const opts: BuildingArtOpts = { stage: game.stage, variant: b.id, working: b.status === 'ok', phase: b.wonder?.phase };
     return {
       d: b.x + b.y,
       x: b.x,
@@ -173,7 +174,7 @@ export class ObjectLayer {
     const { ctx } = this.s;
     const zoom = this.s.cam.zoom * this.s.dpr;
     const motion = artMotion(type, opts);
-    if (motion === 'still') this.sprites.draw(ctx, artKey(type, opts), 0, 0, zoom, (c) => drawBuilding(c, type, 0, 0, 0, opts));
+    if (motion === 'still') (BUILDINGS[type].size ? this.temple : this.sprites).draw(ctx, artKey(type, opts), 0, 0, zoom, (c) => drawBuilding(c, type, 0, 0, 0, opts));
     else if (motion === 'shared') this.moving.draw(ctx, artKey(type, opts), 0, 0, t, artFps(type), zoom, (c, ft) => drawBuilding(c, type, 0, 0, ft, opts));
     else drawBuilding(ctx, type, 0, 0, t, opts);
   }
@@ -280,8 +281,8 @@ export class ObjectLayer {
   private ghostItem(t: number): DrawItem | null {
     const { ctx, game, hover: h, ghost } = this.s;
     if (!ghost || ghost === 'road' || ghost === 'demolish' || !h || !game.isActive(h.x, h.y)) return null;
-    if (game.tileAt(h.x, h.y)!.node || game.buildingAt(h.x, h.y) || game.isRoad(h.x, h.y)) return null;
     const type: BuildingId = ghost;
+    if (footprint(type, h.x, h.y).some(([x, y]) => !game.isActive(x, y) || game.tileAt(x, y)!.node || game.buildingAt(x, y) || game.isRoad(x, y))) return null;
     const p = iso(h.x, h.y);
     const wd = BUILDINGS[type].placement === 'coast' ? game.waterDir(h.x, h.y) : null;
     return {

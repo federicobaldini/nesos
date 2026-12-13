@@ -23,6 +23,8 @@ import { TechBonuses } from './techBonuses';
 import { Trade } from './trade';
 import { Tribute } from './tribute';
 import { BuildUndo } from './undo';
+import { Victory } from './victory';
+import { Wonder, type WonderState } from './wonder';
 import * as rules from './town';
 import type { Town } from './town';
 import { costEntries, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
@@ -59,6 +61,9 @@ export class Game implements Town {
   readonly trade = new Trade(this, (e) => this.emit(e));
   readonly happiness = new Happiness(this);
   readonly feasts = new Feasts(this, (e) => this.emit(e));
+  /** The Great Temple. */
+  readonly wonder = new Wonder(this, (e) => this.emit(e));
+  readonly victory = new Victory(this, (e) => this.emit(e));
   /** What ports and citizens ask for. */
   readonly requests = new Requests(this, (e) => this.emit(e));
   /** Gathering and working buildings by clicking on them. */
@@ -107,6 +112,8 @@ export class Game implements Town {
 
   tick(dt: number) {
     this.live(dt);
+    this.victory.tick(dt);
+    this.wonder.tick();
     this.requests.tick(dt);
     this.hands.tick(dt);
     this.boons.tick(dt);
@@ -125,6 +132,7 @@ export class Game implements Town {
   private live(dt: number) {
     simulate(this, dt);
     this.feasts.tick(dt);
+    this.wonder.work(dt);
   }
   get feasting() {
     return this.feasts.on;
@@ -190,7 +198,7 @@ export class Game implements Town {
   isConnectedRoad(x: number, y: number) {
     return this.network.isConnected(x, y);
   }
-  isLinked(b: { x: number; y: number; type?: BuildingId }) {
+  isLinked(b: { x: number; y: number; type: BuildingId }) {
     return this.network.isLinked(b);
   }
   isDepot(b: Building) {
@@ -250,16 +258,18 @@ export class Game implements Town {
     }
     const cost = this.costOf(type);
     this.pay(cost);
-    this.undo.record(this.addBuilding(type, x, y), cost);
-    if (!BUILDINGS[type].decor && !this.isLinked({ x, y })) this.toast('Connect it to the Agora with a road (R) so it can work.');
+    const b = this.addBuilding(type, x, y);
+    this.undo.record(b, cost);
+    if (!BUILDINGS[type].decor && !this.isLinked(b)) this.toast('Connect it to the Agora with a road (R) so it can work.');
     if (type === 'harbor' && this.count('harbor') === 1)
       this.toast('Your harbor trades for you: open the Trade panel at the top to choose what to sell or buy, and with whom.');
     return true;
   }
 
-  addBuilding(type: BuildingId, x: number, y: number, opts: { paused?: boolean; annexed?: boolean } = {}) {
+  addBuilding(type: BuildingId, x: number, y: number, opts: { paused?: boolean; annexed?: boolean; wonder?: WonderState } = {}) {
     const building: Building = { id: this.nextId++, type, x, y, status: 'ok', eff: 0, paused: !!opts.paused, assigned: 0, haul: -1 };
     if (opts.annexed) building.annexed = true;
+    if (type === 'greatTemple') building.wonder = { phase: 0, left: 0, ...opts.wonder };
     this.buildings.push(building);
     this.index.add(building);
     this.network.invalidate();
@@ -369,5 +379,6 @@ export class Game implements Town {
   /** Takes over a rival island the player conquered. */
   annex(r: Rival) {
     annex(this, r);
+    this.victory.checkConquest();
   }
 }

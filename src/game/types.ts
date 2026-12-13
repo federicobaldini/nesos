@@ -1,5 +1,5 @@
 // Shared simulation types and small helpers: buildings, save format, events, resource maps and tile directions.
-import { RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type GameModeId, type ResourceId } from './defs';
+import { BUILDINGS, RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type GameModeId, type ResourceId } from './defs';
 import { CENTER, SIZE } from './island';
 import type { BoonSave } from './boons';
 import type { FeastSave } from './feasts';
@@ -9,6 +9,8 @@ import type { RequestSave } from './requests';
 import type { RivalSave } from './rivals';
 import type { TradeSave } from './trade';
 import type { TributeSave } from './tribute';
+import type { VictoryRecord, VictorySave } from './victory';
+import type { WonderState } from './wonder';
 
 /** `fire`: a foundry set alight by the Limping Forge boon. */
 export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'noNodes' | 'paused' | 'fire';
@@ -29,6 +31,8 @@ export interface Building {
   haul: number;
   /** Taken over with a conquered island: it does not count toward the price of building more of its kind. */
   annexed?: boolean;
+  /** The Great Temple's progress. */
+  wonder?: WonderState;
 }
 
 export interface SaveData {
@@ -44,7 +48,7 @@ export interface SaveData {
   pop: number;
   techs?: string[];
   boons?: BoonSave;
-  buildings: { type: BuildingId; x: number; y: number; paused?: boolean; annexed?: boolean }[];
+  buildings: { type: BuildingId; x: number; y: number; paused?: boolean; annexed?: boolean; wonder?: WonderState }[];
   roads?: number[];
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   cleared?: number[];
@@ -63,6 +67,8 @@ export interface SaveData {
   /** The feast under way, or the rest after the last one. */
   feast?: FeastSave;
   requests?: RequestSave;
+  /** Time played and victories; older saves did not count them. */
+  victory?: VictorySave;
   savedAt: number;
 }
 
@@ -127,6 +133,9 @@ export type GameEvent =
   | { type: 'toast'; text: string; kind: ToastKind; quiet?: boolean }
   | { type: 'stage'; from: number; to: number }
   | { type: 'feast'; what: 'begun' | 'over' }
+  /** A phase of the Great Temple is finished. */
+  | { type: 'wonder'; building: Building }
+  | { type: 'victory'; record: VictoryRecord }
   | { type: 'request'; what: 'asked' | 'met' }
   /** `departed`: the player's own army sets out; the rest is about enemies. */
   | { type: 'raid'; what: 'departed' | 'sighted' | 'landed' | 'burned' | 'over'; x?: number; y?: number };
@@ -147,6 +156,20 @@ export const DIRS4: [number, number][] = [
   [-1, 0],
   [0, -1],
 ];
+
+/** The tiles a building stands on: one, or the square around its position for a large one. */
+export function footprint(type: BuildingId, x: number, y: number): [number, number][] {
+  const r = ((BUILDINGS[type].size ?? 1) - 1) / 2;
+  const out: [number, number][] = [];
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) out.push([x + dx, y + dy]);
+  return out;
+}
+
+/** The tiles along a building's sides, where a road can reach it. */
+export function doorsteps(type: BuildingId, x: number, y: number): [number, number][] {
+  const r = ((BUILDINGS[type].size ?? 1) - 1) / 2;
+  return DIRS4.flatMap(([dx, dy]) => Array.from({ length: 2 * r + 1 }, (_, i): [number, number] => [x + dx * (r + 1) + dy * (i - r), y + dy * (r + 1) + dx * (i - r)]));
+}
 
 export const tileIndex = (x: number, y: number) => y * SIZE + x;
 

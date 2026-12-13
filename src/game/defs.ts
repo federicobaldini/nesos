@@ -50,6 +50,7 @@ export type BuildingId =
   | 'academy'
   | 'theater'
   | 'baths'
+  | 'greatTemple'
   | 'lighthouse'
   | 'sanctuary'
   | 'cypresses'
@@ -160,6 +161,8 @@ export interface BuildingDef {
   /** Coastal building that must face the open sea, not an inland lake. */
   openSea?: boolean;
   maxCount?: number;
+  /** Tiles a side of the square it stands on, an odd number: its position is the middle one. */
+  size?: number;
   /** Purely ornamental: no workers, no road needed, never shows a status. */
   decor?: boolean;
   /** Happiness it gives (or takes from) the cottages within `radius` tiles, in percent. */
@@ -457,6 +460,18 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     mood: { amount: 30, radius: 4 },
     buildable: true,
   },
+  greatTemple: {
+    name: 'Great Temple',
+    desc: 'A temple of marble, bronze and gold for the goddess of the city, the greatest work of your people. It rises in five phases. Needs a clear site of 3 × 3 tiles.',
+    stage: 6,
+    cost: { wood: 200, stone: 200, gold: 1000 },
+    workers: 8,
+    placement: 'land',
+    maxCount: 1,
+    size: 3,
+    mood: { amount: 40, radius: 9 },
+    buildable: true,
+  },
   lighthouse: {
     name: 'Beacon Tower',
     desc: 'Its fire guides merchant ships: harbors trade 50% faster. Build on the coast, facing the open sea. Only one.',
@@ -553,6 +568,7 @@ export const BUILD_ORDER: BuildingId[] = [
   'academy',
   'theater',
   'baths',
+  'greatTemple',
   'lighthouse',
   'cypresses',
   'shrine',
@@ -756,8 +772,29 @@ export const STAGES: StageDef[] = [
   { name: 'Market Town', radius: 12.8, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, Baths, Bronze Statue, more land', agora: 'stoa' },
   { name: 'Town', radius: 15.3, cost: { bronze: 50, scrolls: 30, wisdom: 25, gold: 2000 }, unlocks: 'Scriptorium, School, Theatre, more land', agora: 'stoa' },
   { name: 'City', radius: 17.8, cost: { terracotta: 150, bronze: 80, wisdom: 60, gold: 4000 }, unlocks: 'Beacon Tower, more land', agora: 'stoa' },
-  { name: 'Polis', radius: 99, cost: null, unlocks: 'Academy, a marble temple, the whole island', agora: 'temple' },
+  { name: 'Polis', radius: 99, cost: null, unlocks: 'Academy, the Great Temple, the whole island', agora: 'temple' },
 ];
+
+// ---------------- the Great Temple ----------------
+
+export interface WonderPhase {
+  name: string;
+  desc: string;
+  cost: Cost;
+  /** Seconds of work for a full crew. */
+  seconds: number;
+}
+
+/** The last work of an island: finishing it wins the game. Together the phases call for the goods of every trade. */
+export const WONDER: { phases: WonderPhase[] } = {
+  phases: [
+    { name: 'Foundations', desc: 'Three steps of marble on a bed of rubble.', cost: { stone: 400, wood: 200, bread: 120 }, seconds: 90 },
+    { name: 'Colonnade', desc: 'Drum upon drum, raised by cranes and pinned with bronze.', cost: { stone: 500, planks: 200, oil: 60, bronze: 30 }, seconds: 110 },
+    { name: 'Walls and roof', desc: 'The house of the goddess, under tiles and painted beams.', cost: { terracotta: 250, planks: 250, paper: 120, wine: 60 }, seconds: 110 },
+    { name: 'Sculptures', desc: 'The frieze, the pediments and the deeds of the heroes.', cost: { stone: 600, bronze: 90, scrolls: 60, wisdom: 80 }, seconds: 110 },
+    { name: 'The goddess', desc: 'Her statue in bronze and gold, robed by the weavers of the island.', cost: { bronze: 120, cloth: 80, oil: 60, gold: 10000 }, seconds: 120 },
+  ],
+};
 
 // ---------------- raids ----------------
 

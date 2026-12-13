@@ -7,6 +7,7 @@ import { GATHERING_ART } from './gathering';
 import { WORK_ART } from './workshops';
 import { HOUSEHOLD_ART } from './household';
 import { DECOR_ART } from './decor';
+import { GREAT_TEMPLE_ART } from './greatTemple';
 import { LEISURE_ART } from './leisure';
 
 export interface BuildingArtOpts {
@@ -16,11 +17,13 @@ export interface BuildingArtOpts {
   variant: number;
   /** Screen-space offset toward water (coastal buildings). */
   water?: { x: number; y: number };
+  /** Finished phases of the Great Temple; the whole temple when left out. */
+  phase?: number;
 }
 
 export type BuildingArt = (ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) => void;
 
-const ART: Partial<Record<BuildingId, BuildingArt>> = { ...CIVIC_ART, ...PUBLIC_ART, ...GATHERING_ART, ...WORK_ART, ...HOUSEHOLD_ART, ...DECOR_ART, ...LEISURE_ART };
+const ART: Partial<Record<BuildingId, BuildingArt>> = { ...CIVIC_ART, ...PUBLIC_ART, ...GATHERING_ART, ...WORK_ART, ...HOUSEHOLD_ART, ...DECOR_ART, ...LEISURE_ART, ...GREAT_TEMPLE_ART };
 
 /** Art that moves every frame and is (nearly) the only one of its kind on screen. */
 const ALWAYS_MOVING = new Set<BuildingId>(['hall']);
@@ -75,7 +78,7 @@ export function artMotion(type: BuildingId, o: BuildingArtOpts): 'still' | 'shar
 /** Identifies a building's look: equal keys draw identical pixels at the same time. */
 export function artKey(type: BuildingId, o: BuildingArtOpts) {
   const mooring = o.water ? `|${o.water.x},${o.water.y}` : '';
-  return `${type}|${o.stage}|${o.working}|${o.variant % (LOOKS[type] ?? 1)}${mooring}`;
+  return `${type}|${o.stage}|${o.working}|${o.variant % (LOOKS[type] ?? 1)}${mooring}${o.phase === undefined ? '' : `|${o.phase}`}`;
 }
 
 export function drawBuilding(ctx: Ctx, type: BuildingId, x: number, y: number, t: number, o: BuildingArtOpts) {

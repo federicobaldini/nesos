@@ -5,7 +5,7 @@ import type { Happiness } from './happiness';
 import type { RoadNetwork } from './roads';
 import type { TechBonuses } from './techBonuses';
 import type { Trade } from './trade';
-import { costEntries, type Building } from './types';
+import { costEntries, footprint, type Building } from './types';
 
 /** The hooks through which the gods' boons touch a town's economy: a rival, without a Sanctuary, has neutral ones. */
 export interface TownBoons {
@@ -48,7 +48,7 @@ export interface Town {
   isRoad(x: number, y: number): boolean;
   buildingAt(x: number, y: number): Building | undefined;
   adjacentNodes(x: number, y: number, type: NodeType): number;
-  isLinked(b: { x: number; y: number; type?: BuildingId }): boolean;
+  isLinked(b: { x: number; y: number; type: BuildingId }): boolean;
 }
 
 export function canAfford(town: Town, c: Cost) {
@@ -109,8 +109,9 @@ export function placementError(town: Town, type: BuildingId, x: number, y: numbe
 export function siteError(town: Town, type: BuildingId, x: number, y: number, clearing = false): string | null {
   const def = BUILDINGS[type];
   if (town.stage < def.stage) return 'Locked';
-  if (!town.isActive(x, y)) return 'Not on the island';
-  if ((!clearing && town.nodeAt(x, y)) || town.buildingAt(x, y) || town.isRoad(x, y)) return 'Tile is occupied';
+  const site = footprint(type, x, y);
+  if (!site.every(([tx, ty]) => town.isActive(tx, ty))) return def.size ? `Needs ${def.size} × ${def.size} tiles of land` : 'Not on the island';
+  if (site.some(([tx, ty]) => (!clearing && town.nodeAt(tx, ty)) || town.buildingAt(tx, ty) || town.isRoad(tx, ty))) return def.size ? `Clear ${def.size} × ${def.size} tiles first` : 'Tile is occupied';
   if (def.placement === 'grass' && town.isCoast(x, y)) return 'Needs grass, not sand';
   if (def.placement === 'coast' && !town.isCoast(x, y)) return 'Must be built on the coast';
   if (def.openSea && !town.touchesSea(x, y)) return 'Must face the open sea, not a lake';

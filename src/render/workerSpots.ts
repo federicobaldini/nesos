@@ -30,6 +30,7 @@ const SPOTS: Partial<Record<BuildingId, readonly Spot[]>> = {
   academy: [[-10, 8.5], [10.5, 8.5], [-3.5, 11.5], [4, 11.5]],
   sanctuary: [[-17, 5]],
   theater: [[-7, 4], [7, 4.5]],
+  greatTemple: [[-77, 9], [64, 12], [-57, 19], [44, 22], [-37, 29], [24, 32], [-17, 39], [4, 42]],
   baths: [[1, 12]],
 };
 /** A row along the front-left edge, for buildings with nothing in the way. */

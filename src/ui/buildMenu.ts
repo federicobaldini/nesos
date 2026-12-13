@@ -12,7 +12,7 @@ interface Category {
   items: Tool[];
 }
 const CATEGORIES: Category[] = [
-  { name: 'City', icon: 'house', items: ['house', 'sanctuary', 'baths', 'school', 'theater', 'academy'] },
+  { name: 'City', icon: 'house', items: ['house', 'sanctuary', 'baths', 'school', 'theater', 'academy', 'greatTemple'] },
   { name: 'Food', icon: 'bread', items: ['fishery', 'orchard', 'garden', 'mill'] },
   { name: 'Resources', icon: 'wood', items: ['woodcutter', 'quarry', 'olivegrove', 'vineyard', 'fold', 'mine', 'papermaker'] },
   { name: 'Workshops', icon: 'oil', items: ['oilpress', 'winery', 'weaver', 'sawmill', 'kiln', 'foundry', 'scriptorium'] },
@@ -205,6 +205,7 @@ export class BuildMenu {
     if (def.mood) rows.push(moodRow(def.mood));
     rows.push(...ioRows(def.consumes, def.produces, def.sells));
     rows.push(tipRow('Place', def.decor ? PLACEMENT_TEXT[def.placement] : `${PLACEMENT_TEXT[def.placement]} · by a road`));
+    if (def.size) rows.push(tipRow('Site', `${def.size} × ${def.size} clear tiles`));
     if (def.needsAdjacent) rows.push(tipRow('Bonus', `×1 per adjacent ${NODES[def.needsAdjacent].name.toLowerCase()} (max ${MAX_ADJACENT_NODES})`));
     const key = hotkey(id);
     const lock = g.stage < def.stage ? `<div class="tip-lock">${icon('lock')} Unlocks when your island becomes a ${STAGES[def.stage].name}</div>` : '';
