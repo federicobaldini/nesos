@@ -33,5 +33,11 @@ function paint(type: BuildingId) {
   canvas.width = b.w;
   canvas.height = b.h;
   ctx.putImageData(art, 0, 0);
-  return canvas.toDataURL();
+  return imageAddress(canvas);
+}
+
+/** A short address for a canvas's picture: its bytes stay out of the script's memory, where a data address would keep them as text. */
+function imageAddress(canvas: HTMLCanvasElement) {
+  const [, data] = canvas.toDataURL().split(',');
+  return URL.createObjectURL(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: 'image/png' }));
 }
