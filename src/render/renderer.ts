@@ -8,6 +8,7 @@ import { HH, HW } from './art/primitives';
 import { drawCursor } from './cursor';
 import { daylight } from './daylight';
 import { drawSunAndVignette, drawTimeOfDay } from './lighting';
+import { drawMoodLabel } from './moodZone';
 import { quality } from './quality';
 import { ObjectLayer } from './objects';
 import { Overlays } from './overlays';
@@ -158,6 +159,7 @@ export class Renderer implements Scene {
     drawTimeOfDay(this, light, t);
     this.overlays.drawStatusIcons(t);
     this.overlays.drawRivalLabels();
+    drawMoodLabel(this);
     if (this.marked) this.overlays.drawPointer(this.marked, t);
     this.overlays.drawParticles(t);
     drawSunAndVignette(this, light);

@@ -3,6 +3,7 @@
 import { BUILDINGS, CATCH_UP_STEP, CLEAR_NODE_YIELD, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, NODES, OLD_SAVE_MODE, START_POP, START_RES, TECHS, TRIBUTE, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { annex } from './annex';
 import { Hands } from './handwork';
+import { Happiness } from './happiness';
 import { Boons } from './boons';
 import { BuildingIndex } from './buildingIndex';
 import { loadGame, saveGame } from './gameSave';
@@ -52,6 +53,7 @@ export class Game implements Town {
   readonly raids = new Raids(this, (e) => this.emit(e));
   /** Trade routes and the standing order for each good. */
   readonly trade = new Trade(this, (e) => this.emit(e));
+  readonly happiness = new Happiness(this);
   /** Gathering and working buildings by clicking on them. */
   readonly hands = new Hands(this);
   readonly undo = new BuildUndo(this);

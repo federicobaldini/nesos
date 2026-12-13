@@ -78,7 +78,8 @@ export class CitizensPanel {
     const g = this.game;
     const rows = this.typeRows();
     const hl = this.highlight;
-    const key = JSON.stringify([Math.floor(g.pop), g.popCap(), g.workersFree, rows, [...hl]]);
+    const happy = Math.round(g.happiness.value * 100);
+    const key = JSON.stringify([Math.floor(g.pop), happy, g.popCap(), g.workersFree, rows, [...hl]]);
     if (key === this.panelKey) return;
     this.panelKey = key;
     const working = rows.reduce((n, r) => n + r.staff, 0);
@@ -93,6 +94,7 @@ export class CitizensPanel {
       </div>
       ${g.fed < 0.99 && g.pop > 0 ? `<div class="cit-hungry">${icon('warning')} Not enough food: people work at half speed and stop arriving.</div>` : ''}
       ${g.workersFree === 0 && rows.some((r) => r.staff < r.cap) ? `<div class="cit-hint">Every citizen has a job. Build cottages for more workers, or pause a building to free its crew.</div>` : ''}
+      <div class="cit-hint">${icon('heart')} Happiness <b>${happy}%</b>: ${happy ? `settlers arrive ${Math.round((g.happiness.growthMult - 1) * 100)}% faster.` : 'put ornaments and temples near the cottages to draw settlers sooner.'}</div>
       <div class="goods-group">Jobs</div>${jobs.map(row).join('')}
       ${other.length ? `<div class="goods-group">Other buildings</div>${other.map(row).join('')}` : ''}
       ${hl.size ? `<button class="btn cit-clear" data-hl="clear">Clear highlights</button>` : ''}`;

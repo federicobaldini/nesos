@@ -2,6 +2,7 @@
 // and the same simulation as the player's island.
 import { BUILDINGS, NODES, ROAD_COST, START_POP, START_RES, TECHS, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { BuildingIndex } from './buildingIndex';
+import { Happiness } from './happiness';
 import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
 import { TechBonuses } from './techBonuses';
@@ -71,6 +72,7 @@ export class RivalTown implements Town {
   readonly boons: TownBoons;
   readonly network = new RoadNetwork(this);
   readonly trade = new Trade(this, () => {});
+  readonly happiness = new Happiness(this);
   /** Bumped whenever its buildings, roads or stage change, so views can cache what they drew from it. */
   revision = 0;
   private nextId = 1;

@@ -1,6 +1,7 @@
 // A town's economy, the player's island or a rival's: what the simulation and trade read, and the rules every town
 // plays by (prices, housing, food, hauling, placement, technologies, hoplites), so the rivals follow the player's rules.
 import { BUILDINGS, COST_GROWTH, EDIBLES, HALL_POP, HAUL_MAX_LOSS, NODES, RAID, STAGES, TECHS, TRANSPORT_TIERS, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
+import type { Happiness } from './happiness';
 import type { RoadNetwork } from './roads';
 import type { TechBonuses } from './techBonuses';
 import type { Trade } from './trade';
@@ -34,6 +35,7 @@ export interface Town {
   readonly boons: TownBoons;
   readonly network: RoadNetwork;
   readonly trade: Trade;
+  readonly happiness: Happiness;
   isActive(x: number, y: number): boolean;
   isCoast(x: number, y: number): boolean;
   /** Land tile next to water linked to the open sea. */

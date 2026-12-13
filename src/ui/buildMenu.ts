@@ -202,6 +202,7 @@ export class BuildMenu {
       rows.push(tipRow(crew.name, `${icon(crew.icon)} up to ${def.workers}`));
     }
     if (def.popCap) rows.push(tipRow('Houses', `${icon('people')} +${def.popCap}`));
+    if (def.mood) rows.push(moodRow(def.mood));
     rows.push(...ioRows(def.consumes, def.produces, def.sells));
     rows.push(tipRow('Place', def.decor ? PLACEMENT_TEXT[def.placement] : `${PLACEMENT_TEXT[def.placement]} · by a road`));
     if (def.needsAdjacent) rows.push(tipRow('Bonus', `×1 per adjacent ${NODES[def.needsAdjacent].name.toLowerCase()} (max ${MAX_ADJACENT_NODES})`));
@@ -215,6 +216,11 @@ export class BuildMenu {
 /** What a building's crew is called: soldiers in the barracks, workers everywhere else. */
 export function crewTerms(type: BuildingId): { name: string; icon: IconId } {
   return type === 'barracks' ? { name: 'Hoplites', icon: 'shield' } : { name: 'Workers', icon: 'worker' };
+}
+
+/** How a building cheers the cottages around it, or annoys them. */
+export function moodRow({ amount, radius }: { amount: number; radius: number }) {
+  return tipRow('Happiness', `${icon('heart')} ${amount > 0 ? '+' : '−'}${Math.abs(amount)}% · ${radius} tiles`);
 }
 
 /** Uses / Makes / Ships rows for a building's inputs, outputs and selling. */

@@ -22,6 +22,7 @@ type Flow = Record<ResourceId, number>;
 export function simulate(game: Town, dt: number) {
   if (dt <= 0) return;
   const flow = zeroRes();
+  game.happiness.tick(dt);
   feed(game, dt, flow);
   // hungry people work at half speed
   const morale = 0.5 + 0.5 * game.fed;
@@ -35,13 +36,13 @@ export function simulate(game: Town, dt: number) {
   for (const r of RESOURCE_IDS) game.rates[r] += (flow[r] - game.rates[r]) * k;
 }
 
-/** Feed the population; it grows only while everyone has eaten. */
+/** Feed the population; it grows only while everyone has eaten, faster in happy cottages. */
 function feed(game: Town, dt: number, flow: Flow) {
   const need = game.pop * FOOD_PER_POP * game.bonuses.foodUseMult * dt;
   const eaten = eat(game, need, flow, dt);
   game.fed = need > 0 ? eaten / need : 1;
   const cap = popCap(game);
-  const growth = POP_GROWTH * game.bonuses.growthMult;
+  const growth = POP_GROWTH * game.bonuses.growthMult * game.happiness.growthMult;
   if (game.fed > 0.99) game.pop = Math.min(cap, game.pop + growth * dt);
   if (game.pop > cap) game.pop = cap;
 }

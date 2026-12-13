@@ -1,11 +1,13 @@
-// Tile markers under the objects: highlighted building types, the selection, and the hover cursor for each tool.
+// Tile markers under the objects: highlighted building types, the reach of a building's mood, the selection, and the hover cursor for each tool.
 import { BUILDINGS, type NodeType } from '../game/defs';
 import { SIZE } from '../game/island';
 import { diamondPath } from './art/primitives';
+import { drawMoodZone } from './moodZone';
 import { LAND_H, iso, type Scene } from './view';
 
 export function drawCursor(s: Scene) {
   drawHighlights(s);
+  drawMoodZone(s);
   drawSelection(s);
   drawHover(s);
 }

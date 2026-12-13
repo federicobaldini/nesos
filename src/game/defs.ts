@@ -160,6 +160,8 @@ export interface BuildingDef {
   maxCount?: number;
   /** Purely ornamental: no workers, no road needed, never shows a status. */
   decor?: boolean;
+  /** Happiness it gives (or takes from) the cottages within `radius` tiles, in percent. */
+  mood?: { amount: number; radius: number };
   buildable: boolean;
 }
 
@@ -172,6 +174,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     workers: 0,
     depot: true,
     placement: 'land',
+    mood: { amount: 20, radius: 4 },
     buildable: false,
   },
   house: {
@@ -330,6 +333,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     consumes: { stone: 0.6 },
     produces: { terracotta: 0.3 },
     placement: 'land',
+    mood: { amount: -15, radius: 3 },
     buildable: true,
   },
   harbor: {
@@ -393,6 +397,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     consumes: { ore: 0.4, wood: 0.3 },
     produces: { bronze: 0.15 },
     placement: 'land',
+    mood: { amount: -20, radius: 3 },
     buildable: true,
   },
   scriptorium: {
@@ -448,46 +453,51 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     workers: 1,
     placement: 'land',
     maxCount: 1,
+    mood: { amount: 25, radius: 4 },
     buildable: true,
   },
   cypresses: {
     name: 'Cypress Garden',
-    desc: 'A grove of tall cypresses. Purely for beauty.',
+    desc: 'A grove of tall cypresses. Cottages nearby are happier for the shade.',
     stage: 0,
     cost: { wood: 8 },
     workers: 0,
     placement: 'land',
     decor: true,
+    mood: { amount: 10, radius: 2 },
     buildable: true,
   },
   shrine: {
     name: 'Roadside Shrine',
-    desc: 'A stone pillar to Hermes, guardian of travellers, with offerings at its foot. Purely for beauty.',
+    desc: 'A stone pillar to Hermes, guardian of travellers, with offerings at its foot. It comforts the cottages nearby.',
     stage: 0,
     cost: { stone: 15 },
     workers: 0,
     placement: 'land',
     decor: true,
+    mood: { amount: 10, radius: 2 },
     buildable: true,
   },
   fountain: {
     name: 'Fountain',
-    desc: 'Spring water pours from a lion head into a marble basin. Purely for beauty.',
+    desc: 'Spring water pours from a lion head into a marble basin. A pleasure for every cottage nearby.',
     stage: 2,
     cost: { stone: 40, planks: 10 },
     workers: 0,
     placement: 'land',
     decor: true,
+    mood: { amount: 25, radius: 3 },
     buildable: true,
   },
   statue: {
     name: 'Bronze Statue',
-    desc: 'A hero cast in bronze on a marble plinth. Purely for beauty.',
+    desc: 'A hero cast in bronze on a marble plinth, the pride of the cottages around it.',
     stage: 3,
     cost: { stone: 30, bronze: 10 },
     workers: 0,
     placement: 'land',
     decor: true,
+    mood: { amount: 25, radius: 3 },
     buildable: true,
   },
 };
@@ -531,6 +541,8 @@ export const BUILD_ORDER: BuildingId[] = [
 export const FOOD_PER_POP = 0.06;
 /** Citizens gained per second while everyone is fed and there is room. */
 export const POP_GROWTH = 0.2;
+/** Happy cottages draw settlers: fully happy ones make the population grow this much faster (1 = twice as fast). Worked out every `refresh` seconds. */
+export const HAPPINESS = { growthBonus: 1, refresh: 1 };
 /** Each building of a type costs this much more than the previous one. */
 export const COST_GROWTH = 1.15;
 /** Citizens housed by the Agora at each stage. */

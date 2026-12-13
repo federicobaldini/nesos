@@ -42,7 +42,8 @@ type UiIcon =
   | 'mask'
   | 'obol'
   | 'anvil'
-  | 'jar';
+  | 'jar'
+  | 'heart';
 export type IconId = ResourceId | BuildingId | UiIcon;
 type StageLook = 'tent' | 'megaron' | 'stoa';
 
@@ -157,6 +158,7 @@ const LINE: Record<Exclude<UiIcon, StageLook>, string> = {
   obol: '<circle cx="12" cy="12" r="8.5" fill="#d9a441"/><circle cx="12" cy="12" r="6" stroke="#a8742a"/><path d="M8.5 12h7M12 8.5v7M9.5 9.5l5 5" stroke="#8a5d1f"/>',
   anvil: '<path d="M3 8h14c0 3 2 4 4 4h-6v3h-6v-3c-3 0-6-1-6-4z" fill="#8a8f96"/><path d="M8 15h8l2 5H6z" fill="#5f646b"/><path d="M19 3l-3 3M21 6l-3 2" stroke="#f2a33a"/>',
   jar: '<path d="M9 3h6v2c3 1 5 5 5 8s-2 7-4 8H8c-2-1-4-5-4-8s2-7 5-8z" fill="#cf6a43"/><path d="M5 11h14" stroke="#2b2420" stroke-width="2"/><path d="M9 3h6"/><path d="M11 1.5c1 1 1 2 0 3M14 2c.7.8.7 1.6 0 2.4" stroke="#7b4a8a"/>',
+  heart: '<path d="M12 20.5C5 15.5 2.8 12 2.8 8.6 2.8 5.6 5 3.8 7.4 3.8c2 0 3.6 1.1 4.6 3 1-1.9 2.6-3 4.6-3 2.4 0 4.6 1.8 4.6 4.8 0 3.4-2.2 6.9-9.2 11.9z" fill="#d9604a"/><path d="M6.2 8.4c.1-1 .7-1.6 1.5-1.8" stroke="#f9d5c8"/>',
   tools: '<path d="M4 20l9-9M20 20l-9-9"/><path d="M14 3.5l6.5 6.5-2.5 1-5-5z" fill="#9a6a43"/><path d="M3.5 7.5c3-3.5 7.5-3.5 10 0-3-1.5-7-1.5-10 0z" fill="#c8ccd0"/>',
 };
 

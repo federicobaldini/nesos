@@ -5,7 +5,8 @@ import type { Game } from '../game/game';
 import { isHandmade } from '../game/handwork';
 import type { Building } from '../game/types';
 import { TRADED } from '../game/trade';
-import { crewTerms, ioRows } from './buildMenu';
+import { cottagesInReach, happinessOf, moodSources } from '../game/happiness';
+import { crewTerms, ioRows, moodRow } from './buildMenu';
 import { $, el, setHtml, tipRow } from './dom';
 import { bareIcon, icon } from './icons';
 
@@ -60,6 +61,7 @@ export class InfoPanel {
     const rows = ioRows(def.consumes, def.produces, def.sells);
     if (def.workers) rows.push(`<div class="tip-row"><span>${crewTerms(b.type).name}</span><span class="crew-n"></span></div>`);
     if (def.popCap) rows.push(tipRow('Houses', `${icon('people')} ${def.popCap}`));
+    if (def.mood) rows.push(moodRow(def.mood));
     const pause = this.game.canPause(b) ? '<button class="btn" data-action="pause"></button>' : '';
     const fee = this.game.demolishTerms.fee;
     const demolish = b.type !== 'hall' ? `<button class="btn danger" data-action="demolish">Demolish${fee ? ` ${icon('gold')} ${fee}` : ''}</button>` : '';
@@ -122,7 +124,10 @@ export class InfoPanel {
       const homes = g.buildings.filter((o) => o.status !== 'noRoad').reduce((n, o) => n + (BUILDINGS[o.type].popCap ?? 0), 0);
       return [`${icon('people')} Houses ${g.popCap() - homes} people. Expand the island from the panel on the left.`, 'ok'];
     }
-    if (def.decor) return [`${icon('star')} An ornament: it needs no road and no workers.`, 'ok'];
+    if (def.decor) {
+      const n = cottagesInReach(g, b.type, b.x, b.y).length;
+      return [`${icon('star')} ${n ? `Cheers ${n} cottage${n > 1 ? 's' : ''} nearby` : 'No cottage near enough to enjoy it'}. Two of a kind cheer a cottage no more than one.`, 'ok'];
+    }
     switch (b.status) {
       case 'noRoad':
         return [`${icon('noroad')} Not connected. Build a road (R) from here to the Agora.`, 'bad'];
@@ -141,11 +146,19 @@ export class InfoPanel {
     return [def.workers || def.sells ? `${icon('check')} Working at ${Math.round(b.eff * 100)}%` : `${icon('check')} Connected`, 'ok'];
   }
 
+  /** A cottage's happiness, and what makes it. */
+  private moodLines(b: Building) {
+    const sources = moodSources(this.game, b.x, b.y);
+    const list = sources.map((m) => `<br><small>${icon(m.type)} ${BUILDINGS[m.type].name} ${m.amount > 0 ? '+' : '−'}${Math.abs(m.amount)}%</small>`).join('');
+    const hint = sources.length ? '' : '<br><small>Ornaments and temples nearby make people happy, and happy homes draw settlers sooner.</small>';
+    return `<br>${icon('heart')} Happiness <b>${Math.round(happinessOf(sources) * 100)}%</b>${list}${hint}`;
+  }
+
   /** Small print: nodes nearby and the haul to the depot. */
   private detailLines(b: Building) {
     const g = this.game;
     const def = BUILDINGS[b.type];
-    let s = '';
+    let s = b.type === 'house' ? this.moodLines(b) : '';
     if (def.needsAdjacent && b.type !== 'hall')
       s += `<br><small>${NODES[def.needsAdjacent].name}s nearby: ${g.adjacentNodes(b.x, b.y, def.needsAdjacent)} / ${MAX_ADJACENT_NODES}</small>`;
     if (def.workers && !def.depot && b.haul >= 0 && !b.paused) {
