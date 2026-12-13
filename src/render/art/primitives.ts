@@ -126,6 +126,33 @@ export function dome(ctx: Ctx, x: number, y: number, r: number, color: string) {
   ctx.fill();
 }
 
+/** Round block standing on (x, y), radius r0 at the foot and r1 at the top: drums, flues, millstones. */
+export function drum(ctx: Ctx, x: number, y: number, r0: number, r1: number, h: number, color: string) {
+  // where the shaded side begins, as a share of the radius
+  const edge = 0.15;
+  const side = (from: number, fill: string) => {
+    ctx.beginPath();
+    ctx.moveTo(x + from * r1, y - h);
+    ctx.lineTo(x + r1, y - h);
+    ctx.lineTo(x + r0, y);
+    ctx.ellipse(x, y, r0, r0 * 0.5, 0, 0, Math.acos(from));
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  side(-1, shade(color, 0.95));
+  side(edge, shade(color, 0.74));
+  disc(ctx, x, y - h, r1, shade(color, 1.1));
+}
+
+/** Circle lying flat on the ground or on top of a drum. */
+export function disc(ctx: Ctx, x: number, y: number, r: number, color: string) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, r, r * 0.5, 0, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
 /** Rectangle on the left (front-left) face of a box. u: 0..1 along the face, v: pixels up. */
 export function leftRect(ctx: Ctx, x: number, y: number, k: number, u0: number, u1: number, v0: number, v1: number, c: string) {
   const hw = HW * k;
@@ -230,6 +257,16 @@ export function circle(ctx: Ctx, x: number, y: number, r: number, c: string) {
   ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fillStyle = c;
   ctx.fill();
+}
+
+/** Stroke through the points: ropes, beams, logs. */
+export function line(ctx: Ctx, width: number, color: string, pts: number[]) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+  ctx.stroke();
 }
 
 export function groundShadow(ctx: Ctx, x: number, y: number, k: number) {
