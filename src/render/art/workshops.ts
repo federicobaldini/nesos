@@ -126,16 +126,6 @@ function clayVent(ctx: Ctx, x: number, y: number) {
   disc(ctx, x, y - 7.8, 2.9, FLUE_DARK);
 }
 
-/** Clay shaft furnace narrowing towards its open mouth, bound with two hoops; (x, y) is the centre of its foot. */
-function shaftFurnace(ctx: Ctx, x: number, y: number) {
-  const clay = '#c08a5c';
-  drum(ctx, x, y, 7.5, 6.4, 6, clay);
-  drum(ctx, x, y - 6, 6.9, 6.8, 1.3, '#8f5c3a');
-  drum(ctx, x, y - 7.3, 6.2, 5, 7, clay);
-  drum(ctx, x, y - 14.3, 5.7, 5.7, 1.8, '#8f5c3a');
-  disc(ctx, x, y - 16.1, 4.1, FLUE_DARK);
-}
-
 function drawKiln(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
   groundShadow(ctx, x, y, 0.7);
   box(ctx, x, y + 2, 0.62, 4, '#b9ab92');
@@ -193,26 +183,6 @@ function dryingRack(ctx: Ctx, x: number, y: number) {
   }
 }
 
-function drawFoundry(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // squat rubble-stone forge with a flat clay roof and the shaft furnace rising through it, bronze ingots and an anvil outside
-  groundShadow(ctx, x, y, 0.75);
-  box(ctx, x - 4, y - 3, 0.5, 11, PAL.rubble);
-  box(ctx, x - 4, y - 14, 0.54, 2, '#cdb78f');
-  shaftFurnace(ctx, x - 4, y - 18);
-  if (o.working) smoke(ctx, x - 4, y - 37, t);
-  // the hearth, under a stone lintel
-  const ember = o.working ? (Math.sin(t * 9) > 0 ? '#ffae42' : '#ff8c2a') : '#4a302a';
-  leftRect(ctx, x - 4, y - 3, 0.5, 0.31, 0.69, 0, 8.5, PAL.limestone);
-  leftRect(ctx, x - 4, y - 3, 0.5, 0.37, 0.63, 0, 6.5, ember);
-  for (let i = 0; i < 3; i++) {
-    const ix = x + 13 + (i % 2) * 2;
-    const iy = y + 10 - i * 2.2;
-    poly(ctx, [ix - 5, iy, ix, iy - 2, ix + 5, iy, ix, iy + 2], i % 2 ? '#b77a32' : '#c98b3c');
-  }
-  box(ctx, x - 9, y + 12, 0.08, 4, '#5a5a60');
-  poly(ctx, [x - 13, y + 7, x - 5, y + 7, x - 6, y + 9, x - 12, y + 9], '#6d6d74');
-}
-
 export const WORK_ART: Partial<Record<BuildingId, BuildingArt>> = {
   garden: drawGarden,
   fishery: drawFishery,
@@ -220,5 +190,4 @@ export const WORK_ART: Partial<Record<BuildingId, BuildingArt>> = {
   sawmill: drawSawmill,
   kiln: drawKiln,
   papermaker: drawPapermaker,
-  foundry: drawFoundry,
 };

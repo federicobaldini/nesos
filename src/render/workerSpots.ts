@@ -24,7 +24,7 @@ const SPOTS: Partial<Record<BuildingId, readonly Spot[]>> = {
   harbor: [[6.5, 8.4], [-2, 9.5]],
   mine: [[-23, 7], [-8, 13]],
   papermaker: [[-14, 13], [10, 14]],
-  foundry: [[-17, 9.5], [0, 12]],
+  foundry: [[-23, 5], [-11, 11]],
   scriptorium: [[-14, 9.5], [5, 13]],
   school: [[-1, 4.5], [4, 10.5]],
   academy: [[-10, 8.5], [10.5, 8.5], [-3.5, 11.5], [4, 11.5]],

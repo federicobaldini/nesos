@@ -7,6 +7,7 @@ import { GATHERING_ART } from './gathering';
 import { WORK_ART } from './workshops';
 import { HOUSEHOLD_ART } from './household';
 import { PRESS_ART } from './presses';
+import { FOUNDRY_ART } from './foundry';
 import { DECOR_ART } from './decor';
 import { GARDEN_ART } from './gardens';
 import { GREAT_TEMPLE_ART } from './greatTemple';
@@ -25,7 +26,7 @@ export interface BuildingArtOpts {
 
 export type BuildingArt = (ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) => void;
 
-const ART: Partial<Record<BuildingId, BuildingArt>> = { ...CIVIC_ART, ...PUBLIC_ART, ...GATHERING_ART, ...WORK_ART, ...HOUSEHOLD_ART, ...PRESS_ART, ...DECOR_ART, ...GARDEN_ART, ...LEISURE_ART, ...GREAT_TEMPLE_ART };
+const ART: Partial<Record<BuildingId, BuildingArt>> = { ...CIVIC_ART, ...PUBLIC_ART, ...GATHERING_ART, ...WORK_ART, ...HOUSEHOLD_ART, ...PRESS_ART, ...FOUNDRY_ART, ...DECOR_ART, ...GARDEN_ART, ...LEISURE_ART, ...GREAT_TEMPLE_ART };
 
 /** Art that moves every frame and is (nearly) the only one of its kind on screen. */
 const ALWAYS_MOVING = new Set<BuildingId>(['hall']);
