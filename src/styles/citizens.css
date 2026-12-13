@@ -1,11 +1,30 @@
 /* Citizens panel (opened from the population chip) and the bar over the map for highlights and for the happiness view. */
+/* one line of large figures: citizens and homes, then who is idle */
 #pop {
+  padding-right: 16px;
+  font-size: max(17px, var(--text-min));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s;
 }
 #pop:hover,
 #pop.open {
   background: var(--paper-2);
+}
+.pop-all b,
+.pop-now b {
+  font-weight: 800;
+}
+.pop-now {
+  margin-left: 4px;
+  padding-left: 11px;
+  border-left: 1px solid var(--paper-3);
+}
+.pop-now.bad {
+  color: var(--bad);
+  font-weight: 800;
 }
 .citizens-panel {
   position: fixed;

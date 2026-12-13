@@ -69,7 +69,8 @@ export class CitizensPanel {
   update() {
     const g = this.game;
     const hungry = g.fed < 0.99 && g.pop > 0;
-    setHtml($('pop'), `<span class="ic">${icon('people')}</span><span class="nums"><span class="amt">${Math.floor(g.pop)}/${g.popCap()}</span><span class="rate ${hungry ? 'neg' : ''}">${hungry ? 'hungry!' : `${g.workersFree} idle`}</span></span>`);
+    const now = hungry ? '<span class="pop-now bad">hungry!</span>' : `<span class="pop-now"><b>${g.workersFree}</b> idle</span>`;
+    setHtml($('pop'), `<span class="ic">${icon('people')}</span><span class="pop-all"><b>${Math.floor(g.pop)}</b> / ${g.popCap()}</span>${now}`);
     if (this.panel.isOpen) this.renderPanel();
     this.renderHighlightBar();
     this.panel.place();
