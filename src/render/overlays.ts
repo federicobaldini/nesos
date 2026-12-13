@@ -18,6 +18,13 @@ const PARTICLE_LIFE = 1;
 const PARTICLE_RISE = 28;
 /** Radius of a status badge. */
 const BADGE_R = 8;
+/**
+ * Seen from further away than this zoom, badges are gathered into one for each zone of this many tiles a side,
+ * so that a large town is not hidden under them. They are worked out again every so many seconds.
+ */
+const ZONES = { belowZoom: 1.25, tiles: 6, refresh: 0.5 };
+/** A zone's badge, in screen pixels: it stays readable however far the view is. */
+const ZONE_BADGE_R = 11;
 /** A rival's name floats this high above its centre, in pixels. */
 const RIVAL_LABEL_RISE = 100;
 
@@ -30,8 +37,16 @@ const STATUS_ICON: Record<Exclude<Building['status'], 'ok'>, IconId> = {
   fire: 'warning',
 };
 
+/** The badge of a zone: its most common trouble and how many buildings have it, over one of them. */
+interface ZoneBadge {
+  building: Building;
+  icon: IconId;
+  count: number;
+}
+
 export class Overlays {
   private particles: Particle[] = [];
+  private zones: { at: number; badges: ZoneBadge[] } = { at: -Infinity, badges: [] };
 
   constructor(private s: Scene) {}
 
@@ -43,27 +58,49 @@ export class Overlays {
   drawStatusIcons(t: number) {
     const { game } = this.s;
     const muse = game.boons.events.inspired?.id;
+    const far = this.s.cam.zoom < ZONES.belowZoom;
     for (const b of game.buildings) {
-      if (b.status !== 'ok') this.badge(b, t, STATUS_ICON[b.status]);
-      else if (b.id === muse) this.badge(b, t, 'mask');
+      if (b.status !== 'ok') {
+        if (!far) this.badge(b, t, STATUS_ICON[b.status]);
+      } else if (b.id === muse) this.badge(b, t, 'mask');
     }
+    if (far) for (const z of this.zoneBadges(t)) this.badge(z.building, t, z.icon, z.count, ZONE_BADGE_R / this.s.cam.zoom);
   }
 
-  /** A round badge bobbing over a building. */
-  private badge(b: Building, t: number, icon: IconId) {
+  private zoneBadges(t: number) {
+    if (t - this.zones.at >= ZONES.refresh) this.zones = { at: t, badges: gatherByZone(this.s.game.buildings) };
+    return this.zones.badges;
+  }
+
+  /** A round badge bobbing over a building, with a number when it stands for several. */
+  private badge(b: Building, t: number, icon: IconId, count = 1, r = BADGE_R) {
     const { ctx } = this.s;
     const p = iso(b.x, b.y);
     const y = p.y - LAND_H - 46 + Math.sin(t * 3 + b.id) * 2;
-    if (!inView(this.s, p.x, y, BADGE_R, BADGE_R)) return;
+    if (!inView(this.s, p.x, y, r, r, r * 2)) return;
     ctx.beginPath();
-    ctx.arc(p.x, y, BADGE_R, 0, Math.PI * 2);
+    ctx.arc(p.x, y, r, 0, Math.PI * 2);
     ctx.fillStyle = '#fff8ec';
     ctx.fill();
     ctx.strokeStyle = 'rgba(58,44,37,0.5)';
-    ctx.lineWidth = 1;
+    ctx.lineWidth = r / BADGE_R;
     ctx.stroke();
     const img = iconImage(icon);
-    if (img.complete) ctx.drawImage(img, p.x - 6, y - 6, 12, 12);
+    if (img.complete) ctx.drawImage(img, p.x - r * 0.75, y - r * 0.75, r * 1.5, r * 1.5);
+    if (count > 1) this.badgeCount(p.x + r * 0.85, y + r * 0.7, r, count);
+  }
+
+  /** How many buildings a badge of radius `r` stands for, written at its lower right. */
+  private badgeCount(x: number, y: number, r: number, count: number) {
+    const { ctx } = this.s;
+    ctx.textAlign = 'left';
+    ctx.lineJoin = 'round';
+    ctx.font = `bold ${r * 1.15}px ui-rounded, system-ui, sans-serif`;
+    ctx.lineWidth = r * 0.35;
+    ctx.strokeStyle = '#fff8ec';
+    ctx.strokeText(String(count), x, y + r * 0.4);
+    ctx.fillStyle = '#3a2c25';
+    ctx.fillText(String(count), x, y + r * 0.4);
   }
 
   /** Each rival island's name and stage, over its Agora, the same size on screen at any zoom. */
@@ -115,4 +152,27 @@ export class Overlays {
     }
     ctx.globalAlpha = 1;
   }
+}
+
+/** One badge for each zone with buildings in trouble. */
+function gatherByZone(buildings: Building[]): ZoneBadge[] {
+  const zones = new Map<string, Map<IconId, Building[]>>();
+  for (const b of buildings) {
+    if (b.status === 'ok') continue;
+    const key = `${Math.floor(b.x / ZONES.tiles)},${Math.floor(b.y / ZONES.tiles)}`;
+    const zone = zones.get(key) ?? new Map<IconId, Building[]>();
+    const icon = STATUS_ICON[b.status];
+    zones.set(key, zone.set(icon, [...(zone.get(icon) ?? []), b]));
+  }
+  return Array.from(zones.values(), (zone) => {
+    const [icon, list] = [...zone].reduce((a, b) => (b[1].length > a[1].length ? b : a));
+    return { building: nearestMiddle(list), icon, count: list.length };
+  });
+}
+
+/** The building closest to the middle of its zone. */
+function nearestMiddle(list: Building[]) {
+  const off = (v: number) => (v % ZONES.tiles) - (ZONES.tiles - 1) / 2;
+  const far = (b: Building) => Math.hypot(off(b.x), off(b.y));
+  return list.reduce((a, b) => (far(b) < far(a) ? b : a));
 }
