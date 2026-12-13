@@ -5,7 +5,7 @@ import { difficulty } from '../game/difficulty';
 import { DAY_MODES, daylight, type DayMode } from '../render/daylight';
 import { QUALITY_LEVELS, quality } from '../render/quality';
 import { $ } from './dom';
-import { icon, type IconId } from './icons';
+import { bareIcon, icon, type IconId } from './icons';
 import { UI_SIZES, uiSize } from './uiSize';
 
 export interface MenuHandlers {
@@ -28,9 +28,9 @@ export function preferredMode(): GameModeId {
 export function fillStaticIcons() {
   $('btn-settings').innerHTML = icon('settings');
   $('btn-tech').innerHTML = icon('scroll');
-  $('btn-gods').innerHTML = icon('sanctuary');
+  $('btn-gods').innerHTML = bareIcon('sanctuary');
   $('btn-war').innerHTML = icon('shield');
-  $('btn-trade').innerHTML = icon('harbor');
+  $('btn-trade').innerHTML = bareIcon('harbor');
   document.querySelectorAll<HTMLElement>('.modal-head .x').forEach((b) => (b.innerHTML = icon('close')));
   document.querySelectorAll<HTMLElement>('[data-icon]').forEach((e) => e.insertAdjacentHTML('afterbegin', icon(e.dataset.icon as IconId) + ' '));
 }

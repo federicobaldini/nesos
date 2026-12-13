@@ -166,7 +166,7 @@ const PLAQUE = `<rect x="2" y="2" width="44" height="44" rx="8" fill="#fbf6ec" s
 
 /** Goods fill their whole icon (the picture's margin is cropped); buildings sit on their plaque. */
 function glyphSvg([shape, lines, color]: Glyph, plaque: boolean) {
-  const view = plaque ? '0 0 48 48' : '7 7 34 34';
+  const view = plaque ? '0 0 48 48' : '6 6 36.5 36.5';
   return `<svg ${SVG} viewBox="${view}" stroke-linecap="round" stroke-linejoin="round">${plaque ? PLAQUE : ''}<g fill="${color}" stroke="${INK}" stroke-width="2">${shape}</g><g fill="none" stroke="${INK}" stroke-width="1.5">${lines}</g></svg>`;
 }
 
@@ -177,6 +177,12 @@ export function iconSvg(id: IconId): string {
     return glyphSvg(typeof g === 'string' ? GOODS[g] : g, true);
   }
   return `<svg ${SVG} viewBox="0 0 24 24" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${LINE[id as keyof typeof LINE]}</svg>`;
+}
+
+/** A building's picture without its plaque, for buttons that already have a shape of their own. */
+export function bareIcon(id: BuildingId): string {
+  const g = BUILT[id];
+  return `<i class="icon">${glyphSvg(typeof g === 'string' ? GOODS[g] : g, false)}</i>`;
 }
 
 /** Inline icon for HTML strings. */

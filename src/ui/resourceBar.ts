@@ -3,7 +3,7 @@ import { audio } from '../audio/audio';
 import { EDIBLES, RESOURCE_GROUPS, RESOURCE_IDS, RESOURCES, type ResourceId } from '../game/defs';
 import type { Game } from '../game/game';
 import { $, Dropdown, el, fitX, fmt, fmtRate, setHtml, setText } from './dom';
-import { icon } from './icons';
+import { bareIcon, icon } from './icons';
 import { tradable } from '../game/trade';
 import { ResourceTip } from './resourceTip';
 
@@ -97,7 +97,7 @@ export class ResourceBar {
       panel.appendChild(el('div', 'goods-group', g.name));
       for (const r of RESOURCE_IDS.filter((id) => RESOURCES[id].group === g.id)) panel.appendChild(this.buildGoodsRow(r, g.id));
     }
-    const trade = el('button', 'btn goods-trade', `${icon('harbor')} Trade window`);
+    const trade = el('button', 'btn goods-trade', `${bareIcon('harbor')} Trade window`);
     trade.addEventListener('click', () => this.openTrade());
     panel.appendChild(trade);
     return panel;

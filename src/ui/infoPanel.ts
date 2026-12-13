@@ -7,7 +7,7 @@ import type { Building } from '../game/types';
 import { TRADED } from '../game/trade';
 import { crewTerms, ioRows } from './buildMenu';
 import { $, el, setHtml, tipRow } from './dom';
-import { icon } from './icons';
+import { bareIcon, icon } from './icons';
 
 /** What the info panel needs from the input controller. */
 export interface Selection {
@@ -70,13 +70,13 @@ export class InfoPanel {
       <div class="info-actions">${pause}${demolish}</div>`;
     this.statusEl = this.root.querySelector('.status');
     if (def.sells) this.statusEl!.after(this.buildMarket());
-    if (b.type === 'sanctuary') this.statusEl!.insertAdjacentHTML('afterend', `<button class="btn" data-action="gods">${icon('sanctuary')} Make offerings</button>`);
+    if (b.type === 'sanctuary') this.statusEl!.insertAdjacentHTML('afterend', `<button class="btn" data-action="gods">${bareIcon('sanctuary')} Make offerings</button>`);
   }
 
   /** Harbor: what it ships now, and the way to the Trade window. */
   private buildMarket() {
     return el('div', 'market', `<div class="market-title">Trade</div><div class="trade-now"></div>
-      <button class="btn" data-action="trade">${icon('harbor')} Ports and orders</button>`);
+      <button class="btn" data-action="trade">${bareIcon('harbor')} Ports and orders</button>`);
   }
 
   /** Goods on sell and buy orders, as icons. */
