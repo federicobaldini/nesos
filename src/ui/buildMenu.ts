@@ -12,7 +12,7 @@ interface Category {
   icon: IconId;
   items: Tool[];
 }
-const CATEGORIES: Category[] = [
+export const CATEGORIES: Category[] = [
   { name: 'City', icon: 'house', items: ['house', 'sanctuary', 'baths', 'school', 'theater', 'academy', 'greatTemple'] },
   { name: 'Food', icon: 'bread', items: ['fishery', 'orchard', 'garden', 'mill'] },
   { name: 'Resources', icon: 'wood', items: ['woodcutter', 'quarry', 'olivegrove', 'vineyard', 'fold', 'mine', 'papermaker'] },

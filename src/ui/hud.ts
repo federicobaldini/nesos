@@ -8,6 +8,7 @@ import { CitizensPanel } from './citizens';
 import { $, el } from './dom';
 import { icon, type IconId } from './icons';
 import { InfoPanel } from './infoPanel';
+import { MoodBar } from './moodBar';
 import { RaidBanner } from './raidBanner';
 import { RivalPanel } from './rivalPanel';
 import { RequestCard } from './requestCard';
@@ -34,6 +35,9 @@ export interface Controller {
   markTile(tile: { x: number; y: number } | null): void;
   /** Building types picked out on the map (shared with the renderer). */
   highlight: Set<BuildingId>;
+  /** The happiness view is on; it and the highlights exclude each other. */
+  moodView: boolean;
+  showMoods(on: boolean): void;
 }
 
 /** Most toasts on screen at once. */
@@ -45,6 +49,7 @@ const TOAST_FADE = 400;
 export class Hud {
   private resources: ResourceBar;
   private citizens: CitizensPanel;
+  private moods: MoodBar;
   private menu: BuildMenu;
   private stage: StagePanel;
   private info: InfoPanel;
@@ -62,7 +67,8 @@ export class Hud {
     this.resources = new ResourceBar(game, refresh, () => this.trade.show(true));
     this.menu = new BuildMenu(game, ctrl);
     this.undo = new UndoButton(game, () => ctrl.undoBuild());
-    this.citizens = new CitizensPanel(game, ctrl.highlight, refresh);
+    this.citizens = new CitizensPanel(game, ctrl, refresh);
+    this.moods = new MoodBar(game, ctrl);
     this.stage = new StagePanel(game, () => ctrl.openTech(), refresh);
     this.trade = new TradePanel(game, refresh);
     const openTrade = () => this.trade.show(true);
@@ -124,6 +130,7 @@ export class Hud {
   update() {
     this.resources.update();
     this.citizens.update();
+    this.moods.update();
     this.menu.update();
     this.undo.update();
     this.stage.update();

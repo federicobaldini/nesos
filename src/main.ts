@@ -69,6 +69,13 @@ const ctrl: Controller = {
     hud.update();
   },
   highlight: new Set(),
+  moodView: false,
+  showMoods(on) {
+    this.moodView = on;
+    renderer.moodView = on;
+    if (on) this.highlight.clear();
+    hud.update();
+  },
   reset() {
     if (!confirm('Start a new island? Your current progress will be lost.')) return;
     resetting = true;
@@ -110,8 +117,8 @@ game.on((e) => {
   } else if (e.type === 'victory') {
     audio.play('victory');
     speed.reset();
-    // the window stops the game: show the panels as they are now
-    hud.update();
+    // the window stops the game: show the panels as they are now, and the island in its own colours
+    ctrl.showMoods(false);
     victory.show(e.record);
   } else if (e.type === 'feat') {
     audio.play('coin');

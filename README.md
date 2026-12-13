@@ -89,6 +89,7 @@ Progress saves automatically in the browser. In Solo, up to 2 hours of time away
 | Scroll | Zoom |
 | 1–9, R, X | Build menu, road tool, demolish |
 | F | Game speed: 1×, 2×, 3× |
+| H | Happiness view: each cottage's happiness, and what cheers or annoys it |
 | Z | Undo the last building, within 10 seconds |
 | T, G | Technologies, gods |
 | P | Pause or resume the selected building |

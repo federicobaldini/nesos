@@ -142,6 +142,7 @@ function setupKeyboard({ game, renderer, ctrl, hud, pause, speed, blocked, modal
     else if (k === 'x') ctrl.setBuild(ctrl.buildType === 'demolish' ? null : 'demolish');
     else if (k === 'z') ctrl.undoBuild();
     else if (k === 'f') speed.next();
+    else if (k === 'h') ctrl.showMoods(!ctrl.moodView);
     else if (k === 'p' && ctrl.selected && game.togglePause(ctrl.selected)) audio.play('click');
     const n = parseInt(k, 10);
     if (n >= 1 && n <= 9) {
@@ -149,7 +150,7 @@ function setupKeyboard({ game, renderer, ctrl, hud, pause, speed, blocked, modal
       ctrl.setBuild(ctrl.buildType === id ? null : id);
     }
   });
-  /** Escape first drops the tool in hand or the selection; with nothing to drop it pauses. */
+  /** Escape first drops the tool in hand or the selection, then leaves the happiness view; with nothing to drop it pauses. */
   function escape() {
     if (hud.rivalOpen || hud.warOpen) {
       hud.showRival(null);
@@ -157,7 +158,8 @@ function setupKeyboard({ game, renderer, ctrl, hud, pause, speed, blocked, modal
       return;
     }
     if (!ctrl.buildType && !ctrl.selected) {
-      pause.toggle();
+      if (ctrl.moodView) ctrl.showMoods(false);
+      else pause.toggle();
       return;
     }
     ctrl.setBuild(null);
