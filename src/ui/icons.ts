@@ -129,7 +129,7 @@ const LINE: Record<Exclude<UiIcon, StageLook>, string> = {
   play: '<path d="M7 4.5l12 7.5-12 7.5z" fill="#97ad74"/>',
   cart: '<path d="M3 9h13v6H3z" fill="#c48e55"/><path d="M16 12h5"/><circle cx="8" cy="17.5" r="3" fill="#e0b57c"/><circle cx="8" cy="17.5" r=".8" fill="#3a2c25" stroke="none"/><path d="M5 6l2 3M11 5l1 4" stroke="#7a9160"/>',
   road: '<path d="M2 22L8 2h8l6 20z" fill="#cbb488"/><path d="M8.3 4.5h3.2l-.2 4H7.2zM13.3 4.5h2.6l1 4h-3.4zM6.6 10.5h7.8l.2 4.5H5.2zM16.2 10.5h1.4l1.4 4.5h-2.5zM4.5 17h4.7l-.4 4H3.4zM11 17h8.6l1.1 4H10.8z" fill="#f7efda" stroke-width="1"/>',
-  demolish: '<path d="M5 20l9-9"/><path d="M10.5 5.5l5.5-2.5 5 5-2.5 5.5-3-3-2-2z" fill="#9a6a43"/>',
+  demolish: '<g transform="rotate(40 12 12)"><rect x="10.6" y="8" width="2.8" height="14.2" rx="1.3" fill="#c48e55"/><rect x="5" y="3" width="14" height="6.6" rx="1.2" fill="#c98b3c"/><path d="M8 3v6.6M16 3v6.6"/><path d="M9.6 4.9h4.8" stroke="#f0d9a8" stroke-width="1.2"/></g><path d="M14.5 21.5l1.2-3.4 3.2-.6 2.6 4z" fill="#f3efe6" stroke-width="1.3"/>',
   people: '<circle cx="9" cy="7.5" r="3" fill="#f1e2c6"/><path d="M3 20c0-4 2.5-6.5 6-6.5s6 2.5 6 6.5z" fill="#cf6a43"/><circle cx="16.5" cy="8.5" r="2.5" fill="#f1e2c6"/><path d="M15.5 13.5c3 0 5.5 2 5.5 6.5h-4" fill="#2f6fa8"/>',
   worker: '<circle cx="10" cy="7" r="3" fill="#f1e2c6"/><path d="M4 21c0-5 2.5-8 6-8s6 3 6 8z" fill="#9a6a43"/><path d="M15.5 3.5l4 4-5 5"/>',
   music: '<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.5" fill="#3a2c25"/><circle cx="17" cy="16" r="2.5" fill="#3a2c25"/>',
