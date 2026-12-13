@@ -13,6 +13,7 @@ import { downloadSave, readSaveFile } from './ui/backup';
 import { fillStaticIcons, preferredMode, setupSettings, setupTitleScreen } from './ui/menus';
 import { setupBoons } from './ui/boons';
 import { setupTechTree } from './ui/tech';
+import { setupSpeed } from './ui/speed';
 import { setupPause } from './ui/pause';
 import { Tutorial } from './ui/tutorial';
 
@@ -100,7 +101,8 @@ game.on((e) => {
 });
 
 function onRaid(e: Extract<GameEvent, { type: 'raid' }>) {
-  if (e.what === 'sighted') audio.play('horn');
+  if (e.what === 'sighted') speed.reset();
+  if (e.what === 'sighted' || e.what === 'departed') audio.play('horn');
   if (e.what === 'landed') audio.play('charge');
   if (e.what !== 'burned' || e.x === undefined || e.y === undefined) return;
   audio.play('demolish');
@@ -122,7 +124,8 @@ const settings = setupSettings({
 const techTree = setupTechTree(game);
 const gods = setupBoons(game);
 const pause = setupPause(() => settings.open());
-const input = setupInput({ canvas, game, renderer, ctrl, hud, pause, settings, modalKeys: { t: techTree, g: gods } });
+const speed = setupSpeed();
+const input = setupInput({ canvas, game, renderer, ctrl, hud, pause, speed, settings, modalKeys: { t: techTree, g: gods } });
 
 // ---------- offline progress ----------
 let welcome: string | null = null;
@@ -218,7 +221,7 @@ function frame(now: number) {
   }
   animTime += dt;
   game.undo.tick(dt);
-  for (simTime += dt; simTime >= SIM_STEP; simTime -= SIM_STEP) game.tick(SIM_STEP);
+  for (simTime += dt * speed.value; simTime >= SIM_STEP; simTime -= SIM_STEP) game.tick(SIM_STEP);
   daylight.advance(dt);
   audio.setNight(daylight.sample().night);
   audio.battle(game.raids.battles, dt);

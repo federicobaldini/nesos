@@ -6,6 +6,7 @@ import type { Handwork } from './game/handwork';
 import type { Renderer } from './render/renderer';
 import type { Controller, Hud } from './ui/hud';
 import type { Pause } from './ui/pause';
+import type { Speed } from './ui/speed';
 
 /** A window that a key opens and closes. */
 interface Modal {
@@ -21,6 +22,7 @@ export interface InputTargets {
   ctrl: Controller;
   hud: Hud;
   pause: Pause;
+  speed: Speed;
   settings: { isOpen(): boolean };
   /** Windows opened and closed with a key. */
   modalKeys: Partial<Record<string, Modal>>;
@@ -114,7 +116,7 @@ function setupMouse(targets: InputTargets) {
   );
 }
 
-function setupKeyboard({ game, renderer, ctrl, hud, pause, settings, modalKeys }: InputTargets) {
+function setupKeyboard({ game, renderer, ctrl, hud, pause, speed, settings, modalKeys }: InputTargets) {
   const keys = new Set<string>();
   window.addEventListener('keydown', (e) => {
     if (e.target instanceof HTMLInputElement || settings.isOpen() || document.getElementById('title-screen')) return;
@@ -138,6 +140,7 @@ function setupKeyboard({ game, renderer, ctrl, hud, pause, settings, modalKeys }
     else if (k === 'r') ctrl.setBuild(ctrl.buildType === 'road' ? null : 'road');
     else if (k === 'x') ctrl.setBuild(ctrl.buildType === 'demolish' ? null : 'demolish');
     else if (k === 'z') ctrl.undoBuild();
+    else if (k === 'f') speed.next();
     else if (k === 'p' && ctrl.selected && game.togglePause(ctrl.selected)) audio.play('click');
     const n = parseInt(k, 10);
     if (n >= 1 && n <= 9) {

@@ -29,6 +29,7 @@ function scenarios(saves) {
   return [
     { name: 'start', save: saves.start, day: 'day' },
     { name: 'city', save: saves.city, day: 'day' },
+    { name: 'city-fast', save: saves.city, day: 'day', speedUps: 2 },
     { name: 'city-night', save: saves.city, day: 'night' },
     { name: 'city-pan', save: saves.city, day: 'day', drive: panFor },
     { name: 'city-zoom', save: saves.city, day: 'day', drive: zoomFor },
@@ -186,6 +187,7 @@ async function measure(cdp, url, sc) {
   await cdp.send('Page.navigate', { url }, sid);
   await loaded;
   await pressPlay(cdp, sid);
+  for (let i = 0; i < (sc.speedUps ?? 0); i++) await evaluate(cdp, sid, `document.getElementById('btn-speed').click()`);
   await wait(SETTLE_MS);
 
   const t0 = performance.now();

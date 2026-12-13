@@ -148,7 +148,7 @@ export class Expeditions {
     };
     const how = way.byLand ? 'march across the border' : 'sail';
     this.notify({ type: 'toast', text: `${n} hoplites ${how} to ${ATTACK_KINDS[kind].verb} ${r.name}.`, kind: 'info' });
-    this.notify({ type: 'raid', what: 'sighted' });
+    this.notify({ type: 'raid', what: 'departed' });
     return true;
   }
 

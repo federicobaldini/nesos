@@ -120,7 +120,8 @@ export type GameEvent =
   /** `quiet`: the toast comes with a sound of its own, not the error buzz. */
   | { type: 'toast'; text: string; kind: ToastKind; quiet?: boolean }
   | { type: 'stage'; from: number; to: number }
-  | { type: 'raid'; what: 'sighted' | 'landed' | 'burned' | 'over'; x?: number; y?: number };
+  /** `departed`: the player's own army sets out; the rest is about enemies. */
+  | { type: 'raid'; what: 'departed' | 'sighted' | 'landed' | 'burned' | 'over'; x?: number; y?: number };
 
 export const zeroRes = (): Record<ResourceId, number> => Object.fromEntries(RESOURCE_IDS.map((r) => [r, 0])) as Record<ResourceId, number>;
 

@@ -38,6 +38,15 @@
   display: flex;
   gap: 6px;
 }
+/* Game speed: its value as text, lit while faster than normal. */
+#btn-speed {
+  font-size: 14px;
+  font-weight: 800;
+}
+#btn-speed.on {
+  background: var(--terracotta);
+  color: #fff;
+}
 /* Sell toggle: a small badge on the resource icon, so chips stay narrow. */
 .sell {
   position: absolute;
