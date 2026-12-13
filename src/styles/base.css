@@ -218,6 +218,51 @@ small {
   filter: brightness(1.6);
 }
 
+/* A strip that scrolls sideways, with an arrow fading in over each edge that hides more (scrollCue.ts). */
+.cue-wrap {
+  position: relative;
+  min-width: 0;
+}
+.cue {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52px;
+  border: 0;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--terracotta-d);
+}
+.cue .icon {
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: var(--border);
+  box-shadow: 0 2px 8px rgba(40, 30, 20, 0.25);
+}
+.cue:hover .icon {
+  background: var(--paper-2);
+}
+.cue.left {
+  left: -1px;
+  background: linear-gradient(to left, transparent, var(--paper) 65%);
+}
+.cue.left .icon {
+  transform: rotate(90deg);
+}
+.cue.right {
+  right: -1px;
+  justify-content: flex-end;
+  background: linear-gradient(to right, transparent, var(--paper) 65%);
+}
+.cue.right .icon {
+  transform: rotate(-90deg);
+}
+
 /* Everything over the map is scaled together. Viewport units inside it are scaled too: divide them by --ui-scale to keep them a share of the screen. */
 body > :not(#game) {
   zoom: var(--ui-scale);

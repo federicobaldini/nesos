@@ -4,13 +4,14 @@ import { BOON, BOONS, GODS, STAGES, type BoonDef, type GodId } from '../game/def
 import type { Game } from '../game/game';
 import { setHtml } from './dom';
 import { icon, type IconId } from './icons';
+import { addScrollCue } from './scrollCue';
 import { costHtml } from './tech';
 
 const NODE_W = 210;
-const NODE_H = 132;
+const NODE_H = 156;
 const GAP_X = 34;
 const GAP_Y = 16;
-const LABEL_W = 120;
+const LABEL_W = 150;
 
 const GOD_ICONS: Record<GodId, IconId> = {
   poseidon: 'trident',
@@ -94,6 +95,7 @@ export function setupBoons(game: Game) {
     tree.querySelectorAll<SVGPathElement>('.links path').forEach((p) => p.classList.toggle('done', game.boons.granted.has(p.dataset.from as BoonDef['id'])));
   }
 
+  addScrollCue(modal.querySelector<HTMLElement>('.tree-scroll')!);
   const open = () => {
     modal.classList.remove('hidden');
     update();

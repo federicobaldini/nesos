@@ -5,12 +5,14 @@ import type { Game } from '../game/game';
 import { costEntries } from '../game/types';
 import { STAGES } from '../game/defs';
 import { icon, type IconId } from './icons';
+import { addScrollCue } from './scrollCue';
 import { fmt } from './dom';
 
-const NODE_W = 180;
-const NODE_H = 104;
-const GAP_X = 40;
-const GAP_Y = 18;
+const NODE_W = 214;
+const NODE_H = 124;
+const GAP_X = 34;
+const GAP_Y = 14;
+const LABEL_W = 110;
 
 function techIcon(t: TechDef): IconId {
   const e = t.effects[0];
@@ -46,12 +48,12 @@ export function setupTechTree(game: Game) {
 
   const pos = (t: TechDef) => {
     const row = TECH_BRANCHES.findIndex((b) => b.id === t.branch);
-    return { x: 110 + t.tier * (NODE_W + GAP_X), y: row * (NODE_H + GAP_Y) };
+    return { x: LABEL_W + t.tier * (NODE_W + GAP_X), y: row * (NODE_H + GAP_Y) };
   };
 
   // static layout: branch labels, prerequisite lines, nodes
   const tiers = Math.max(...TECHS.map((t) => t.tier)) + 1;
-  tree.style.width = `${110 + tiers * NODE_W + (tiers - 1) * GAP_X}px`;
+  tree.style.width = `${LABEL_W + tiers * NODE_W + (tiers - 1) * GAP_X}px`;
   tree.style.height = `${TECH_BRANCHES.length * (NODE_H + GAP_Y) - GAP_Y}px`;
   TECH_BRANCHES.forEach((b, i) => {
     tree.insertAdjacentHTML('beforeend', `<div class="branch" style="top:${i * (NODE_H + GAP_Y)}px;height:${NODE_H}px">${b.name}</div>`);
@@ -111,6 +113,7 @@ export function setupTechTree(game: Game) {
     tree.querySelectorAll<SVGPathElement>('.links path').forEach((p) => p.classList.toggle('done', game.techs.has(p.dataset.from!)));
   }
 
+  addScrollCue(modal.querySelector<HTMLElement>('.tree-scroll')!);
   const open = () => {
     modal.classList.remove('hidden');
     update();
