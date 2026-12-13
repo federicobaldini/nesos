@@ -8,11 +8,19 @@ export class TechBonuses {
   /** How many technologies `effects` was gathered from: discoveries are never lost, so a new count means a new one. */
   private counted = -1;
 
+  /** What the land of the island gives, whatever is researched. */
+  private innate: readonly TechEffect[] = [];
+
   constructor(private techs: ReadonlySet<string>) {}
+
+  setInnate(effects: readonly TechEffect[]) {
+    this.innate = effects;
+    this.counted = -1;
+  }
 
   private all() {
     if (this.counted !== this.techs.size) {
-      this.effects = TECHS.filter((t) => this.techs.has(t.id)).flatMap((t) => t.effects);
+      this.effects = [...this.innate, ...TECHS.filter((t) => this.techs.has(t.id)).flatMap((t) => t.effects)];
       this.counted = this.techs.size;
     }
     return this.effects;

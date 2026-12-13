@@ -20,6 +20,7 @@ export function loadGame(game: Game, save: SaveData) {
   game.feasts.load(save.feast);
   game.requests.load(save.requests);
   game.victory.load(save.victory);
+  game.feats.load(save.feats);
   game.expeditions.load(save.expedition, save.hopliteRest);
   game.map.setForeign(game.rivals.foreignTiles());
   game.map.refresh();
@@ -44,6 +45,7 @@ export function saveGame(game: Game): SaveData {
   return {
     version: 6,
     seed: game.seed,
+    kind: game.kind,
     mode: game.mode,
     stage: game.stage,
     res: { ...game.res },
@@ -63,6 +65,7 @@ export function saveGame(game: Game): SaveData {
     feast: game.feasts.toSave(),
     requests: game.requests.toSave(),
     victory: game.victory.toSave(),
+    feats: game.feats.toSave(),
     savedAt: Date.now(),
   };
 }

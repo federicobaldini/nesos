@@ -1,7 +1,8 @@
 // The game state and the player's actions: building, roads, demolishing, research, island stages and saving.
 // The island's shape lives in IslandMap, the roads in RoadNetwork and each step's economy in simulation.ts.
-import { BUILDINGS, CATCH_UP_STEP, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, OLD_SAVE_MODE, REQUEST, START_POP, START_RES, TECHS, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
+import { BUILDINGS, CATCH_UP_STEP, DEFAULT_KIND, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, OLD_SAVE_MODE, REQUEST, START_POP, START_RES, TECHS, type GameModeId, type IslandKindId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { annex } from './annex';
+import { Feats } from './feats';
 import { Feasts } from './feasts';
 import { Hands } from './handwork';
 import { Happiness } from './happiness';
@@ -9,6 +10,7 @@ import { Boons } from './boons';
 import { BuildingIndex } from './buildingIndex';
 import { loadGame, saveGame } from './gameSave';
 import { CENTER, generateIsland, type Tile } from './island';
+import { kindDef, randomSeed } from './islandCode';
 import { IslandMap } from './islandMap';
 import { growLand, landRadius, openSeaChannels, refundStranded } from './landGrowth';
 import * as demolition from './demolition';
@@ -32,9 +34,12 @@ import { costEntries, tileIndex, zeroRes, type Building, type GameEvent, type Sa
 const rivalCount = (mode: GameModeId) => GAME_MODES.find((m) => m.id === mode)!.rivals;
 
 export class Game implements Town {
-  readonly seed: number;
+  private listeners: ((e: GameEvent) => void)[] = [];
+  seed: number;
   /** How many rival islands share the sea. */
   mode: GameModeId;
+  /** What sets the land apart. */
+  kind: IslandKindId;
   readonly tiles: Tile[];
   stage = 0;
   res = zeroRes();
@@ -64,6 +69,8 @@ export class Game implements Town {
   /** The Great Temple. */
   readonly wonder = new Wonder(this, (e) => this.emit(e));
   readonly victory = new Victory(this, (e) => this.emit(e));
+  /** Optional goals. */
+  readonly feats = new Feats(this, (e) => this.emit(e));
   /** What ports and citizens ask for. */
   readonly requests = new Requests(this, (e) => this.emit(e));
   /** Gathering and working buildings by clicking on them. */
@@ -78,12 +85,13 @@ export class Game implements Town {
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   readonly cleared = new Set<number>();
   private nextId = 1;
-  private listeners: ((e: GameEvent) => void)[] = [];
 
-  constructor(save?: SaveData, mode: GameModeId = DEFAULT_MODE) {
-    this.seed = save?.seed ?? Math.floor(Math.random() * 1e9);
+  constructor(save?: SaveData, mode: GameModeId = DEFAULT_MODE, kind: IslandKindId = DEFAULT_KIND) {
+    this.seed = save?.seed ?? randomSeed();
     this.mode = save ? (save.mode ?? OLD_SAVE_MODE) : mode;
-    this.tiles = generateIsland(this.seed);
+    this.kind = save ? (save.kind ?? DEFAULT_KIND) : kind;
+    this.bonuses.setInnate(kindDef(this.kind).effects);
+    this.tiles = generateIsland(this.seed, 0, this.kind);
     this.map = new IslandMap(this.tiles, () => this.stage, (s) => landRadius(this, s));
     this.network = new RoadNetwork(this);
     this.rivals = new Rivals(this, (e) => this.emit(e), () => this.landChanged(), rivalCount(this.mode));
@@ -106,6 +114,15 @@ export class Game implements Town {
     this.landChanged();
   }
 
+  /** Moves a new game to another island, before it is played. */
+  settle(seed: number, kind: IslandKindId) {
+    this.seed = seed;
+    this.kind = kind;
+    this.bonuses.setInnate(kindDef(kind).effects);
+    generateIsland(seed, 0, kind).forEach((t, i) => (this.tiles[i] = t));
+    this.setMode(this.mode);
+  }
+
   toSave(): SaveData {
     return saveGame(this);
   }
@@ -121,6 +138,7 @@ export class Game implements Town {
     this.raids.tick(dt);
     this.expeditions.tick(dt);
     this.tribute.tick(dt);
+    this.feats.tick(dt);
   }
 
   /** Time away from the game: the economy runs on, but no raiders come while nobody can watch the coast. */

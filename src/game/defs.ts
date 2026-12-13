@@ -937,6 +937,65 @@ export const RAID_SIZE: { raiders: number; fronts: number; burns: number }[] = [
 
 // ---------------- rival islands ----------------
 
+/** What sets an island apart, chosen for a new game. Only the player's own: rivals always live on a gentle one. */
+export type IslandKindId = 'gentle' | 'wooded' | 'marble' | 'volcanic' | 'windswept';
+
+export interface IslandKind {
+  id: IslandKindId;
+  name: string;
+  hint: string;
+  /** How much more (or less) ground woods, marble and copper cover: added to the noise they grow from. */
+  woods: number;
+  rocks: number;
+  copper: number;
+  /** What the land itself gives, as a discovery would. */
+  effects: TechEffect[];
+}
+
+export const ISLAND_KINDS: IslandKind[] = [
+  { id: 'gentle', name: 'Gentle', hint: 'A little of everything. A good first island.', woods: 0, rocks: 0, copper: 0, effects: [] },
+  { id: 'wooded', name: 'Wooded', hint: 'Deep pine woods and little marble. Woodcutters work 25% faster.', woods: 0.07, rocks: -0.1, copper: 0, effects: [{ kind: 'production', building: 'woodcutter', mult: 1.25 }] },
+  { id: 'marble', name: 'Marble', hint: 'White hills and few trees. Quarries work 25% faster.', woods: -0.07, rocks: 0.08, copper: 0, effects: [{ kind: 'production', building: 'quarry', mult: 1.25 }] },
+  {
+    id: 'volcanic',
+    name: 'Volcanic',
+    hint: 'Copper everywhere and few trees. Fields and vines grow 25% more in the black soil.',
+    woods: -0.07,
+    rocks: 0,
+    copper: 0.08,
+    effects: [{ kind: 'production', building: 'garden', mult: 1.25 }, { kind: 'production', building: 'vineyard', mult: 1.25 }],
+  },
+  {
+    id: 'windswept',
+    name: 'Windswept',
+    hint: 'Thin soil, fair winds: fields grow 25% less, harbors ship 40% more and routes cost half.',
+    woods: -0.03,
+    rocks: 0,
+    copper: 0,
+    effects: [{ kind: 'production', building: 'garden', mult: 0.75 }, { kind: 'sell', mult: 1.4 }, { kind: 'routeCost', mult: 0.5 }],
+  },
+];
+/** Saves from before the kinds are all gentle islands. */
+export const DEFAULT_KIND: IslandKindId = 'gentle';
+
+/** Goals nobody has to reach: done once on an island, kept for good in the player's list. */
+export type FeatId = 'temple' | 'conquest' | 'swift' | 'compact' | 'crowd' | 'joy' | 'feasts' | 'wishes' | 'ports' | 'boons' | 'scholar';
+export const FEATS: { id: FeatId; name: string; desc: string; need: number }[] = [
+  { id: 'temple', name: 'House of the goddess', desc: 'Finish the Great Temple.', need: 1 },
+  { id: 'conquest', name: 'Master of the sea', desc: 'Annex every rival island.', need: 1 },
+  { id: 'swift', name: 'Swift as Hermes', desc: 'Become a Polis within 40 minutes of play.', need: 1 },
+  { id: 'compact', name: 'Nothing in excess', desc: 'Become a Polis with at most 75 buildings. Ornaments do not count.', need: 1 },
+  { id: 'crowd', name: 'Full squares', desc: 'Have 300 citizens.', need: 300 },
+  { id: 'joy', name: 'The good life', desc: 'Bring a town of 100 citizens or more to 75% happiness, without a feast.', need: 75 },
+  { id: 'feasts', name: 'Friend of Dionysus', desc: 'Hold 5 feasts.', need: 5 },
+  { id: 'wishes', name: 'A word kept', desc: 'Deliver 10 requests.', need: 10 },
+  { id: 'ports', name: 'Every port of call', desc: 'Trade with all the ports.', need: 1 },
+  { id: 'boons', name: 'Beloved of the gods', desc: 'Earn 12 boons.', need: 12 },
+  { id: 'scholar', name: 'Know thyself', desc: 'Make every discovery open to one island.', need: 1 },
+];
+/** Minutes and buildings the swift and the compact Polis may take, and the citizens a happy town must have. */
+export const FEAT_LIMITS = { polisMinutes: 40, polisBuildings: 75, happyTown: 100 };
+
 /** How many rival islands share the sea with the player's, chosen for a new game. */
 export type GameModeId = 'solo' | 'vs1' | 'vs2' | 'vs3';
 

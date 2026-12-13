@@ -1,8 +1,9 @@
 // Shared simulation types and small helpers: buildings, save format, events, resource maps and tile directions.
-import { BUILDINGS, RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type GameModeId, type ResourceId } from './defs';
+import { BUILDINGS, RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type FeatId, type GameModeId, type IslandKindId, type ResourceId } from './defs';
 import { CENTER, SIZE } from './island';
 import type { BoonSave } from './boons';
 import type { FeastSave } from './feasts';
+import type { FeatSave } from './feats';
 import type { RaidState } from './raids';
 import type { Expedition, HopliteRest } from './expeditions';
 import type { RequestSave } from './requests';
@@ -38,6 +39,8 @@ export interface Building {
 export interface SaveData {
   version: 6;
   seed: number;
+  /** Absent on gentle islands from before there were others. */
+  kind?: IslandKindId;
   /** How many rivals share the sea (older saves: three). */
   mode?: GameModeId;
   stage: number;
@@ -69,6 +72,7 @@ export interface SaveData {
   requests?: RequestSave;
   /** Time played and victories; older saves did not count them. */
   victory?: VictorySave;
+  feats?: FeatSave;
   savedAt: number;
 }
 
@@ -136,6 +140,7 @@ export type GameEvent =
   /** A phase of the Great Temple is finished. */
   | { type: 'wonder'; building: Building }
   | { type: 'victory'; record: VictoryRecord }
+  | { type: 'feat'; feat: FeatId }
   | { type: 'request'; what: 'asked' | 'met' }
   /** `departed`: the player's own army sets out; the rest is about enemies. */
   | { type: 'raid'; what: 'departed' | 'sighted' | 'landed' | 'burned' | 'over'; x?: number; y?: number };

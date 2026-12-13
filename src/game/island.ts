@@ -1,5 +1,5 @@
 // Procedural archipelago (deterministic from a seed): where the islands sit, which island owns each tile, and each island's land and resources.
-import { BUILDINGS, RIVAL, STAGES, type NodeType } from './defs';
+import { BUILDINGS, DEFAULT_KIND, ISLAND_KINDS, RIVAL, STAGES, type IslandKind, type IslandKindId, type NodeType } from './defs';
 
 /** The world map: the player's island in the middle and the rival islands around it. */
 export const SIZE = 124;
@@ -82,6 +82,9 @@ export function islandCentres(seed: number): Point[] {
   return [[CENTER, CENTER], ...rivals];
 }
 
+/** Every tile that is never land: most of the map, so they share one object to save memory. It stands nowhere. */
+const SEA: Tile = { x: -1, y: -1, land: false, dist: Infinity, node: null, rnd: 0 };
+
 /** The noise seed of island k (0 = the player's). */
 const islandSeed = (seed: number, k: number) => seed + 7919 * k;
 
@@ -95,6 +98,7 @@ interface IslandSpec {
   centre: Point;
   seed: number;
   neighbours: Point[];
+  kind: IslandKind;
   claim: (x: number, y: number) => { owner: number; margin: number };
 }
 
@@ -132,7 +136,8 @@ function borderDist(dist: number, toward: number, margin: number) {
 }
 
 /** Island k of the archipelago (0 = the player's) over the whole map: land only on its own side of every border. */
-export function generateIsland(seed: number, k = 0): Tile[] {
+export function generateIsland(seed: number, k = 0, kindId: IslandKindId = DEFAULT_KIND): Tile[] {
+  const kind = ISLAND_KINDS.find((o) => o.id === kindId)!;
   const centres = islandCentres(seed);
   const centre = centres[k];
   const spec: IslandSpec = {
@@ -140,33 +145,33 @@ export function generateIsland(seed: number, k = 0): Tile[] {
     centre,
     seed: islandSeed(seed, k),
     neighbours: centres.filter((c, j) => j !== k && Math.hypot(c[0] - centre[0], c[1] - centre[1]) < NEIGHBOUR_RANGE),
+    kind,
     claim: (x, y) => claim(x, y, centres, seed),
   };
   const tiles: Tile[] = [];
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) tiles.push(makeTile(x, y, spec));
   ensureStartingNodes(tiles, spec.seed, centre);
-  placeCopper(tiles, spec.seed, centre);
+  placeCopper(tiles, spec.seed, centre, kind.copper);
   return tiles;
 }
 
-function makeTile(x: number, y: number, { k, centre, seed, neighbours, claim: claimAt }: IslandSpec): Tile {
+function makeTile(x: number, y: number, { k, centre, seed, neighbours, kind, claim: claimAt }: IslandSpec): Tile {
   const [nx, ny] = [x - centre[0] + NOISE_CENTER, y - centre[1] + NOISE_CENTER];
-  const rnd = hash2(nx, ny, seed + 77);
   const d = Math.hypot(x - centre[0], y - centre[1]);
   const toward = towardNeighbour(x, y, centre, neighbours);
   const reach = ISLAND_RADIUS + fbm(nx / 5, ny / 5, seed) * COAST_NOISE + REACH_TOWARD * Math.max(0, toward) ** TONGUE_POWER;
   const inside = x > 1 && y > 1 && x < SIZE - 2 && y < SIZE - 2;
   const c = inside && d < reach ? claimAt(x, y) : null;
-  if (!c || c.owner !== k) return { x, y, land: false, dist: d, node: null, rnd };
+  if (!c || c.owner !== k) return SEA;
   const dist = borderDist(d * (0.8 + 0.4 * fbm(nx / 4 + 50, ny / 4 + 50, seed + 5)), toward, c.margin);
-  return { x, y, land: true, dist, node: d >= 1.5 ? naturalNode(nx, ny, seed) : null, rnd };
+  return { x, y, land: true, dist, node: d >= 1.5 ? naturalNode(nx, ny, seed, kind) : null, rnd: hash2(nx, ny, seed + 77) };
 }
 
 /** A tree, rock or bush growing on a land tile, if any. */
-function naturalNode(nx: number, ny: number, seed: number): NodeType | null {
+function naturalNode(nx: number, ny: number, seed: number, { woods, rocks }: IslandKind): NodeType | null {
   const r = hash2(nx, ny, seed + 3);
-  const forest = fbm(nx / 3.5 + 100, ny / 3.5, seed + 9);
-  const rocky = fbm(nx / 3 + 200, ny / 3, seed + 11);
+  const forest = fbm(nx / 3.5 + 100, ny / 3.5, seed + 9) + woods;
+  const rocky = fbm(nx / 3 + 200, ny / 3, seed + 11) + rocks;
   if ((forest > 0.55 && r < 0.6) || r < 0.06) return 'tree';
   if ((rocky > 0.62 && r < 0.5) || r > 0.965) return 'rock';
   if (r > 0.93) return 'bush';
@@ -201,13 +206,13 @@ function ensureStartingNodes(tiles: Tile[], seed: number, centre: Point) {
  * Copper veins crop out beyond the first camp, in small clusters so a mine can touch several.
  * Every ring from the one where mines unlock gets a few, so mines can be built right away.
  */
-function placeCopper(tiles: Tile[], seed: number, centre: Point) {
+function placeCopper(tiles: Tile[], seed: number, centre: Point, more: number) {
   const at = (x: number, y: number) => (x >= 0 && y >= 0 && x < SIZE && y < SIZE ? tiles[y * SIZE + x] : undefined);
   const free = (t: Tile | undefined): t is Tile => !!t && t.land && (!t.node || t.node === 'rock');
   // natural outcrops in the hills
   for (const t of tiles) {
     if (!free(t) || t.dist <= STAGES[0].radius) continue;
-    if (fbm((t.x - centre[0] + NOISE_CENTER) / 2.5 + 300, (t.y - centre[1] + NOISE_CENTER) / 2.5, seed + 13) > 0.64 && noiseHash(t, centre, seed + 15) < 0.5) t.node = 'copper';
+    if (fbm((t.x - centre[0] + NOISE_CENTER) / 2.5 + 300, (t.y - centre[1] + NOISE_CENTER) / 2.5, seed + 13) + more > 0.64 && noiseHash(t, centre, seed + 15) < 0.5) t.node = 'copper';
   }
   // guarantee a couple of clusters in each later ring
   for (let s = BUILDINGS.mine.stage; s < STAGES.length; s++) {
