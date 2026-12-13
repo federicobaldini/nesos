@@ -30,6 +30,11 @@
   font-size: 18px;
   color: var(--terracotta-d);
 }
+.victory-stage small {
+  margin-left: 6px;
+  color: var(--muted);
+  user-select: text;
+}
 .victory-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));

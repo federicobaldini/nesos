@@ -1,6 +1,7 @@
 // Victory screen: how the island was won, a picture of it, the time and the numbers, and the choice to go on or start again.
-import { BOONS, STAGES } from '../game/defs';
+import { BOONS, FEATS, STAGES } from '../game/defs';
 import type { Game } from '../game/game';
+import { islandCode, kindDef } from '../game/islandCode';
 import type { VictoryRecord } from '../game/victory';
 import { $, setHtml } from './dom';
 import { icon, type IconId } from './icons';
@@ -56,8 +57,9 @@ function html(game: Game, { kind, time, pop }: VictoryRecord) {
     ['house', String(game.buildings.length), 'buildings'],
     ['scroll', String(game.techs.size), 'discoveries'],
     ['sanctuary', `${game.boons.granted.size} / ${BOONS.length}`, 'boons'],
+    ['star', `${game.feats.done.size} / ${FEATS.length}`, 'feats'],
   ];
   const cells = stats.filter(([, value]) => value).map(([ic, value, name]) => `<div>${icon(ic)}<b>${value}</b><small>${name}</small></div>`);
   return `<h2>${title}</h2><p class="victory-text">${text}</p><div class="victory-picture"></div>
-    <p class="victory-stage">${STAGES[game.stage].name}</p><div class="victory-stats">${cells.join('')}</div>`;
+    <p class="victory-stage">${STAGES[game.stage].name} on a ${kindDef(game.kind).name.toLowerCase()} island <small>${islandCode(game)}</small></p><div class="victory-stats">${cells.join('')}</div>`;
 }

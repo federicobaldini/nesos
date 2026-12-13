@@ -1,6 +1,7 @@
 import './styles/index.css';
 import { STAGES, type Tool } from './game/defs';
 import { Game } from './game/game';
+import { islandCode } from './game/islandCode';
 import { parseSave, type Building, type GameEvent } from './game/types';
 import { audio } from './audio/audio';
 import { setupInput } from './input';
@@ -10,7 +11,9 @@ import { Hud, type Controller } from './ui/hud';
 import { daylight } from './render/daylight';
 import { quality } from './render/quality';
 import { downloadSave, readSaveFile } from './ui/backup';
-import { fillStaticIcons, preferredMode, setupSettings, setupTitleScreen } from './ui/menus';
+import { setupFeats } from './ui/feats';
+import { preferredKind, preferredMode, setupIslandPick } from './ui/islandPick';
+import { fillStaticIcons, setupSettings, setupTitleScreen } from './ui/menus';
 import { setupBoons } from './ui/boons';
 import { setupTechTree } from './ui/tech';
 import { setupSpeed } from './ui/speed';
@@ -22,7 +25,7 @@ const SAVE_KEY = 'isolotto-save-v2';
 const MAX_OFFLINE_SECONDS = 2 * 60 * 60;
 
 const save = parseSave(localStorage.getItem(SAVE_KEY) ?? '');
-const game = new Game(save, preferredMode());
+const game = new Game(save, preferredMode(), preferredKind());
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const renderer = new Renderer(canvas, game);
 
@@ -110,6 +113,8 @@ game.on((e) => {
     // the window stops the game: show the panels as they are now
     hud.update();
     victory.show(e.record);
+  } else if (e.type === 'feat') {
+    audio.play('coin');
   } else if (e.type === 'feast') {
     if (e.what === 'begun') audio.play('feast');
   } else if (e.type === 'request') {
@@ -129,6 +134,7 @@ function onRaid(e: Extract<GameEvent, { type: 'raid' }>) {
 
 fillStaticIcons();
 const settings = setupSettings({
+  islandCode: () => islandCode(game),
   onReset: () => ctrl.reset(),
   onTutorial: () => hud.restartTutorial(),
   onExport: () => downloadSave(game.toSave(), STAGES[game.stage].name),
@@ -140,10 +146,11 @@ const settings = setupSettings({
 });
 const techTree = setupTechTree(game);
 const gods = setupBoons(game);
+const feats = setupFeats(game);
 const pause = setupPause(() => settings.open());
 const speed = setupSpeed();
 const victory = setupVictory(game, { picture: () => renderer.portrait(), onNewIsland: () => ctrl.reset() });
-const input = setupInput({ canvas, game, renderer, ctrl, hud, pause, speed, blocked: () => settings.isOpen() || victory.isOpen(), modalKeys: { t: techTree, g: gods } });
+const input = setupInput({ canvas, game, renderer, ctrl, hud, pause, speed, blocked: () => settings.isOpen() || victory.isOpen() || feats.isOpen(), modalKeys: { t: techTree, g: gods } });
 
 // ---------- offline progress ----------
 let welcome: string | null = null;
@@ -164,11 +171,19 @@ setupTitleScreen({
     if (welcome) hud.toast(welcome, 'good');
   },
   onNewIsland: () => ctrl.reset(),
-  onMode(mode) {
-    game.setMode(mode);
-    showWar();
-  },
 });
+if (!save) {
+  setupIslandPick(game, {
+    onMode(mode) {
+      game.setMode(mode);
+      showWar();
+    },
+    onIsland({ seed, kind }) {
+      game.settle(seed, kind);
+      renderer.onNewLand();
+    },
+  });
+}
 
 /** No war without rivals. */
 function showWar() {
@@ -249,6 +264,7 @@ function frame(now: number) {
     hud.update();
     techTree.update();
     gods.update();
+    feats.update();
   }
 }
 requestAnimationFrame(frame);

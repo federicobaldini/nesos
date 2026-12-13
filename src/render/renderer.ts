@@ -81,6 +81,10 @@ export class Renderer implements Scene {
   popBuilding(b: Building) {
     this.objects.popBuilding(b);
   }
+  /** Another island is in view, before a new game starts. */
+  onNewLand() {
+    this.water.computeShallow();
+  }
   onStageUp(from: number) {
     this.terrain.onStageUp(from);
     this.water.computeShallow();

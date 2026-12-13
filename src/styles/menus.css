@@ -210,12 +210,50 @@
   align-items: center;
   margin: -8px 0 18px;
 }
+.mode-pick .segmented + p + .segmented {
+  margin-top: 12px;
+}
 .mode-pick p {
   margin: 8px 0 0;
   font-size: max(13px, var(--text-min));
   font-weight: 700;
   color: #fff;
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+/* the code of the island in view, and a button for another */
+.island-code {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+.island-code input {
+  width: 170px;
+  padding: 5px 12px;
+  border: var(--border);
+  border-radius: 999px;
+  background: var(--paper);
+  font: inherit;
+  font-size: max(13px, var(--text-min));
+  font-weight: 800;
+  text-align: center;
+}
+.island-code input.wrong {
+  color: var(--terracotta-d);
+}
+.island-code .btn {
+  width: auto;
+  margin: 0;
+  padding: 5px 14px;
+}
+.row output {
+  font-weight: 800;
+  white-space: nowrap;
+  user-select: text;
+}
+.row .btn {
+  width: auto;
+  margin: 0;
+  padding: 4px 12px;
 }
 .title-buttons {
   display: flex;

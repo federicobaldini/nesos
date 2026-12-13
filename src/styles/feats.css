@@ -1,0 +1,42 @@
+/* Feats window: a row per goal, with a star once done. */
+.feats-card {
+  width: 480px;
+}
+.feat-list {
+  max-height: calc(100vh / var(--ui-scale) - 190px);
+  overflow-y: auto;
+}
+.feat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px;
+}
+.feat + .feat {
+  border-top: 1px dashed var(--paper-3);
+}
+.feat > div {
+  flex: 1;
+}
+.feat p {
+  margin: 1px 0 0;
+  font-size: max(12.5px, var(--text-min));
+  color: var(--muted);
+}
+.feat > span:last-child {
+  font-size: max(12px, var(--text-min));
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.feat > .icon {
+  font-size: 22px;
+  color: var(--paper-3);
+}
+.feat.ever > .icon {
+  color: var(--muted);
+}
+.feat.here > .icon,
+.feat.here > span:last-child {
+  color: var(--terracotta);
+}

@@ -1,27 +1,18 @@
 // Title screen and settings modal.
 import { audio } from '../audio/audio';
-import { DEFAULT_MODE, DIFFICULTIES, GAME_MODES, type GameModeId } from '../game/defs';
+import { DIFFICULTIES } from '../game/defs';
 import { difficulty } from '../game/difficulty';
 import { DAY_MODES, daylight, type DayMode } from '../render/daylight';
 import { QUALITY_LEVELS, quality } from '../render/quality';
 import { $ } from './dom';
 import { bareIcon, icon, type IconId } from './icons';
+import { setupSegmented } from './segmented';
 import { UI_SIZES, uiSize } from './uiSize';
 
 export interface MenuHandlers {
   hasSave: boolean;
   onPlay(): void;
   onNewIsland(): void;
-  /** A new island's mode was picked on the title screen. */
-  onMode(mode: GameModeId): void;
-}
-
-const MODE_KEY = 'nesos-mode';
-
-/** The mode last picked for a new island. */
-export function preferredMode(): GameModeId {
-  const saved = localStorage.getItem(MODE_KEY);
-  return GAME_MODES.find((m) => m.id === saved)?.id ?? DEFAULT_MODE;
 }
 
 /** Fill the static icons declared in index.html. */
@@ -29,6 +20,7 @@ export function fillStaticIcons() {
   $('btn-settings').innerHTML = icon('settings');
   $('btn-tech').innerHTML = icon('scroll');
   $('btn-gods').innerHTML = bareIcon('sanctuary');
+  $('btn-feats').innerHTML = icon('star');
   $('btn-war').innerHTML = icon('shield');
   $('btn-trade').innerHTML = bareIcon('harbor');
   document.querySelectorAll<HTMLElement>('.modal-head .x').forEach((b) => (b.innerHTML = icon('close')));
@@ -48,33 +40,11 @@ export function setupTitleScreen(h: MenuHandlers) {
     h.onPlay();
   });
   fresh.addEventListener('click', () => h.onNewIsland());
-  if (!h.hasSave) setupModePick(screen, h.onMode);
-}
-
-/** Solo / 1 / 2 / 3 rivals, for a new island only: a saved one keeps its own. */
-function setupModePick(screen: HTMLElement, onMode: (mode: GameModeId) => void) {
-  const pick = screen.querySelector<HTMLElement>('.mode-pick')!;
-  const group = $('mode');
-  const hint = $('mode-hint');
-  let mode = preferredMode();
-  group.innerHTML = GAME_MODES.map((m) => `<button type="button" role="radio" data-mode="${m.id}">${m.name}</button>`).join('');
-  const show = () => {
-    group.querySelectorAll<HTMLElement>('[data-mode]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.mode === mode)));
-    hint.textContent = GAME_MODES.find((m) => m.id === mode)!.hint;
-  };
-  group.addEventListener('click', (e) => {
-    const picked = GAME_MODES.find((m) => m.id === (e.target as HTMLElement).closest<HTMLElement>('[data-mode]')?.dataset.mode);
-    if (!picked || picked.id === mode) return;
-    mode = picked.id;
-    localStorage.setItem(MODE_KEY, mode);
-    show();
-    onMode(mode);
-  });
-  pick.classList.remove('hidden');
-  show();
 }
 
 export interface SettingsHandlers {
+  /** The code of the island being played, to share. */
+  islandCode(): string;
   onReset(): void;
   onTutorial(): void;
   onExport(): void;
@@ -117,6 +87,7 @@ export function setupSettings(h: SettingsHandlers) {
     music.value = String(audio.musicVolume);
     sfx.value = String(audio.sfxVolume);
     day.value = daylight.mode;
+    $('my-island').textContent = h.islandCode();
     segmented.forEach((show) => show());
     modal.classList.remove('hidden');
   };
@@ -137,6 +108,7 @@ export function setupSettings(h: SettingsHandlers) {
       close();
       h.onTutorial();
     }
+    else if (a === 'copy-code') void navigator.clipboard.writeText(h.islandCode()).then(() => ($('copy-code').textContent = 'Copied'));
     else if (a === 'export') h.onExport();
     else if (a === 'import') fileInput.click();
   });
@@ -146,30 +118,4 @@ export function setupSettings(h: SettingsHandlers) {
     close();
   });
   return { open, close, isOpen: () => !modal.classList.contains('hidden') };
-}
-
-interface Segmented<Id extends string> {
-  options: { id: Id; name: string }[];
-  current(): Id;
-  hint(): string;
-  pick(id: Id): void;
-}
-
-/** A row of buttons picking one option, with a hint below (`#id` and `#id-hint`); returns a function that shows the current one. */
-function setupSegmented<Id extends string>(id: string, { options, current, hint, pick }: Segmented<Id>) {
-  const group = $(id);
-  const hintEl = $(`${id}-hint`);
-  group.innerHTML = options.map((o) => `<button type="button" role="radio" data-level="${o.id}">${o.name}</button>`).join('');
-  const show = () => {
-    group.querySelectorAll<HTMLElement>('[data-level]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.level === current())));
-    hintEl.textContent = hint();
-  };
-  group.addEventListener('click', (e) => {
-    const level = (e.target as HTMLElement).closest<HTMLElement>('[data-level]')?.dataset.level;
-    const option = options.find((o) => o.id === level);
-    if (!option || option.id === current()) return;
-    pick(option.id);
-    show();
-  });
-  return show;
 }

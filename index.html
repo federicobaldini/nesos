@@ -19,6 +19,7 @@
         <button id="btn-war" class="round" title="War: your army and the rival islands"></button>
         <button id="btn-tech" class="round" title="Technologies (T)"></button>
         <button id="btn-gods" class="round" title="Gods: offerings at the Sanctuary for boons (G)"></button>
+        <button id="btn-feats" class="round" title="Feats: goals to aim for, on this island and the next"></button>
         <button id="btn-music" class="round" title="Toggle music"></button>
         <button id="btn-settings" class="round" title="Settings"></button>
       </div>
@@ -62,6 +63,14 @@
           <button class="btn primary" data-action="close">Keep playing</button>
           <button class="btn" data-action="new">New island</button>
         </div>
+      </div>
+    </div>
+
+    <div id="feats" class="modal hidden">
+      <div class="modal-card panel feats-card">
+        <div class="modal-head"><h2>Feats</h2><button class="x" data-action="close"></button></div>
+        <p class="tech-sub">Goals for the fun of it: some are easier on the right island.</p>
+        <div class="feat-list"></div>
       </div>
     </div>
 
@@ -109,6 +118,10 @@
           </div>
         </section>
         <section class="settings-group">
+          <h3>Island</h3>
+          <div class="group-box">
+            <div class="row"><span data-icon="pin">Code to share</span> <span><output id="my-island"></output><button id="copy-code" class="btn" data-action="copy-code">Copy</button></span></div>
+          </div>
           <h3>Save</h3>
           <div class="backup">
             <button class="btn" data-action="export" data-icon="download">Export save</button>
@@ -163,6 +176,12 @@
         <div class="mode-pick hidden">
           <div id="mode" class="segmented" role="radiogroup" aria-label="Rival islands"></div>
           <p id="mode-hint"></p>
+          <div id="kind" class="segmented" role="radiogroup" aria-label="Kind of island"></div>
+          <p id="kind-hint"></p>
+          <div class="island-code">
+            <input id="island-code" type="text" maxlength="24" spellcheck="false" autocomplete="off" aria-label="Island code" title="The code of this island: share it, or type a friend's" />
+            <button id="island-shuffle" class="btn" type="button">Another island</button>
+          </div>
         </div>
         <div class="title-buttons">
           <button class="btn primary big" data-action="play">Play</button>
