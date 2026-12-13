@@ -14,7 +14,8 @@ export class RaidBanner {
 
   update() {
     const raids = this.game.raids;
-    const name = raids.rival.name;
+    // in Solo there is no rival to name, nor anything to announce
+    const name = raids.rival?.name;
     const what = ATTACK_KINDS[raids.kind].name;
     const tribute = this.game.tribute;
     const html = raids.landingIn
