@@ -1,50 +1,34 @@
 // Art for production buildings: farms, the fishery and the workshops.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import type { BuildingId } from '../../game/defs';
-import { PAL, at, shade, poly, diamond, box, block, dome, gable, openShed, wall, leftRect, circle, groundShadow, smoke, line, drum, disc, type Ctx } from './primitives';
+import { HW, HH, PAL, at, shade, poly, diamond, box, block, dome, gable, openShed, wall, leftRect, circle, groundShadow, smoke, line, drum, disc, type Ctx } from './primitives';
 import { amphora, ship, oliveTree, planks, portico } from './props';
 
 /** Inside of a chimney or flue, seen from above. */
 const FLUE_DARK = '#33261f';
 
-/** The barley field: rows running towards the bottom left and tufts in each; the nearest row is cut short by the harvest. */
-const FIELD = { rows: 4, tufts: 4, gap: 7, standing: 2 };
-/** A tuft's ears, back ones first: how far from its foot, how high, and their light. */
-const EARS = [[-3, -7.4, 0.84], [3, -7.8, 0.84], [0, -9.6, 1]];
-
-/** Tuft of ripe barley: three stalks opening from one foot, a plump ear on each. */
-function barleyTuft(ctx: Ctx, x: number, y: number, sway: number) {
-  for (const [dx, dy] of EARS) line(ctx, 1.2, shade(PAL.barley, 0.72), [x, y, x + dx + sway, y + dy]);
-  for (const [dx, dy, light] of EARS) {
-    ctx.beginPath();
-    ctx.ellipse(x + dx + sway, y + dy - 0.8, 1.7, 3, dx * 0.12, 0, Math.PI * 2);
-    ctx.fillStyle = shade(PAL.barley, light);
-    ctx.fill();
-  }
-}
-
-/** Sheaf of cut barley standing on its straw, tied round the middle. */
-function sheaf(ctx: Ctx, x: number, y: number) {
-  poly(ctx, [x - 3.6, y, x + 3.6, y, x + 1.6, y - 6, x + 4.2, y - 11, x - 4.2, y - 11, x - 1.6, y - 6], shade(PAL.barley, 0.82));
-  for (const [dx, dy] of [[-3.4, -10.8], [3.4, -10.8], [-1.2, -12.2], [1.4, -12]]) circle(ctx, x + dx, y + dy, 1.8, PAL.barley);
-  line(ctx, 1.5, '#a5743a', [x - 2, y - 6, x + 2, y - 6]);
-}
-
 function drawGarden(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // field of ripe barley in rows, the first sheaves standing where it has been cut
+  // barley field
   diamond(ctx, x, y + 1, 0.92, '#8a5a34');
   diamond(ctx, x, y, 0.88, '#b08a4a');
-  const { rows, tufts, gap, standing } = FIELD;
-  for (let i = 0; i < rows; i++) {
-    const count = i < rows - 1 ? tufts : standing;
-    // from the far end of the row to the near one
-    for (let j = 0; j < count; j++) {
-      const sway = o.working ? Math.sin(t * 1.5 + i + j * 0.6) * 0.8 : 0;
-      barleyTuft(ctx, ...at(x, y + 0.5, (i - (rows - 1) / 2) * gap, ((tufts - 1) / 2 - j) * gap), sway);
+  for (let i = 0; i < 5; i++)
+    for (let j = 0; j < 5; j++) {
+      const a = (i + 0.5) / 5 - 0.5;
+      const b = (j + 0.5) / 5 - 0.5;
+      const px = x + (a - b) * HW * 0.88;
+      const py = y + (a + b) * HH * 0.88;
+      const sway = o.working ? Math.sin(t * 2 + i * 0.7 + j) * 1.2 : 0;
+      ctx.strokeStyle = shade(PAL.barley, 0.85);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px + sway, py - 7);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(px + sway, py - 8, 1.3, 2.4, 0.2, 0, Math.PI * 2);
+      ctx.fillStyle = PAL.barley;
+      ctx.fill();
     }
-  }
-  sheaf(ctx, ...at(x, y, 10.5, -2.5));
-  sheaf(ctx, ...at(x, y, 10.5, -10.5));
 }
 
 /** Rowing boat pulled up on the shore, lying along the bottom-right axis. */
