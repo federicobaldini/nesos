@@ -6,6 +6,7 @@ import { isHandmade } from '../game/handwork';
 import type { Building } from '../game/types';
 import { TRADED } from '../game/trade';
 import { cottagesInReach, happinessOf, moodSources } from '../game/happiness';
+import { feastHtml } from './feastBox';
 import { crewTerms, ioRows, moodRow } from './buildMenu';
 import { $, el, setHtml, tipRow } from './dom';
 import { bareIcon, icon } from './icons';
@@ -40,7 +41,10 @@ export class InfoPanel {
     if (a === 'close') this.sel.select(null);
     else if (a === 'trade') this.openTrade();
     else if (a === 'gods') this.openGods();
-    else if (a === 'highlight' && b) this.toggleHighlight(b.type);
+    else if (a === 'feast') {
+      if (!this.game.feasts.hold()) audio.play('error');
+      this.refresh();
+    } else if (a === 'highlight' && b) this.toggleHighlight(b.type);
     else if (a === 'pause' && b) {
       this.game.togglePause(b);
       audio.play('click');
@@ -72,6 +76,7 @@ export class InfoPanel {
       <div class="info-actions">${pause}${demolish}</div>`;
     this.statusEl = this.root.querySelector('.status');
     if (def.sells) this.statusEl!.after(this.buildMarket());
+    if (b.type === 'theater') this.statusEl!.insertAdjacentHTML('afterend', '<div class="market feast"></div>');
     if (b.type === 'sanctuary') this.statusEl!.insertAdjacentHTML('afterend', `<button class="btn" data-action="gods">${bareIcon('sanctuary')} Make offerings</button>`);
   }
 
@@ -96,6 +101,8 @@ export class InfoPanel {
     this.root.querySelector('[data-action="highlight"]')?.classList.toggle('on', !!this.rendered && this.sel.highlight.has(this.rendered.type));
     const now = this.root.querySelector('.trade-now');
     if (now) setHtml(now, this.tradeNow());
+    const feast = this.root.querySelector('.feast');
+    if (feast) setHtml(feast, feastHtml(this.game));
     const b = this.rendered;
     if (b && this.statusEl) this.updateStatus(b, this.statusEl);
   }

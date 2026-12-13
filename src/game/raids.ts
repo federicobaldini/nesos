@@ -323,7 +323,7 @@ export class Raids {
     f.hold = (f.hold ?? 0) + dt;
     if (f.hold < TRIBUTE.holdTime) return;
     s.conquered = true;
-    this.game.tribute = { rival: this.rival.index, left: TRIBUTE.paidTime };
+    this.game.tribute.impose(this.rival.index);
   }
 
   /** March on the nearest store and empty it. */

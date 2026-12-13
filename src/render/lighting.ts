@@ -19,6 +19,8 @@ const LAMPS: Partial<Record<BuildingId, { h: number; r: number; a: number; whenW
   foundry: { h: -6, r: 24, a: 0.45, whenWorking: true },
   lighthouse: { h: -52, r: 70, a: 0.6, whenWorking: true },
 };
+/** Lamps burn at least this bright through a feast, even by day. */
+const FEAST_LAMPS = 0.7;
 /** The camp's fire sits beside the tent, not on top of it. */
 const CAMPFIRE_OFFSET: [number, number] = [14, -2];
 
@@ -27,7 +29,8 @@ export function drawTimeOfDay(s: Scene, l: Light, t: number) {
   const world = s.ctx.getTransform();
   tintScreen(s, l);
   s.ctx.setTransform(world);
-  if (l.lamps >= 0.02) drawLamps(s, l, t);
+  const lamps = s.game.feasts.on ? Math.max(l.lamps, FEAST_LAMPS) : l.lamps;
+  if (lamps >= 0.02) drawLamps(s, lamps, t);
 }
 
 function tintScreen(s: Scene, l: Light) {
@@ -47,7 +50,7 @@ function tintScreen(s: Scene, l: Light) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
-function drawLamps(s: Scene, l: Light, t: number) {
+function drawLamps(s: Scene, lamps: number, t: number) {
   const { ctx, game } = s;
   ctx.globalCompositeOperation = 'lighter';
   for (const b of game.buildings) {
@@ -59,7 +62,7 @@ function drawLamps(s: Scene, l: Light, t: number) {
     const y = p.y - s.lift[b.y * SIZE + b.x] + oy;
     if (!inView(s, x, y, src.r, src.r)) continue;
     const flicker = 1 + Math.sin(t * 7 + b.id * 1.7) * 0.06 + Math.sin(t * 13 + b.id) * 0.04;
-    glow(ctx, x, y, src.r * flicker, src.a * l.lamps);
+    glow(ctx, x, y, src.r * flicker, src.a * lamps);
   }
   ctx.globalCompositeOperation = 'source-over';
 }

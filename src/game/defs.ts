@@ -438,7 +438,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   theater: {
     name: 'Theatre',
-    desc: 'Tragedies by day, comedies by dusk: cottages in half the town are happier for it. Build it by the cottages.',
+    desc: 'Tragedies by day, comedies by dusk: cottages far around are happier for it. Feasts for the whole town are held here.',
     stage: 4,
     cost: { stone: 160, planks: 60, gold: 600 },
     workers: 2,
@@ -568,6 +568,14 @@ export const FOOD_PER_POP = 0.06;
 export const POP_GROWTH = 0.2;
 /** Happy cottages draw settlers: fully happy ones make the population grow this much faster (1 = twice as fast). Worked out every `refresh` seconds. */
 export const HAPPINESS = { growthBonus: 1, refresh: 1 };
+/** A feast at the theatre: goods for each citizen (at least `minGuests` of them), how long it lasts and the rest before the next in seconds, and how much more buildings make meanwhile. */
+export const FEAST = {
+  perGuest: { bread: 1, wine: 0.4, oil: 0.25 } as Cost,
+  minGuests: 40,
+  lasts: 120,
+  rest: 420,
+  prodMult: 1.2,
+};
 /** Each building of a type costs this much more than the previous one. */
 export const COST_GROWTH = 1.15;
 /** Citizens housed by the Agora at each stage. */

@@ -275,3 +275,11 @@ button.rival-row:hover {
     width: 210px;
   }
 }
+.feast p {
+  margin: 0 0 8px;
+  font-size: max(13px, var(--text-min));
+}
+.feast .cost {
+  margin-right: 6px;
+  font-size: max(12px, var(--text-min));
+}

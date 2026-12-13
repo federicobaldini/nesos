@@ -16,7 +16,8 @@ export function loadGame(game: Game, save: SaveData) {
   game.raids.load(save.raid);
   const tributaries = game.rivals.load(save.rivals);
   for (const r of game.rivals.list) if (r.annexed) annexLand(game, r);
-  game.tribute = save.tribute ?? null;
+  game.tribute.current = save.tribute ?? null;
+  game.feasts.load(save.feast);
   game.expeditions.load(save.expedition, save.hopliteRest);
   game.map.setForeign(game.rivals.foreignTiles());
   game.map.refresh();
@@ -54,9 +55,10 @@ export function saveGame(game: Game): SaveData {
     inlets: [...game.map.inlets],
     raid: game.raids.toSave(),
     rivals: game.rivals.toSave(),
-    ...(game.tribute ? { tribute: { ...game.tribute } } : {}),
+    ...(game.tribute.current ? { tribute: { ...game.tribute.current } } : {}),
     ...(game.expeditions.current ? { expedition: game.expeditions.toSave() } : {}),
     ...(game.expeditions.rest ? { hopliteRest: { ...game.expeditions.rest } } : {}),
+    feast: game.feasts.toSave(),
     savedAt: Date.now(),
   };
 }

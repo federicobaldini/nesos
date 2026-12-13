@@ -2,10 +2,12 @@
 import { RESOURCE_IDS, type BuildingDef, type BuildingId, type Cost, type GameModeId, type ResourceId } from './defs';
 import { CENTER, SIZE } from './island';
 import type { BoonSave } from './boons';
+import type { FeastSave } from './feasts';
 import type { RaidState } from './raids';
 import type { Expedition, HopliteRest } from './expeditions';
 import type { RivalSave } from './rivals';
 import type { TradeSave } from './trade';
+import type { TributeSave } from './tribute';
 
 /** `fire`: a foundry set alight by the Limping Forge boon. */
 export type Status = 'ok' | 'noRoad' | 'noWorkers' | 'noInput' | 'noNodes' | 'paused' | 'fire';
@@ -52,11 +54,13 @@ export interface SaveData {
   /** Stage and growth of each rival island. */
   rivals?: RivalSave[];
   /** A rival the player pays tribute to, and the seconds left. */
-  tribute?: { rival: number; left: number };
+  tribute?: TributeSave;
   /** The player's attack under way. */
   expedition?: Expedition;
   /** Hoplites resting after the last expedition. */
   hopliteRest?: HopliteRest;
+  /** The feast under way, or the rest after the last one. */
+  feast?: FeastSave;
   savedAt: number;
 }
 
@@ -120,6 +124,7 @@ export type GameEvent =
   /** `quiet`: the toast comes with a sound of its own, not the error buzz. */
   | { type: 'toast'; text: string; kind: ToastKind; quiet?: boolean }
   | { type: 'stage'; from: number; to: number }
+  | { type: 'feast'; what: 'begun' | 'over' }
   /** `departed`: the player's own army sets out; the rest is about enemies. */
   | { type: 'raid'; what: 'departed' | 'sighted' | 'landed' | 'burned' | 'over'; x?: number; y?: number };
 

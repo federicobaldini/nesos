@@ -8,7 +8,7 @@ const SKIN = ['#e9c39b', '#d6a57a', '#b98458'];
 /** Distinct looks: every tunic with every skin tone (6 is a multiple of both list lengths). */
 const PERSON_LOOKS = 6;
 /** Stride or swing speed of each activity, in radians per second. */
-const PACE = { walk: 10, work: 5, idle: 0 };
+const PACE = { walk: 10, work: 5, dance: 7, idle: 0 };
 type PersonMode = keyof typeof PACE;
 /** Cached citizens change pose this many times a second whatever their pace, so slow swings stay fluid too. */
 const POSE_RATE = 30;
@@ -37,7 +37,7 @@ function snapPose(t: number, pace: number, offset: number) {
 /** A tiny citizen in a chiton. (x, y) is where the feet touch the ground. */
 export function drawPerson(ctx: Ctx, x: number, y: number, t: number, variant: number, mode: PersonMode) {
   const step = mode === 'walk' ? Math.sin(t * PACE.walk + variant) * 1.6 : 0;
-  const bob = mode === 'work' ? Math.abs(Math.sin(t * PACE.work + variant)) * 1.5 : 0;
+  const bob = mode === 'work' ? Math.abs(Math.sin(t * PACE.work + variant)) * 1.5 : mode === 'dance' ? Math.abs(Math.sin(t * PACE.dance + variant)) * 2.5 : 0;
   ctx.fillStyle = 'rgba(60,50,20,0.22)';
   ctx.beginPath();
   ctx.ellipse(x, y, 3, 1.3, 0, 0, Math.PI * 2);
@@ -59,6 +59,17 @@ export function drawPerson(ctx: Ctx, x: number, y: number, t: number, variant: n
     ctx.beginPath();
     ctx.moveTo(x + 1.5, top - 4.5);
     ctx.lineTo(x + 4 + a, top - 7.5);
+    ctx.stroke();
+  }
+  if (mode === 'dance') {
+    // both arms up, swaying from side to side
+    const sway = Math.sin(t * PACE.dance + variant) * 1.5;
+    ctx.strokeStyle = SKIN[variant % SKIN.length];
+    ctx.beginPath();
+    ctx.moveTo(x - 1.6, top - 4.8);
+    ctx.lineTo(x - 4 + sway, top - 9);
+    ctx.moveTo(x + 1.6, top - 4.8);
+    ctx.lineTo(x + 4 + sway, top - 9);
     ctx.stroke();
   }
   circle(ctx, x, top - 7.3, 1.9, SKIN[variant % SKIN.length]);

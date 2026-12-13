@@ -227,7 +227,7 @@ export class Expeditions {
       const share = (s.done.length / Math.max(1, EXPEDITION.lootSites)) * EXPEDITION.plunder * this.game.bonuses.expeditionLootMult;
       e.loot = r.plunder(Math.min(1, share));
     }
-    if (this.game.tribute?.rival === r.index) this.game.endTribute(`You beat ${r.name}: you no longer pay it tribute.`);
+    if (this.game.tribute.current?.rival === r.index) this.game.tribute.end(`You beat ${r.name}: you no longer pay it tribute.`);
   }
 
   private home(e: Expedition, r: Rival) {

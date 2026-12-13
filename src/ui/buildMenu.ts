@@ -220,7 +220,7 @@ export function crewTerms(type: BuildingId): { name: string; icon: IconId } {
 
 /** How a building cheers the cottages around it, or annoys them. */
 export function moodRow({ amount, radius }: { amount: number; radius: number }) {
-  return tipRow('Happiness', `${icon('heart')} ${amount > 0 ? '+' : '−'}${Math.abs(amount)}% · ${radius} tiles`);
+  return tipRow('Mood', `${icon('heart')} ${amount > 0 ? '+' : '−'}${Math.abs(amount)}% · ${radius} tiles`);
 }
 
 /** Uses / Makes / Ships rows for a building's inputs, outputs and selling. */

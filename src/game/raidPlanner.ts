@@ -51,7 +51,7 @@ function raidSize(game: Game, rival: Rival, strength: number) {
 /** What the rival comes for, as the difficulty weighs it; only a strong rival tries to conquer. */
 function chooseKind(game: Game, rival: Rival): AttackKind {
   const w = { ...difficulty.spec.attacks };
-  if (rival.stage < CONQUEST_MIN_STAGE || rival.stage < game.stage - CONQUEST_MAX_GAP || game.tribute) w.conquest = 0;
+  if (rival.stage < CONQUEST_MIN_STAGE || rival.stage < game.stage - CONQUEST_MAX_GAP || game.tribute.current) w.conquest = 0;
   let roll = Math.random() * (w.raid + w.destroy + w.conquest);
   for (const k of ['raid', 'destroy', 'conquest'] as const) if ((roll -= w[k]) < 0) return k;
   return 'raid';

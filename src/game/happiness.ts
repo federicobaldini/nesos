@@ -45,6 +45,11 @@ export class Happiness {
   constructor(private town: Town) {}
 
   tick(dt: number) {
+    if (this.town.feasting) {
+      this.value = 1;
+      this.wait = 0;
+      return;
+    }
     if ((this.wait -= dt) > 0) return;
     this.wait = HAPPINESS.refresh;
     const felt = this.town.buildings.filter(isFelt);

@@ -1,7 +1,7 @@
 // Synthesized sound effects for gathering, building, coins, stage-ups, raids and the interface.
 import { noiseHit, pluck, tone, warHorn, type Rig } from './instruments';
 
-export type Sfx = 'chop' | 'stone' | 'rustle' | 'build' | 'road' | 'demolish' | 'coin' | 'stage' | 'click' | 'error' | 'horn' | 'charge' | 'clash';
+export type Sfx = 'chop' | 'stone' | 'rustle' | 'build' | 'road' | 'demolish' | 'coin' | 'stage' | 'feast' | 'click' | 'error' | 'horn' | 'charge' | 'clash';
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -54,6 +54,11 @@ export function playSfx(rig: Rig, name: Sfx) {
       // a rising arpeggio and a closing chord in G major, the brightest chord of the music's D Dorian
       [55, 59, 62, 67, 71, 74].forEach((m, i) => chime(rig, t + i * 0.09, m, 0.2));
       [79, 83, 86].forEach((m, i) => chime(rig, t + 0.6 + i * 0.03, m, 0.1));
+      break;
+    case 'feast':
+      // a quick dance tune on the lyre over two beats of the drum, in the music's D Dorian
+      [62, 65, 69, 67, 69, 72, 74].forEach((m, i) => chime(rig, t + i * 0.13, m, 0.17));
+      [0, 0.39, 0.78].forEach((d) => drum(rig, t + d, 0.2));
       break;
     case 'click':
       tone(rig, t, 'sine', 900, 700, 0.035, 0.08);

@@ -37,6 +37,12 @@ export function fmt(n: number): string {
   return (n / 1e6).toFixed(1) + 'M';
 }
 
+/** Minutes and seconds, as 4:05. */
+export function clock(seconds: number) {
+  const s = Math.ceil(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
 /** Signed rate per second, empty when it is about zero. */
 export function fmtRate(r: number): string {
   if (Math.abs(r) < 0.05) return '';

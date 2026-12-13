@@ -11,6 +11,7 @@ import { borderWall } from './art/walls';
 import { hash2 } from '../game/island';
 import { boatItem } from './boats';
 import { BoonEffects } from './boonEffects';
+import { feastItems } from './feastEffects';
 import { expeditionItems } from './expedition';
 import { Casualties } from './battlefield';
 import { RaidLayer } from './raiders';
@@ -98,7 +99,7 @@ export class ObjectLayer {
     for (const it of this.raids.items(t)) if (this.visible(it.px, it.py)) items.push(it);
     for (const it of expeditionItems(this.s, this.people, this.casualties, t)) if (this.visible(it.px, it.py)) items.push(it);
     for (const it of this.casualties.items(this.s, this.people)) if (this.visible(it.px, it.py)) items.push(it);
-    items.push(...this.boonEffects.items(t));
+    items.push(...this.boonEffects.items(t), ...feastItems(this.s, t));
     for (const r of game.rivals.free) items.push(...this.rivalItems(r, t), ...this.wallItems(r));
     items.sort((a, b) => a.d - b.d || a.x - b.x);
     for (const it of items) it.fn();

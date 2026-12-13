@@ -1,7 +1,8 @@
 // The game state and the player's actions: building, roads, demolishing, research, island stages and saving.
 // The island's shape lives in IslandMap, the roads in RoadNetwork and each step's economy in simulation.ts.
-import { BUILDINGS, CATCH_UP_STEP, CLEAR_NODE_YIELD, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, NODES, OLD_SAVE_MODE, START_POP, START_RES, TECHS, TRIBUTE, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
+import { BUILDINGS, CATCH_UP_STEP, CLEAR_NODE_YIELD, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, NODES, OLD_SAVE_MODE, START_POP, START_RES, TECHS, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { annex } from './annex';
+import { Feasts } from './feasts';
 import { Hands } from './handwork';
 import { Happiness } from './happiness';
 import { Boons } from './boons';
@@ -18,6 +19,7 @@ import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
 import { TechBonuses } from './techBonuses';
 import { Trade } from './trade';
+import { Tribute } from './tribute';
 import { BuildUndo } from './undo';
 import * as rules from './town';
 import type { Town } from './town';
@@ -54,6 +56,7 @@ export class Game implements Town {
   /** Trade routes and the standing order for each good. */
   readonly trade = new Trade(this, (e) => this.emit(e));
   readonly happiness = new Happiness(this);
+  readonly feasts = new Feasts(this, (e) => this.emit(e));
   /** Gathering and working buildings by clicking on them. */
   readonly hands = new Hands(this);
   readonly undo = new BuildUndo(this);
@@ -61,8 +64,8 @@ export class Game implements Town {
   readonly expeditions = new Expeditions(this, (e) => this.emit(e));
   /** The rival islands out at sea, where the raiders come from. */
   readonly rivals: Rivals;
-  /** A rival that took the agora: the player pays it drachmae until the time is up or they beat it. */
-  tribute: { rival: number; left: number } | null = null;
+  /** What the player pays a rival that took the agora. */
+  readonly tribute = new Tribute(this);
   /** Tiles whose tree/rock was cleared with the demolish tool. */
   readonly cleared = new Set<number>();
   private nextId = 1;
@@ -99,35 +102,27 @@ export class Game implements Town {
   }
 
   tick(dt: number) {
-    simulate(this, dt);
+    this.live(dt);
     this.hands.tick(dt);
     this.boons.tick(dt);
     this.rivals.tick(dt);
     this.raids.tick(dt);
     this.expeditions.tick(dt);
-    this.payTribute(dt);
+    this.tribute.tick(dt);
   }
 
-  private payTribute(dt: number) {
-    const t = this.tribute;
-    if (!t) return;
-    const rival = this.rivals.list[t.rival];
-    const pay = Math.min(this.res.gold, TRIBUTE.paid[this.stage] * dt);
-    this.res.gold -= pay;
-    rival.town.res.gold += pay;
-    t.left -= dt;
-    if (t.left <= 0) this.endTribute(`Your tribute to ${rival.name} is paid off.`);
-  }
-
-  /** The player no longer pays tribute. */
-  endTribute(text: string) {
-    if (!this.tribute) return;
-    this.tribute = null;
-    this.toast(text, 'good');
-  }
   /** Time away from the game: the economy runs on, but no raiders come while nobody can watch the coast. */
   catchUp(seconds: number) {
-    for (let left = seconds; left > 0; left -= CATCH_UP_STEP) simulate(this, Math.min(CATCH_UP_STEP, left));
+    for (let left = seconds; left > 0; left -= CATCH_UP_STEP) this.live(Math.min(CATCH_UP_STEP, left));
+  }
+
+  /** What goes on whether or not the player is there. */
+  private live(dt: number) {
+    simulate(this, dt);
+    this.feasts.tick(dt);
+  }
+  get feasting() {
+    return this.feasts.on;
   }
 
   // ---------- events ----------

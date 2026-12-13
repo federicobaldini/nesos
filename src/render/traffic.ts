@@ -33,6 +33,8 @@ interface Carrier {
 /** Idle citizens only stroll this many road tiles away from a depot. */
 const STROLL_RANGE = 5;
 const MAX_STROLLERS = 20;
+/** At a feast this share of the town dances in the streets, at most so many, working or not. */
+const DANCERS = { share: 0.25, most: 36 };
 /** Carriers on the roads at once: a few more as the population grows. */
 const carrierCap = (pop: number) => Math.min(18, 4 + Math.floor(pop / 5));
 /** Longest route (in tiles) a carrier takes. */
@@ -91,7 +93,7 @@ export class Traffic {
     const p = iso(wx, wy);
     // keep to one side of the road so people don't overlap head-on
     const side = (w.variant % 2 ? 1 : -1) * 4;
-    return { d: wx + wy + 0.2, x: wx, px: p.x, py: p.y - LAND_H, fn: () => this.people.draw(this.s.ctx, p.x + side, p.y - LAND_H + 2, t, w.variant, 'walk', this.s.cam.zoom * this.s.dpr) };
+    return { d: wx + wy + 0.2, x: wx, px: p.x, py: p.y - LAND_H, fn: () => this.people.draw(this.s.ctx, p.x + side, p.y - LAND_H + 2, t, w.variant, this.s.game.feasts.on ? 'dance' : 'walk', this.s.cam.zoom * this.s.dpr) };
   }
 
   private carrierItem(c: Carrier, t: number) {
@@ -183,7 +185,8 @@ export class Traffic {
       this.walkers = [];
       return;
     }
-    const want = Math.min(MAX_STROLLERS, game.workersFree, roads.length * 2);
+    const out = game.feasts.on ? Math.min(DANCERS.most, Math.ceil(game.pop * DANCERS.share)) : Math.min(MAX_STROLLERS, game.workersFree);
+    const want = Math.min(out, roads.length * 2);
     while (this.walkers.length > want) this.walkers.pop();
     while (this.walkers.length < want) {
       const i = pickOne(roads);

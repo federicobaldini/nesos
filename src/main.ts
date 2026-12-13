@@ -100,6 +100,8 @@ game.on((e) => {
     renderer.onStageUp(e.from);
     if (ctrl.selected && !game.buildings.includes(ctrl.selected)) ctrl.select(null);
     hud.toast(`Your island is now a ${STAGES[e.to].name}! New land has risen from the sea.`, 'good');
+  } else if (e.type === 'feast') {
+    if (e.what === 'begun') audio.play('feast');
   } else if (e.type === 'raid') onRaid(e);
 });
 

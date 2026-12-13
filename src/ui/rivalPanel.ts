@@ -81,11 +81,11 @@ export class RivalPanel {
     const where = r.bordering ? 'Its land meets yours at the wall.' : 'It lies across the sea.';
     setHtml(q('.desc'), `Rival ${STAGES[r.stage].name}. ${where}`);
     const lines = [`${icon('people')} ${Math.floor(r.town.pop)} citizens · ${icon('house')} ${r.buildings().length} buildings`, `${icon('shield')} ${Math.round(r.garrison)} defenders ready`];
-    if (g.tribute?.rival === r.index) lines.push(`${icon('warning')} You pay it tribute: win an attack against it to stop`);
+    if (g.tribute.current?.rival === r.index) lines.push(`${icon('warning')} You pay it tribute: win an attack against it to stop`);
     if (g.expeditions.current) lines.push(`${icon('info')} ${expeditionLine(g)}`);
     if (g.expeditions.rest) lines.push(`${icon('info')} ${restLine(g)}`);
     setHtml(q('.status'), lines.join('<br>'));
-    q('.status').className = `status ${g.tribute?.rival === r.index ? 'bad' : ''}`;
+    q('.status').className = `status ${g.tribute.current?.rival === r.index ? 'bad' : ''}`;
 
     this.root.querySelectorAll<HTMLElement>('[data-kind]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.kind === this.kind)));
     setHtml(q('.kind-desc'), ATTACK_KINDS[this.kind].desc + (this.kind === 'conquest' ? ' Defenders fight harder for their agora.' : ''));

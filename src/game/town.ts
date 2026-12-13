@@ -36,6 +36,8 @@ export interface Town {
   readonly network: RoadNetwork;
   readonly trade: Trade;
   readonly happiness: Happiness;
+  /** A feast is on: everyone is happy and buildings make more. */
+  readonly feasting: boolean;
   isActive(x: number, y: number): boolean;
   isCoast(x: number, y: number): boolean;
   /** Land tile next to water linked to the open sea. */

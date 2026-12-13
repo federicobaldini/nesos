@@ -3,6 +3,7 @@ import {
   BEACON_SELL_MULT,
   BUILDINGS,
   EDIBLES,
+  FEAST,
   FOOD_PER_POP,
   MAX_ADJACENT_NODES,
   POP_GROWTH,
@@ -105,6 +106,7 @@ function runBuilding(game: Town, b: Building, morale: number, beacon: boolean, d
   if (def.workers > 0 && !def.depot) mult *= 1 - haulLoss(game, b);
   if (def.needsAdjacent) mult *= Math.min(MAX_ADJACENT_NODES, game.adjacentNodes(b.x, b.y, def.needsAdjacent));
   if (def.produces) mult *= game.bonuses.prodMult(b.type) * game.boons.prodMult(b);
+  if (def.produces && game.feasting) mult *= FEAST.prodMult;
   if (def.sells && beacon) mult *= BEACON_SELL_MULT;
   const ratio = def.consumes ? consume(game, def.consumes, mult, dt, flow) : 1;
   for (const [r, rate] of costEntries(game.boons.outputs(b.type) ?? {})) {
