@@ -2,8 +2,8 @@
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import { drawPerson } from './people';
 import { STAGES, type AgoraLook, type BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, poly, diamond, box, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, smoke, line, drum, type Ctx } from './primitives';
-import { logs, amphora, column, colonnade, statue, oliveTree, fire } from './props';
+import { HW, HH, PAL, shade, poly, diamond, box, block, pyramid, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, flag, smoke, line, drum, type Ctx } from './primitives';
+import { logs, amphora, column, colonnade, pediment, statue, oliveTree, fire } from './props';
 
 /** House looks: each cottage picks one from its variant, with a warm or white wall on top. */
 const HOUSE_FORMS = 5;
@@ -271,36 +271,45 @@ function drawAgora(ctx: Ctx, x: number, y: number, t: number, look: AgoraLook) {
   flag(ctx, x + 14, top - 14, 10, PAL.aegean, t);
 }
 
-const OAK = '#5d7f3a';
-
-/** Sacred oak: a gnarled trunk under a broad, lumpy crown. */
-function oak(ctx: Ctx, x: number, y: number) {
-  poly(ctx, [x - 2.5, y, x + 2.5, y, x + 1.5, y - 14, x - 1.5, y - 14], PAL.woodDark);
-  const blobs: [number, number, number, number][] = [
-    [-8, -18, 7, 0.85],
-    [7, -19, 7, 0.9],
-    [0, -25, 9, 1],
-    [-4, -30, 6, 1.12],
-    [5, -29, 6, 1.18],
-  ];
-  for (const [dx, dy, r, f] of blobs) circle(ctx, x + dx, y + dy, r, shade(OAK, f));
+/** Marble temple facing front-left: a stepped base, columns before the cella and along its side, a painted pediment. */
+function temple(ctx: Ctx, x: number, y: number) {
+  const a = 12;
+  const b = 9;
+  const h = 15;
+  block(ctx, x, y, a + 2, b + 2, 2, PAL.marbleShade);
+  block(ctx, x, y - 2, a + 1, b + 1, 2, PAL.marble);
+  const fy = y - 4;
+  block(ctx, x, fy, a - 4, b - 3, h, PAL.plasterWarm);
+  // the cella's door, between the two middle columns
+  const dx = x - (b - 3);
+  const dy = fy + (b - 3) / 2;
+  poly(ctx, [dx - 2.6, dy - 1.3, dx + 2.6, dy + 1.3, dx + 2.6, dy - 9.7, dx - 2.6, dy - 12.3], PAL.woodDark);
+  // columns from the back: down the right side, then along the front
+  for (const v of [0.9, 0.3, -0.3]) column(ctx, x + a - 1 + v * b, fy + (a - 1) / 2 - (v * b) / 2, h, 1.6);
+  for (const u of [-1, -0.34, 0.34, 1]) column(ctx, x + u * (a - 1) - (b - 1), fy + (u * (a - 1)) / 2 + (b - 1) / 2, h, 1.6);
+  const top = fy - h - 1;
+  block(ctx, x, top, a + 0.5, b + 0.5, 1.6, PAL.marble);
+  block(ctx, x, top - 1.6, a + 0.2, b + 0.2, 2, PAL.aegean);
+  block(ctx, x, top - 3.6, a + 1, b + 1, 1.2, PAL.marble);
+  pediment(ctx, x, top - 4.8, a + 1, b + 1, 9);
+  // the sun of the gods, in gold, on the tympanum
+  circle(ctx, x - b - 1, top - 4.8 + (b + 1) / 2 - 3.4, 1.7, '#e8b84a');
 }
 
 function drawSanctuary(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // a stepped marble platform, the sacred oak, a gateway of two columns and an altar that smokes while the priestess tends it
-  groundShadow(ctx, x, y, 0.85);
-  box(ctx, x, y, 0.84, 2.5, PAL.limestone);
-  box(ctx, x, y - 2.5, 0.7, 2.5, PAL.marble);
-  const top = y - 5;
-  oak(ctx, x - 7, top - 4);
-  column(ctx, x + 6, top - 2, 17);
-  column(ctx, x + 16, top + 3, 17);
-  poly(ctx, [x + 3, top - 19, x + 19, top - 14, x + 19, top - 11, x + 3, top - 16], PAL.marble);
-  amphora(ctx, x - 12, top + 6, 0.5);
-  box(ctx, x + 1, top + 7, 0.16, 6, PAL.marble);
+  // temple of the gods on a paved court, its altar burning in front while the priestess tends it
+  groundShadow(ctx, x, y, 0.92);
+  box(ctx, x, y + 1, 0.92, 1.5, PAL.limestone);
+  temple(ctx, x + 4, y - 3.5);
+  const ax = x - 9;
+  const ay = y + 6;
+  box(ctx, ax, ay, 0.15, 1.5, PAL.marbleShade);
+  box(ctx, ax, ay - 1.5, 0.11, 4.5, PAL.marble);
+  box(ctx, ax, ay - 6, 0.14, 1.2, PAL.marble);
+  amphora(ctx, x + 1, y + 12, 0.55);
   if (!o.working) return;
-  fire(ctx, x + 1, top + 1, t, 0.3);
-  smoke(ctx, x + 1, top - 6, t);
+  fire(ctx, ax, ay - 7, t, 0.3);
+  smoke(ctx, ax, ay - 13, t);
 }
 
 export const CIVIC_ART: Partial<Record<BuildingId, BuildingArt>> = {

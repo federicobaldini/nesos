@@ -75,6 +75,18 @@ export function box(ctx: Ctx, x: number, y: number, k: number, h: number, color:
   poly(ctx, [x, y - hh - h, x + hw, y - h, x, y + hh - h, x - hw, y - h], shade(color, 1.06));
 }
 
+/** Stone block `a` px half long towards the bottom right and `b` px half deep towards the top right. */
+export function block(ctx: Ctx, x: number, y: number, a: number, b: number, h: number, color: string) {
+  const left = [x - a - b, y - a / 2 + b / 2];
+  const front = [x + a - b, y + a / 2 + b / 2];
+  const right = [x + a + b, y + a / 2 - b / 2];
+  const back = [x - a + b, y - a / 2 - b / 2];
+  const up = (p: number[]) => [p[0], p[1] - h];
+  poly(ctx, [...left, ...front, ...up(front), ...up(left)], shade(color, 0.94));
+  poly(ctx, [...front, ...right, ...up(right), ...up(front)], shade(color, 0.74));
+  poly(ctx, [...up(left), ...up(front), ...up(right), ...up(back)], shade(color, 1.06));
+}
+
 /** Pyramid roof whose base sits at (x, y). */
 export function pyramid(ctx: Ctx, x: number, y: number, k: number, rh: number, color: string) {
   const hw = HW * k;

@@ -1,8 +1,8 @@
 // Art for the ornaments: cypress garden, roadside shrine, fountain and bronze statue.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import type { BuildingId } from '../../game/defs';
-import { PAL, shade, poly, diamond, box, leftRect, circle, groundShadow, line, drum, type Ctx } from './primitives';
-import { amphora, column } from './props';
+import { PAL, shade, poly, diamond, box, block, leftRect, circle, groundShadow, line, drum, type Ctx } from './primitives';
+import { amphora, column, pediment } from './props';
 
 const BRONZE = '#b07f3e';
 const BRONZE_LIGHT = '#d0a05a';
@@ -83,34 +83,6 @@ function drawShrine(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpt
   for (const [dx, dy, c] of [[-1.6, 2.6, PAL.fig], [1.4, 2.6, '#c9503c'], [0, 1.6, PAL.barley]] as [number, number, string][])
     circle(ctx, x - 9 + dx, y + dy, 1.4, c);
   amphora(ctx, x + 9, y + 5, 0.6);
-}
-
-/** Stone block `a` px half long towards the bottom right and `b` px half deep towards the top right. */
-function block(ctx: Ctx, x: number, y: number, a: number, b: number, h: number, color: string) {
-  const left = [x - a - b, y - a / 2 + b / 2];
-  const front = [x + a - b, y + a / 2 + b / 2];
-  const right = [x + a + b, y + a / 2 - b / 2];
-  const back = [x - a + b, y - a / 2 - b / 2];
-  const up = (p: number[]) => [p[0], p[1] - h];
-  poly(ctx, [...left, ...front, ...up(front), ...up(left)], shade(color, 0.94));
-  poly(ctx, [...front, ...right, ...up(right), ...up(front)], shade(color, 0.74));
-  poly(ctx, [...up(left), ...up(front), ...up(right), ...up(back)], shade(color, 1.06));
-}
-
-/** Pediment over a block of the same half sizes, its triangle facing front-left under a tiled roof. */
-function pediment(ctx: Ctx, x: number, y: number, a: number, b: number, rise: number) {
-  const lx = x - a - b;
-  const ly = y - a / 2 + b / 2;
-  const fx = x + a - b;
-  const fy = y + a / 2 + b / 2;
-  const ax = x - b;
-  const ay = y + b / 2 - rise;
-  poly(ctx, [lx, ly, ax, ay, ax + 2 * b, ay - b, lx + 2 * b, ly - b], shade(PAL.terracotta, 0.8));
-  poly(ctx, [ax, ay, fx, fy, fx + 2 * b, fy - b, ax + 2 * b, ay - b], PAL.terracotta);
-  poly(ctx, [lx, ly, fx, fy, ax, ay], PAL.marble);
-  poly(ctx, [lx + 5, ly + 0.8, fx - 5, fy - 2.6, ax, ay + 2.6], PAL.aegean);
-  line(ctx, 1.3, PAL.terracottaDark, [lx, ly, ax, ay, fx, fy]);
-  for (const [px, py] of [[lx, ly], [ax, ay], [fx, fy]]) circle(ctx, px, py - 1, 1.3, PAL.ochre);
 }
 
 /** Bronze lion's head seen on a front-left wall. */

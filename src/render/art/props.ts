@@ -152,6 +152,26 @@ export function portico(ctx: Ctx, x: number, y: number, k: number, h: number, co
   hipRoof(ctx, x, fy - h, k, 7);
 }
 
+/** Pediment over a block of the same half sizes, its triangle facing front-left under a tiled roof. */
+export function pediment(ctx: Ctx, x: number, y: number, a: number, b: number, rise: number) {
+  const lx = x - a - b;
+  const ly = y - a / 2 + b / 2;
+  const fx = x + a - b;
+  const fy = y + a / 2 + b / 2;
+  const ax = x - b;
+  const ay = y + b / 2 - rise;
+  poly(ctx, [lx, ly, ax, ay, ax + 2 * b, ay - b, lx + 2 * b, ly - b], shade(PAL.terracotta, 0.8));
+  poly(ctx, [ax, ay, fx, fy, fx + 2 * b, fy - b, ax + 2 * b, ay - b], PAL.terracotta);
+  for (let i = 1; i < 4; i++) {
+    const d = (i / 4) * 2 * b;
+    line(ctx, 0.8, shade(PAL.terracotta, 0.82), [ax + d, ay - d / 2, fx + d, fy - d / 2]);
+  }
+  poly(ctx, [lx, ly, fx, fy, ax, ay], PAL.marble);
+  poly(ctx, [lx + 5, ly + 0.8, fx - 5, fy - 2.6, ax, ay + 2.6], PAL.aegean);
+  line(ctx, 1.3, PAL.terracottaDark, [lx, ly, ax, ay, fx, fy]);
+  for (const [px, py] of [[lx, ly], [ax, ay], [fx, fy]]) circle(ctx, px, py - 1, 1.3, PAL.ochre);
+}
+
 export function statue(ctx: Ctx, x: number, y: number) {
   box(ctx, x, y, 0.12, 7, PAL.marble);
   const top = y - 7;
