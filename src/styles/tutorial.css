@@ -39,3 +39,22 @@
   font-size: max(12.5px, var(--text-min));
   line-height: 1.4;
 }
+/* What the current step asks to click: a steady ring, which beats a few times when it moves there. Not forever: each beat repaints the page. */
+[data-point-here] {
+  outline: 3px solid #f2a33a;
+  /* inside the edge, so strips that scroll never clip it */
+  outline-offset: -3px;
+  border-radius: var(--radius-s);
+  animation: point-here 0.8s ease-in-out 5;
+}
+.round[data-point-here],
+.tab[data-point-here] {
+  border-radius: 999px;
+}
+@keyframes point-here {
+  50% {
+    outline-width: 6px;
+    outline-offset: -4px;
+    background-color: #ffe7a8;
+  }
+}

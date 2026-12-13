@@ -123,6 +123,13 @@ export class BuildMenu {
     this.refreshCue();
   }
 
+  /** Where to click next to pick a tool: its card, or first the tab that holds it; null once it is in hand. */
+  wayTo(id: Tool): HTMLElement | null {
+    if (this.picker.buildType === id) return null;
+    if (isToolOnly(id) || CATEGORIES[this.tab].items.includes(id)) return this.cards.get(id)!.root;
+    return this.tabs[CATEGORIES.findIndex((c) => c.items.includes(id))];
+  }
+
   /** Called when a tool is chosen by keyboard: jump to its tab. */
   revealTool(id: Tool) {
     const i = CATEGORIES.findIndex((c) => c.items.includes(id));

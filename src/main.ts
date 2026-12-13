@@ -53,6 +53,9 @@ const ctrl: Controller = {
   lookAt(x: number, y: number) {
     renderer.lookAt(x, y);
   },
+  markTile(tile) {
+    renderer.marked = tile;
+  },
   undoBuild() {
     const b = game.undo.undo();
     if (!b) return;

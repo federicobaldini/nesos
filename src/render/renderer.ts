@@ -27,6 +27,8 @@ export class Renderer implements Scene {
   ghost: Tool | null = null;
   selected: Building | null = null;
   highlight = new Set<BuildingId>();
+  /** Tile the tutorial points at. */
+  marked: { x: number; y: number } | null = null;
   now = 0;
   lag = 0;
   readonly lift = new Float32Array(SIZE * SIZE);
@@ -156,6 +158,7 @@ export class Renderer implements Scene {
     drawTimeOfDay(this, light, t);
     this.overlays.drawStatusIcons(t);
     this.overlays.drawRivalLabels();
+    if (this.marked) this.overlays.drawPointer(this.marked, t);
     this.overlays.drawParticles(t);
     drawSunAndVignette(this, light);
   }

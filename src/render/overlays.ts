@@ -25,6 +25,8 @@ const BADGE_R = 8;
 const ZONES = { belowZoom: 1.25, tiles: 6, refresh: 0.5 };
 /** A zone's badge, in screen pixels: it stays readable however far the view is. */
 const ZONE_BADGE_R = 11;
+/** The tutorial's arrow in screen pixels (half its width, its height, how high it hops), and its rise over the ground in world pixels. */
+const POINTER = { w: 13, h: 30, hop: 9, rise: 48 };
 /** A rival's name floats this high above its centre, in pixels. */
 const RIVAL_LABEL_RISE = 100;
 
@@ -125,6 +127,24 @@ export class Overlays {
       ctx.fillStyle = '#f1dfc4';
       ctx.fillText(sub, p.x, y + 15 * px);
     }
+  }
+
+  /** An arrow hopping over a tree or rock the tutorial asks to click, the same size at any zoom. */
+  drawPointer(tile: { x: number; y: number }, t: number) {
+    const { ctx } = this.s;
+    const p = iso(tile.x, tile.y);
+    const { w, h, rise, hop } = POINTER;
+    const k = 1 / this.s.cam.zoom;
+    const tip = p.y - LAND_H - rise - Math.abs(Math.sin(t * 4)) * hop * k;
+    ctx.beginPath();
+    for (const [dx, dy] of [[0, 0], [w, -w], [w / 2, -w], [w / 2, -h], [-w / 2, -h], [-w / 2, -w], [-w, -w]]) ctx.lineTo(p.x + dx * k, tip + dy * k);
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3 * k;
+    ctx.strokeStyle = '#fff8ec';
+    ctx.stroke();
+    ctx.fillStyle = '#cf6a43';
+    ctx.fill();
   }
 
   drawParticles(t: number) {

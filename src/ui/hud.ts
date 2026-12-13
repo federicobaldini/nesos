@@ -29,6 +29,8 @@ export interface Controller {
   openGods(): void;
   /** Centres the map on a tile. */
   lookAt(x: number, y: number): void;
+  /** Points an arrow at a tile on the map, or at none. */
+  markTile(tile: { x: number; y: number } | null): void;
   /** Building types picked out on the map (shared with the renderer). */
   highlight: Set<BuildingId>;
 }
@@ -64,7 +66,7 @@ export class Hud {
     const openTrade = () => this.trade.show(true);
     this.info = new InfoPanel(game, ctrl, (id) => this.citizens.toggleHighlight(id), openTrade, () => ctrl.openGods(), refresh);
     this.raid = new RaidBanner(game);
-    this.tutorial = new Tutorial(game);
+    this.tutorial = new Tutorial(game, { wayTo: (tool) => this.menu.wayTo(tool), markTile: (tile) => ctrl.markTile(tile) });
     this.rival = new RivalPanel(game);
     this.war = new WarPanel(game, (r) => {
       this.showRival(r);

@@ -2,6 +2,7 @@
 import type { Game } from '../game/game';
 import { $, setHtml } from './dom';
 import { icon } from './icons';
+import { TutorialPointer, type PointerTargets } from './tutorialPointer';
 import { TUTORIAL_OUTRO, TUTORIAL_STEPS } from './tutorialSteps';
 
 const STORAGE_KEY = 'nesos-tutorial';
@@ -15,7 +16,13 @@ export class Tutorial {
   /** Whether the player has seen a step this session: an island that already did everything skips the tutorial silently. */
   private shown = false;
 
-  constructor(private game: Game) {
+  private pointer: TutorialPointer;
+
+  constructor(
+    private game: Game,
+    targets: PointerTargets,
+  ) {
+    this.pointer = new TutorialPointer(game, targets);
     const saved = localStorage.getItem(STORAGE_KEY);
     this.finished = saved === DONE;
     this.step = Math.min(TUTORIAL_STEPS.length, Number(saved) || 0);
@@ -45,6 +52,7 @@ export class Tutorial {
     if (this.step === TUTORIAL_STEPS.length && !this.shown) return this.finish();
     this.shown = true;
     this.root.classList.remove('hidden');
+    this.pointer.show(TUTORIAL_STEPS[this.step]?.point ?? null);
     setHtml(this.root, this.step < TUTORIAL_STEPS.length ? this.stepHtml() : this.outroHtml());
   }
 
@@ -65,6 +73,7 @@ export class Tutorial {
 
   private finish() {
     this.finished = true;
+    this.pointer.show(null);
     localStorage.setItem(STORAGE_KEY, DONE);
     this.root.classList.add('hidden');
   }
