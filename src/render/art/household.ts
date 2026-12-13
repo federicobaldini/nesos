@@ -1,7 +1,7 @@
 // Art for the household economy: fig orchard, vineyard, sheepfold, mill, winery and weaver.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import type { BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, poly, diamond, box, dome, gable, hipRoof, openShed, wall, door, circle, groundShadow, smoke, type Ctx } from './primitives';
+import { HW, HH, PAL, shade, poly, diamond, box, dome, gable, hipRoof, openShed, wall, door, circle, groundShadow, smoke, drum, disc, type Ctx } from './primitives';
 import { amphora, sack } from './props';
 
 /** Screen point at grid offset (a, b) of a tile footprint with scale k, both in -0.5..0.5. */
@@ -138,6 +138,16 @@ function donkey(ctx: Ctx, x: number, y: number, facing: number) {
   poly(ctx, [x + facing * 5, y - 9, x + facing * 5.5, y - 12, x + facing * 6.5, y - 9], '#5f5650');
 }
 
+/** Hourglass millstone on a round base, as in the bakeries of the time. */
+function hourglassMill(ctx: Ctx, x: number, y: number) {
+  drum(ctx, x, y, 6, 6, 3, '#a39a8c');
+  drum(ctx, x, y - 3, 4.8, 2.8, 5, '#b9b2a5');
+  drum(ctx, x, y - 8, 2.8, 5, 5.5, '#c6bfb2');
+  // the hopper, full of grain
+  disc(ctx, x, y - 13.5, 3.7, '#8a8276');
+  disc(ctx, x, y - 13.2, 3, PAL.barley);
+}
+
 /** Hourglass millstone turned by a donkey walking round it; the donkey goes behind the stone half of the time. */
 function donkeyMill(ctx: Ctx, x: number, y: number, t: number, working: boolean) {
   const angle = working ? t * 0.9 : 0.6;
@@ -156,8 +166,7 @@ function donkeyMill(ctx: Ctx, x: number, y: number, t: number, working: boolean)
   ctx.moveTo(x - dx * 0.55, y - 7 - dy * 0.55);
   ctx.lineTo(x + dx * 0.8, y - 5 + dy * 0.8);
   ctx.stroke();
-  poly(ctx, [x - 4, y, x + 4, y, x + 3, y - 6, x - 3, y - 6], '#9a9184');
-  poly(ctx, [x - 3, y - 6, x + 3, y - 6, x + 4.5, y - 13, x - 4.5, y - 13], '#b9b2a5');
+  hourglassMill(ctx, x, y);
   if (!behind) donkey(ctx, x + dx, y + dy, facing);
 }
 
