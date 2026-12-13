@@ -18,6 +18,7 @@ Pick a mode on the title screen: **Solo** (the default), or **1 to 3 rivals** fo
 
 - **Gather by hand**: click pines, marble rocks and fig trees for wood, marble and figs. Bronze Tools and Iron Tools each double what a click gathers.
 - **Build** from the bottom bar (keys 1–9). Woodcutters, quarries and copper mines work faster for each pine, marble rock or copper vein next to them, up to 3.
+- **Undo**: for 10 seconds after placing a building you can take it back for everything it cost (Z, or the button above the bar).
 - **Roads**: every building must touch a road linked to the Agora, or it won't work. Drag to lay roads (R). Demolish (X) removes roads and buildings for a few drachmae, and clears trees and rocks for free.
 - **Work a building by hand**: click a building to select it, then each further click adds about a second of its production, using up its inputs as its workers do. It must be at work: linked to the Agora, staffed and not paused. Clicking faster does not make more, and wisdom cannot be made by hand.
 
@@ -76,6 +77,7 @@ Progress saves automatically in the browser. In Solo, up to 2 hours of time away
 | Right or middle drag, WASD, arrow keys | Pan |
 | Scroll | Zoom |
 | 1–9, R, X | Build menu, road tool, demolish |
+| Z | Undo the last building, within 10 seconds |
 | T, G | Technologies, gods |
 | P | Pause or resume the selected building |
 | Esc, right click | Cancel; Esc with nothing to cancel pauses the game |

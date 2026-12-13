@@ -17,6 +17,7 @@ import { RoadNetwork } from './roads';
 import { simulate } from './simulation';
 import { TechBonuses } from './techBonuses';
 import { Trade } from './trade';
+import { BuildUndo } from './undo';
 import * as rules from './town';
 import type { Town } from './town';
 import { costEntries, tileIndex, zeroRes, type Building, type GameEvent, type SaveData, type ToastKind } from './types';
@@ -53,6 +54,7 @@ export class Game implements Town {
   readonly trade = new Trade(this, (e) => this.emit(e));
   /** Gathering and working buildings by clicking on them. */
   readonly hands = new Hands(this);
+  readonly undo = new BuildUndo(this);
   /** The player's own attacks on the rival islands. */
   readonly expeditions = new Expeditions(this, (e) => this.emit(e));
   /** The rival islands out at sea, where the raiders come from. */
@@ -241,8 +243,9 @@ export class Game implements Town {
       this.toast(err, 'error');
       return false;
     }
-    this.pay(this.costOf(type));
-    this.addBuilding(type, x, y);
+    const cost = this.costOf(type);
+    this.pay(cost);
+    this.undo.record(this.addBuilding(type, x, y), cost);
     if (!BUILDINGS[type].decor && !this.isLinked({ x, y })) this.toast('Connect it to the Agora with a road (R) so it can work.');
     if (type === 'harbor' && this.count('harbor') === 1)
       this.toast('Your harbor trades for you: open the Trade panel at the top to choose what to sell or buy, and with whom.');
@@ -256,6 +259,7 @@ export class Game implements Town {
     this.index.add(building);
     this.network.invalidate();
     this.mapRevision++;
+    return building;
   }
 
   canPause(b: Building) {

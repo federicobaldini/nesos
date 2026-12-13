@@ -137,6 +137,7 @@ function setupKeyboard({ game, renderer, ctrl, hud, pause, settings, modalKeys }
     if (k === 'escape') escape();
     else if (k === 'r') ctrl.setBuild(ctrl.buildType === 'road' ? null : 'road');
     else if (k === 'x') ctrl.setBuild(ctrl.buildType === 'demolish' ? null : 'demolish');
+    else if (k === 'z') ctrl.undoBuild();
     else if (k === 'p' && ctrl.selected && game.togglePause(ctrl.selected)) audio.play('click');
     const n = parseInt(k, 10);
     if (n >= 1 && n <= 9) {

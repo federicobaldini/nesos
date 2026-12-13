@@ -543,6 +543,10 @@ export const START_POP = 2;
 export const ROAD_COST: Cost = { stone: 1 };
 /** Drachmae paid to the workers who tear down a road or a building. Pines and rocks are cleared for free. */
 export const DEMOLISH_COST = { road: 1, building: 10 };
+/** Seconds in which a building just placed can be taken back for its full price. */
+export const UNDO_SECONDS = 10;
+/** Speeds the player can run the island at; the first is the normal one. */
+export const GAME_SPEEDS = [1, 2, 3];
 /** Resources given by clearing a tree or rock with the demolish tool. */
 export const CLEAR_NODE_YIELD = 5;
 /**

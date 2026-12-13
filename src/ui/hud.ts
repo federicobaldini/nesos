@@ -14,6 +14,7 @@ import { ResourceBar } from './resourceBar';
 import { StagePanel } from './stagePanel';
 import { TradePanel } from './tradePanel';
 import { Tutorial } from './tutorial';
+import { UndoButton } from './undoButton';
 import { WarPanel } from './warPanel';
 
 export interface Controller {
@@ -21,6 +22,8 @@ export interface Controller {
   selected: Building | null;
   setBuild(id: Tool | null): void;
   select(b: Building | null): void;
+  /** Takes back the last building placed. */
+  undoBuild(): void;
   reset(): void;
   openTech(): void;
   openGods(): void;
@@ -47,12 +50,14 @@ export class Hud {
   private war: WarPanel;
   private trade: TradePanel;
   private tutorial: Tutorial;
+  private undo: UndoButton;
   private toastsEl = $('toasts');
 
   constructor(game: Game, ctrl: Controller) {
     const refresh = () => this.update();
     this.resources = new ResourceBar(game, refresh, () => this.trade.show(true));
     this.menu = new BuildMenu(game, ctrl);
+    this.undo = new UndoButton(game, () => ctrl.undoBuild());
     this.citizens = new CitizensPanel(game, ctrl.highlight, refresh);
     this.stage = new StagePanel(game, () => ctrl.openTech(), refresh);
     this.trade = new TradePanel(game, refresh);
@@ -115,6 +120,7 @@ export class Hud {
     this.resources.update();
     this.citizens.update();
     this.menu.update();
+    this.undo.update();
     this.stage.update();
     this.info.update();
     this.raid.update();

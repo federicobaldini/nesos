@@ -52,6 +52,14 @@ const ctrl: Controller = {
   lookAt(x: number, y: number) {
     renderer.lookAt(x, y);
   },
+  undoBuild() {
+    const b = game.undo.undo();
+    if (!b) return;
+    if (b === this.selected) this.select(null);
+    renderer.addParticle(b.x, b.y, '', 'undo');
+    audio.play('demolish');
+    hud.update();
+  },
   highlight: new Set(),
   reset() {
     if (!confirm('Start a new island? Your current progress will be lost.')) return;
@@ -209,6 +217,7 @@ function frame(now: number) {
     return;
   }
   animTime += dt;
+  game.undo.tick(dt);
   for (simTime += dt; simTime >= SIM_STEP; simTime -= SIM_STEP) game.tick(SIM_STEP);
   daylight.advance(dt);
   audio.setNight(daylight.sample().night);

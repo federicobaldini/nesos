@@ -232,3 +232,31 @@ kbd {
 .card .key:empty {
   display: none;
 }
+
+/* takes back the last building placed, just above the menu */
+.undo {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  white-space: nowrap;
+  font-weight: 800;
+  font-size: max(13px, var(--text-min));
+  background: var(--paper);
+  border: var(--border);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.undo:hover {
+  background: var(--paper-2);
+}
+.undo b {
+  min-width: 2em;
+  text-align: right;
+  color: var(--terracotta-d);
+}
