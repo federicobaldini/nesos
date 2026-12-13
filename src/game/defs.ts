@@ -48,6 +48,8 @@ export type BuildingId =
   | 'scriptorium'
   | 'school'
   | 'academy'
+  | 'theater'
+  | 'baths'
   | 'lighthouse'
   | 'sanctuary'
   | 'cypresses'
@@ -434,6 +436,27 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     maxCount: 1,
     buildable: true,
   },
+  theater: {
+    name: 'Theatre',
+    desc: 'Tragedies by day, comedies by dusk: cottages in half the town are happier for it. Build it by the cottages.',
+    stage: 4,
+    cost: { stone: 160, planks: 60, gold: 600 },
+    workers: 2,
+    placement: 'land',
+    mood: { amount: 35, radius: 7 },
+    buildable: true,
+  },
+  baths: {
+    name: 'Baths',
+    desc: 'Warm pools under a dome, heated with wood. They cheer the quarters far from the Agora and its temples.',
+    stage: 3,
+    cost: { stone: 70, terracotta: 25, planks: 20 },
+    workers: 1,
+    consumes: { wood: 0.15 },
+    placement: 'land',
+    mood: { amount: 30, radius: 4 },
+    buildable: true,
+  },
   lighthouse: {
     name: 'Beacon Tower',
     desc: 'Its fire guides merchant ships: harbors trade 50% faster. Build on the coast, facing the open sea. Only one.',
@@ -528,6 +551,8 @@ export const BUILD_ORDER: BuildingId[] = [
   'scriptorium',
   'school',
   'academy',
+  'theater',
+  'baths',
   'lighthouse',
   'cypresses',
   'shrine',
@@ -686,8 +711,8 @@ export const STAGES: StageDef[] = [
   { name: 'Camp', radius: 5.3, cost: { wood: 80, stone: 40, gold: 40 }, unlocks: '', agora: 'camp' },
   { name: 'Hamlet', radius: 7.8, cost: { planks: 40, oil: 10, wool: 15, gold: 150 }, unlocks: 'Oil Press, Carpenter, Vineyard, Sheepfold, more land', agora: 'megaron' },
   { name: 'Village', radius: 10.3, cost: { planks: 80, paper: 30, cloth: 20, wine: 20, gold: 400 }, unlocks: 'Storehouse, Barracks (raiders from rival islands start to come by sea), Copper Mine, Papyrus Workshop, Winery, Weaver, Fountain, more land', agora: 'megaron' },
-  { name: 'Market Town', radius: 12.8, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, Bronze Statue, more land', agora: 'stoa' },
-  { name: 'Town', radius: 15.3, cost: { bronze: 50, scrolls: 30, wisdom: 25, gold: 2000 }, unlocks: 'Scriptorium, School, more land', agora: 'stoa' },
+  { name: 'Market Town', radius: 12.8, cost: { terracotta: 60, bronze: 20, gold: 1000 }, unlocks: 'Kiln, Foundry, Baths, Bronze Statue, more land', agora: 'stoa' },
+  { name: 'Town', radius: 15.3, cost: { bronze: 50, scrolls: 30, wisdom: 25, gold: 2000 }, unlocks: 'Scriptorium, School, Theatre, more land', agora: 'stoa' },
   { name: 'City', radius: 17.8, cost: { terracotta: 150, bronze: 80, wisdom: 60, gold: 4000 }, unlocks: 'Beacon Tower, more land', agora: 'stoa' },
   { name: 'Polis', radius: 99, cost: null, unlocks: 'Academy, a marble temple, the whole island', agora: 'temple' },
 ];

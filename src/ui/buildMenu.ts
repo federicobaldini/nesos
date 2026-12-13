@@ -12,7 +12,7 @@ interface Category {
   items: Tool[];
 }
 const CATEGORIES: Category[] = [
-  { name: 'City', icon: 'house', items: ['house', 'sanctuary', 'school', 'academy'] },
+  { name: 'City', icon: 'house', items: ['house', 'sanctuary', 'baths', 'school', 'theater', 'academy'] },
   { name: 'Food', icon: 'bread', items: ['fishery', 'orchard', 'garden', 'mill'] },
   { name: 'Resources', icon: 'wood', items: ['woodcutter', 'quarry', 'olivegrove', 'vineyard', 'fold', 'mine', 'papermaker'] },
   { name: 'Workshops', icon: 'oil', items: ['oilpress', 'winery', 'weaver', 'sawmill', 'kiln', 'foundry', 'scriptorium'] },
