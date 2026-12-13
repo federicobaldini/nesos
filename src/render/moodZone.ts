@@ -2,6 +2,7 @@
 import { BUILDINGS, type BuildingId } from '../game/defs';
 import { cottagesInReach, happinessOf, moodSources } from '../game/happiness';
 import { diamondPath } from './art/primitives';
+import { addDiamond } from './moodView';
 import { LAND_H, iso, type Scene } from './view';
 
 const TINTS = {
@@ -60,20 +61,10 @@ function fillZone(s: Scene, at: { x: number; y: number }, radius: number, color:
     for (let dx = -r; dx <= r; dx++) {
       if (Math.hypot(dx, dy) > radius || !game.isActive(at.x + dx, at.y + dy)) continue;
       const p = iso(at.x + dx, at.y + dy);
-      addDiamond(ctx, p.x, p.y - LAND_H);
+      addDiamond(ctx, p.x, p.y - LAND_H, 1);
     }
   ctx.fillStyle = color;
   ctx.fill();
-}
-
-function addDiamond(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  const right = iso(0.5, -0.5).x;
-  const down = iso(0.5, 0.5).y;
-  ctx.moveTo(x, y - down);
-  ctx.lineTo(x + right, y);
-  ctx.lineTo(x, y + down);
-  ctx.lineTo(x - right, y);
-  ctx.closePath();
 }
 
 function outline(s: Scene, at: { x: number; y: number }, color: string) {

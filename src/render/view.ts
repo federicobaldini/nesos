@@ -45,6 +45,8 @@ export interface Scene {
   readonly selected: Building | null;
   /** Building types picked out on the map: the rest of the island fades back. */
   readonly highlight: Set<BuildingId>;
+  /** The happiness view is on: cottages marked with their happiness, what has no part in it faded back. */
+  readonly moodView: boolean;
   /** The visible part of the world this frame, in world pixels. */
   readonly view: { x0: number; y0: number; x1: number; y1: number };
   /** Viewport size in CSS pixels and the device pixel ratio. */

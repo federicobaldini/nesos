@@ -11,7 +11,7 @@ export interface MoodSource {
 }
 
 /** Whether a building's mood is felt around it: an ornament's always, the others' only while they are at work, the Great Temple's once it is finished. */
-const isFelt = (b: Building) => !!BUILDINGS[b.type].mood && (!!BUILDINGS[b.type].decor || (b.wonder ? isFinished(b) : b.status === 'ok'));
+export const isFelt = (b: Building) => !!BUILDINGS[b.type].mood && (!!BUILDINGS[b.type].decor || (b.wonder ? isFinished(b) : b.status === 'ok'));
 
 const reaches = (type: BuildingId, dx: number, dy: number) => Math.hypot(dx, dy) <= BUILDINGS[type].mood!.radius;
 
@@ -33,6 +33,12 @@ export function happinessOf(town: Town, sources: MoodSource[]) {
   return Math.max(0, Math.min(town.bonuses.moodCap, sum)) / 100;
 }
 
+/** Every cottage with its own happiness (0-1). */
+export function cottageMoods(town: Town): { home: Building; value: number }[] {
+  const felt = town.buildings.filter(isFelt);
+  return town.buildings.filter((b) => b.type === 'house').map((home) => ({ home, value: happinessOf(town, sourcesAt(felt, home.x, home.y)) }));
+}
+
 /** Cottages a building of a type would reach from (x, y). */
 export function cottagesInReach(town: Town, type: BuildingId, x: number, y: number) {
   return town.buildings.filter((b) => b.type === 'house' && reaches(type, b.x - x, b.y - y));
@@ -49,10 +55,8 @@ export class Happiness {
   tick(dt: number) {
     if ((this.wait -= dt) > 0) return;
     this.wait = HAPPINESS.refresh;
-    const felt = this.town.buildings.filter(isFelt);
-    const homes = this.town.buildings.filter((b) => b.type === 'house' && b.status !== 'noRoad');
-    const total = homes.reduce((n, b) => n + happinessOf(this.town, sourcesAt(felt, b.x, b.y)), 0);
-    this.value = homes.length ? total / homes.length : 0;
+    const linked = cottageMoods(this.town).filter((m) => m.home.status !== 'noRoad');
+    this.value = linked.length ? linked.reduce((n, m) => n + m.value, 0) / linked.length : 0;
   }
 
   /** How much faster the population grows. */

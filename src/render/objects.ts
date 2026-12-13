@@ -14,6 +14,7 @@ import { BoonEffects } from './boonEffects';
 import { feastItems } from './feastEffects';
 import { expeditionItems } from './expedition';
 import { Casualties } from './battlefield';
+import { isOutsideMood } from './moodView';
 import { RaidLayer } from './raiders';
 import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache, TEMPLE_BOX, startSpriteFrame } from './sprites';
 import { Traffic } from './traffic';
@@ -31,7 +32,7 @@ const DRILL_RANKS: [number, number][] = [
   [-13, 11.5],
   [-6, 15],
 ];
-/** Opacity of what is not picked out while building types are highlighted. */
+/** Opacity of what is not picked out while building types are highlighted or the happiness view is on. */
 const FADED_NODE = 0.45;
 const FADED_BUILDING = 0.3;
 const GHOST_ALPHA = 0.6;
@@ -127,7 +128,7 @@ export class ObjectLayer {
     const gy = p.y - this.s.lift[i];
     if (!this.visible(p.x, gy)) return null;
     const lean = breeze(node, tile.rnd, t) + this.wobbleOffset(i, t);
-    const fade = this.s.highlight.size > 0;
+    const fade = this.s.highlight.size > 0 || this.s.moodView;
     return {
       d: tile.x + tile.y,
       x: tile.x,
@@ -151,7 +152,8 @@ export class ObjectLayer {
   }
 
   private buildingItem(b: Building, gy: number, t: number): DrawItem {
-    const { ctx, game, highlight } = this.s;
+    const { ctx, game, highlight, moodView } = this.s;
+    const faded = moodView ? isOutsideMood(b.type) : highlight.size > 0 && !highlight.has(b.type);
     const p = iso(b.x, b.y);
     const scale = this.popScale(b, t);
     const opts: BuildingArtOpts = { stage: game.stage, variant: b.id, working: b.status === 'ok', phase: b.wonder?.phase };
@@ -162,7 +164,7 @@ export class ObjectLayer {
         ctx.save();
         ctx.translate(p.x, gy);
         ctx.scale(1, scale);
-        if (highlight.size && !highlight.has(b.type)) ctx.globalAlpha = FADED_BUILDING;
+        if (faded) ctx.globalAlpha = FADED_BUILDING;
         this.stamp(b.type, opts, t);
         ctx.restore();
       },

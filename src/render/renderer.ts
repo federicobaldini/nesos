@@ -8,6 +8,7 @@ import { HH, HW } from './art/primitives';
 import { drawCursor } from './cursor';
 import { daylight } from './daylight';
 import { drawSunAndVignette, drawTimeOfDay } from './lighting';
+import { MoodView } from './moodView';
 import { drawMoodLabel } from './moodZone';
 import { quality } from './quality';
 import { ObjectLayer } from './objects';
@@ -31,6 +32,7 @@ export class Renderer implements Scene {
   ghost: Tool | null = null;
   selected: Building | null = null;
   highlight = new Set<BuildingId>();
+  moodView = false;
   /** Tile the tutorial points at. */
   marked: { x: number; y: number } | null = null;
   now = 0;
@@ -46,6 +48,7 @@ export class Renderer implements Scene {
   private seaGradient: { h: number; fill: CanvasGradient } | null = null;
   private objects: ObjectLayer;
   private overlays: Overlays;
+  private moods: MoodView;
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -61,6 +64,7 @@ export class Renderer implements Scene {
     this.terrain = new Terrain(this);
     this.objects = new ObjectLayer(this);
     this.overlays = new Overlays(this);
+    this.moods = new MoodView(this);
   }
 
   resize() {
@@ -172,9 +176,14 @@ export class Renderer implements Scene {
 
   // ---------- drawing ----------
   draw(t: number, lag: number) {
-    const light = this.drawWorld(t, lag, () => drawCursor(this));
+    const light = this.drawWorld(t, lag, () => {
+      this.moods.drawGround();
+      drawCursor(this);
+    });
     this.applyCamera();
-    this.overlays.drawStatusIcons(t);
+    // the cottages' marks take the place of the status badges, which would cover them
+    if (this.moodView) this.moods.drawMarks();
+    else this.overlays.drawStatusIcons(t);
     this.overlays.drawRivalLabels();
     drawMoodLabel(this);
     if (this.marked) this.overlays.drawPointer(this.marked, t);
