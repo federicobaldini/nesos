@@ -1,7 +1,7 @@
-// Art for the household economy: fig orchard, vineyard, sheepfold, mill, winery and weaver.
+// Art for the household economy: fig orchard, vineyard, sheepfold, mill and weaver.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import type { BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, at, poly, diamond, box, block, leftRect, rightRect, panelLeft, line, dome, gable, hipRoof, openShed, wall, door, circle, groundShadow, smoke, drum, disc, type Ctx } from './primitives';
+import { HW, HH, PAL, shade, at, poly, diamond, box, block, leftRect, rightRect, panelLeft, line, dome, gable, hipRoof, wall, door, circle, groundShadow, smoke, drum, disc, type Ctx } from './primitives';
 import { amphora, sack } from './props';
 
 /** Screen point at grid offset (a, b) of a tile footprint with scale k, both in -0.5..0.5. */
@@ -234,20 +234,6 @@ function drawMill(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts)
   donkeyMill(ctx, x - 10, y + 2, t, o.working);
 }
 
-function drawWinery(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // press house, a treading vat of purple must under an awning, and jars of wine
-  groundShadow(ctx, x, y, 0.75);
-  wall(ctx, x + 6, y - 7, 0.42, 14, PAL.plaster);
-  door(ctx, x + 6, y - 7, 0.42, 0.4);
-  gable(ctx, x + 6, y - 21, 0.42, 8, PAL.terracotta, PAL.plaster);
-  box(ctx, x - 10, y + 3, 0.28, 5, PAL.limestone);
-  diamond(ctx, x - 10, y - 2, 0.22, '#6b2a45');
-  openShed(ctx, x - 10, y + 3, 0.3, 16, 3, PAL.thatch);
-  for (let i = 0; i < 3; i++) amphora(ctx, x + 8 + i * 4.5, y + 10 - i * 2.2, 0.7);
-  circle(ctx, x - 18, y + 9, 2.2, '#6b3a6b');
-  circle(ctx, x - 15.5, y + 10, 2, '#7b4a8a');
-}
-
 /** Dyed wool, for the cloth on the loom and the rolls beside it. */
 const DYES = ['#b5473a', '#2f6fa8', '#e3c25a'];
 
@@ -307,6 +293,5 @@ export const HOUSEHOLD_ART: Partial<Record<BuildingId, BuildingArt>> = {
   vineyard: drawVineyard,
   fold: drawFold,
   mill: drawMill,
-  winery: drawWinery,
   weaver: drawWeaver,
 };
