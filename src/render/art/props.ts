@@ -162,21 +162,15 @@ export function statue(ctx: Ctx, x: number, y: number) {
 }
 
 
-/** Old olive tree: a twisted trunk splitting in two under a loose silvery crown, dotted with ripe olives. */
+/** Olive tree: a short thick trunk forking under a low, wide silvery crown. */
 export function oliveTree(ctx: Ctx, x: number, y: number, t: number, s = 1) {
-  const bark = '#7d6a55';
-  poly(ctx, [x - 2.8 * s, y + 0.6, x - 1.3 * s, y - 3.5 * s, x - 4 * s, y - 8 * s, x - 2.4 * s, y - 8.4 * s, x + 0.2 * s, y - 5 * s, x + 2.6 * s, y - 8.6 * s, x + 4 * s, y - 8 * s, x + 1.7 * s, y - 3.4 * s, x + 2.6 * s, y + 0.6], bark);
-  poly(ctx, [x + 0.2 * s, y - 5 * s, x + 2.6 * s, y - 8.6 * s, x + 4 * s, y - 8 * s, x + 1.7 * s, y - 3.4 * s, x + 2.6 * s, y + 0.6, x + 0.6 * s, y + 0.6], shade(bark, 0.75));
+  poly(ctx, [x - 2.4 * s, y, x - 1.2 * s, y - 3.5 * s, x - 4 * s, y - 8 * s, x - 2 * s, y - 8 * s, x + 0.2 * s, y - 5 * s, x + 2.4 * s, y - 8 * s, x + 4 * s, y - 8 * s, x + 1.4 * s, y - 3.5 * s, x + 2.4 * s, y], '#7d6a55');
   const sw = Math.sin(t * 1.2 + x) * 0.5;
   const leaf = (dx: number, dy: number, r: number, c: string) => circle(ctx, x + dx * s + sw, y + dy * s, r * s, c);
-  leaf(4.6, -9.6, 4, shade(PAL.oliveDark, 0.85));
-  leaf(-4.8, -9.8, 4.2, PAL.oliveDark);
-  leaf(0.8, -11, 4.6, PAL.oliveDark);
-  leaf(3.4, -13, 3.8, PAL.olive);
-  leaf(-2.4, -14, 4.2, PAL.olive);
-  leaf(-5, -11.4, 2.6, shade(PAL.olive, 1.1));
-  leaf(-1.6, -15.4, 2.6, shade(PAL.olive, 1.2));
-  for (const [dx, dy] of [[-5.6, -8.6], [-1, -10.4], [2.6, -9.2], [4.8, -11.6], [-2.8, -12.6], [1.2, -14]]) leaf(dx, dy, 0.75, '#3f3a52');
+  leaf(4.2, -10, 4, PAL.oliveDark);
+  leaf(-4.2, -10, 4, PAL.olive);
+  leaf(0, -12.2, 4.6, shade(PAL.olive, 1.12));
+  for (const [dx, dy] of [[-4.6, -8.8], [0.6, -10.6], [4.4, -10]]) leaf(dx, dy, 0.8, '#3f3a52');
 }
 
 /** Flames licking up from (x, y), growing with `k` (0-1). */

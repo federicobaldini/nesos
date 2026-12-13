@@ -1,7 +1,7 @@
 // Art for production buildings: farms, the fishery and the workshops.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import type { BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, poly, diamond, box, dome, gable, openShed, wall, leftRect, rightRect, circle, groundShadow, smoke, line, drum, disc, type Ctx } from './primitives';
+import { HW, HH, PAL, shade, poly, diamond, box, dome, gable, openShed, wall, leftRect, circle, groundShadow, smoke, line, drum, disc, type Ctx } from './primitives';
 import { amphora, ship, oliveTree, planks, portico } from './props';
 
 /** Inside of a chimney or flue, seen from above. */
@@ -89,32 +89,10 @@ function drawFishery(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOp
   for (const dx of [-1.5, 0.2, 1.8]) line(ctx, 1.3, '#a9c0cf', [x + 3 + dx - 1.2, y + 10.4, x + 3 + dx + 1, y + 8.8]);
 }
 
-/** Dry-stone wall along the two front edges of a footprint, holding up a terrace `h` px high. */
-function terrace(ctx: Ctx, x: number, y: number, k: number, h: number, soil: string) {
-  box(ctx, x, y, k, h, PAL.rubble);
-  diamond(ctx, x, y - h, k, '#b5ab9c');
-  diamond(ctx, x, y - h, k - 0.07, soil);
-  for (let i = 1; i < 8; i++) {
-    const u = i / 8;
-    const v = i % 2 ? 0 : h / 2;
-    leftRect(ctx, x, y, k, u - 0.006, u + 0.006, v, v + h / 2, shade(PAL.rubble, 0.65));
-    rightRect(ctx, x, y, k, u - 0.006, u + 0.006, v, v + h / 2, shade(PAL.rubble, 0.5));
-  }
-}
-
 function drawOlivegrove(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // old olive trees on two dry-stone terraces, a harvest cloth under one of them and a basket of olives
-  const sway = o.working ? t : 0;
-  terrace(ctx, x, y + 1, 0.9, 3, '#b9a56c');
-  terrace(ctx, x, y - 8, 0.42, 4, '#c2ae75');
-  oliveTree(ctx, x, y - 11, sway, 1.1);
-  oliveTree(ctx, x - 17, y, sway, 1);
-  diamond(ctx, x + 16, y - 0.5, 0.26, '#eee3c8');
-  for (const [dx, dy] of [[11, 0], [14, 1.6], [19, 1], [21, -0.8], [17, 2.2]]) circle(ctx, x + dx, y + dy, 0.7, '#3f3a52');
-  oliveTree(ctx, x + 16, y - 1, sway, 1);
-  oliveTree(ctx, x - 3, y + 8.5, sway, 1.05);
-  drum(ctx, x + 8, y + 6.5, 2.4, 3.1, 3.5, '#a9793f');
-  disc(ctx, x + 8, y + 3, 2.4, '#4a4560');
+  // four olive trees on dry, pale earth
+  diamond(ctx, x, y, 0.9, '#b9a36f');
+  for (const [dx, dy] of [[0, -5], [-15, 2.5], [15, 2.5], [0, 10]]) oliveTree(ctx, x + dx, y + dy, o.working ? t : 0, 1.1);
 }
 
 function drawOilpress(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
