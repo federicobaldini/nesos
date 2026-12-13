@@ -748,7 +748,7 @@ export const GAME_MODES: { id: GameModeId; name: string; rivals: number; hint: s
   { id: 'vs2', name: '2 rivals', rivals: 2, hint: 'Two rival islands grow by your own rules. Time stops while you are away.' },
   { id: 'vs3', name: '3 rivals', rivals: 3, hint: 'Three rival islands grow by your own rules. Time stops while you are away.' },
 ];
-export const DEFAULT_MODE: GameModeId = 'vs3';
+export const DEFAULT_MODE: GameModeId = 'solo';
 /** Saves from before the modes always had three rivals. */
 export const OLD_SAVE_MODE: GameModeId = 'vs3';
 

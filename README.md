@@ -8,7 +8,7 @@ A cozy island builder set in ancient Greece (*nesos* is ancient Greek for "islan
 
 ## Getting started
 
-Pick a mode on the title screen: **Solo**, or **1 to 3 rivals**. A short tutorial, in the card under the stage panel, walks you through the first steps and ticks each one off as you do it. You can skip it with the X, and restart it from Settings.
+Pick a mode on the title screen: **Solo** (the default), or **1 to 3 rivals** for a challenge. A short tutorial, in the card under the stage panel, walks you through the first steps points at what to click and ticks each one off as you do it. You can skip it with the X, and restart it from Settings.
 
 ![The tutorial on a new island](docs/screenshots/tutorial.jpg)
 
