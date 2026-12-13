@@ -3,8 +3,10 @@ import type { BuildingArt, BuildingArtOpts } from './buildings';
 import { drawAgora } from './agora';
 import { drawPerson } from './people';
 import { STAGES, type BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, poly, diamond, box, block, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, smoke, line, drum, type Ctx } from './primitives';
+import { HW, HH, PAL, shade, poly, diamond, box, block, gable, leftRect, rightRect, hipRoof, shedRoof, wall, door, circle, groundShadow, smoke, line, drum, disc, type Ctx } from './primitives';
 import { amphora, column, colonnade, pediment, oliveTree, fire } from './props';
+
+const BRONZE = '#b98a4a';
 
 /** House looks: each cottage picks one from its variant, with a warm or white wall on top. */
 const HOUSE_FORMS = 5;
@@ -201,26 +203,50 @@ function coneRoof(ctx: Ctx, x: number, y: number, r: number, rise: number) {
   circle(ctx, x, y - rise - 0.5, 1.7, shade(PAL.terracotta, 0.8));
 }
 
-function drawLighthouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // beacon tower with a fire brazier
-  groundShadow(ctx, x, y, 0.55);
-  box(ctx, x, y, 0.5, 8, PAL.marbleShade);
-  box(ctx, x, y - 8, 0.38, 20, PAL.marble);
-  box(ctx, x, y - 28, 0.3, 16, PAL.marble);
-  leftRect(ctx, x, y - 8, 0.38, 0.4, 0.6, 8, 14, '#3b3430');
-  leftRect(ctx, x, y - 28, 0.3, 0.4, 0.6, 6, 11, '#3b3430');
-  const top = y - 44;
-  box(ctx, x, top, 0.34, 3, PAL.blackFigure);
-  const f = 1 + Math.sin(t * 12) * 0.15;
-  if (o.working) {
-    const glow = ctx.createRadialGradient(x, top - 8, 0, x, top - 8, 30);
-    glow.addColorStop(0, 'rgba(255,200,90,0.5)');
-    glow.addColorStop(1, 'rgba(255,200,90,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(x - 30, top - 38, 60, 60);
-    poly(ctx, [x - 6, top - 3, x + 6, top - 3, x + Math.sin(t * 9) * 2, top - 18 * f], '#ff8c2a');
-    poly(ctx, [x - 3, top - 3, x + 3, top - 3, x + Math.sin(t * 11), top - 10 * f], '#ffe066');
+/** Square storey of the beacon tower: marble in courses of cut stone, a cornice round its top. Returns the height it ends at. */
+function towerStorey(ctx: Ctx, x: number, y: number, k: number, h: number) {
+  box(ctx, x, y, k, h, PAL.marble);
+  for (let v = 4; v < h - 1; v += 4) {
+    leftRect(ctx, x, y, k, 0, 1, v, v + 0.5, shade(PAL.marbleShade, 0.92));
+    rightRect(ctx, x, y, k, 0, 1, v, v + 0.5, shade(PAL.marbleShade, 0.7));
   }
+  box(ctx, x, y - h, k + 0.05, 1.8, PAL.marble);
+  return y - h - 1.8;
+}
+
+function drawLighthouse(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
+  // beacon tower like the one at Pharos: two square storeys, a round one, and the fire in a bronze bowl
+  groundShadow(ctx, x, y, 0.72);
+  box(ctx, x, y, 0.72, 2.5, PAL.limestone);
+  box(ctx, x, y - 2.5, 0.6, 2.5, PAL.marbleShade);
+  const first = towerStorey(ctx, x, y - 5, 0.46, 18);
+  door(ctx, x, y - 5, 0.46, 0.5, 9);
+  rightRect(ctx, x, y - 5, 0.46, 0.44, 0.56, 9, 13, '#3b3430');
+  leftRect(ctx, x, first + 1.8, 0.51, 0, 1, -1.4, -0.2, PAL.aegean);
+  rightRect(ctx, x, first + 1.8, 0.51, 0, 1, -1.4, -0.2, shade(PAL.aegean, 0.78));
+  const second = towerStorey(ctx, x, first, 0.34, 12);
+  leftRect(ctx, x, first, 0.34, 0.4, 0.6, 4, 9, '#3b3430');
+  rightRect(ctx, x, first, 0.34, 0.4, 0.6, 4, 9, '#3b3430');
+  drum(ctx, x, second, 7, 6.6, 7, PAL.marble);
+  ctx.fillStyle = '#3b3430';
+  ctx.fillRect(x - 3.8, second - 2.6, 2, 4.2);
+  drum(ctx, x, second - 7, 8, 8, 1.6, PAL.marble);
+  const top = second - 8.6;
+  drum(ctx, x, top, 3, 6, 3.5, BRONZE);
+  disc(ctx, x, top - 3.5, 4.8, '#4a302a');
+  if (o.working) beacon(ctx, x, top, t);
+}
+
+/** The beacon's flames and the light around them. */
+function beacon(ctx: Ctx, x: number, top: number, t: number) {
+  const f = 1 + Math.sin(t * 12) * 0.15;
+  const glow = ctx.createRadialGradient(x, top - 8, 0, x, top - 8, 30);
+  glow.addColorStop(0, 'rgba(255,200,90,0.5)');
+  glow.addColorStop(1, 'rgba(255,200,90,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - 30, top - 38, 60, 60);
+  poly(ctx, [x - 5, top - 3, x + 5, top - 3, x + Math.sin(t * 9) * 2, top - 18 * f], '#ff8c2a');
+  poly(ctx, [x - 2.6, top - 2.6, x + 2.6, top - 2.6, x + Math.sin(t * 11), top - 10 * f], '#ffe066');
 }
 
 /** Marble temple facing front-left: a stepped base, columns before the cella and along its side, a painted pediment. */
