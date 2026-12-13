@@ -8,7 +8,7 @@ A cozy island builder set in ancient Greece (*nesos* is ancient Greek for "islan
 
 ## Getting started
 
-Pick a mode on the title screen: **Solo** (the default), or **1 to 3 rivals** for a challenge. A short tutorial, in the card under the stage panel, walks you through the first steps points at what to click and ticks each one off as you do it. You can skip it with the X, and restart it from Settings.
+Pick a mode on the title screen: **Solo** (the default), or **1 to 3 rivals** for a challenge. Then pick the land: **Gentle** for a first island, or **Wooded**, **Marble**, **Volcanic** or **Windswept**, each rich in some things and poor in others. Every island has a short code: share it (you find it again in Settings), or type a friend's to settle on the same one. A short tutorial, in the card under the stage panel, walks you through the first steps points at what to click and ticks each one off as you do it. You can skip it with the X, and restart it from Settings.
 
 ![The tutorial on a new island](docs/screenshots/tutorial.jpg)
 
@@ -30,6 +30,12 @@ Pick a mode on the title screen: **Solo** (the default), or **1 to 3 rivals** fo
 - **Interface size** (Settings): Small, Medium or Large, kept within what the window has room for.
 - Click the population counter to see who works where and which buildings have problems, and to highlight building types on the map. P pauses or resumes the selected building.
 
+### Happiness
+
+- Ornaments, temples, the Baths and the Theatre make the cottages around them happier; kilns and foundries annoy them. Happy people draw settlers, so the town grows up to twice as fast. Two of a kind near a cottage count as one. While you place a building, the map shows what it reaches.
+- Hold a **feast** at the Theatre: for bread, wine and oil, everyone is happy for a while and all buildings make more.
+- Now and then the ports or your citizens **ask for goods** within a set time, for a reward. Ignoring them costs nothing.
+
 ### Goods and production chains
 
 - Carriers haul goods along the roads to the Agora or a Storehouse. The further from a depot, the less arrives; transport technologies upgrade porters to donkeys, ox carts and horse carts.
@@ -47,9 +53,13 @@ Harbors, built on the coast facing the open sea, trade with the ports in the **T
 
 Pay the stage cost to grow Camp → Hamlet → Village → Market Town → Town → City → Polis. Each stage raises new land from the sea and unlocks new buildings.
 
+### Winning
+
+Once your island is a Polis, raise the **Great Temple**: five phases, each needing the goods of different trades. Finishing it wins the game; with rivals you can also win by annexing all of them. You can go on playing after either. **Feats** (the star button) are optional goals, kept from one island to the next.
+
 ### Technologies
 
-Press T for the technology tree: 49 discoveries in eight branches (crafts, farming, sea & trade, transport, civic life, learning, household, warfare). They cost drachmae, goods and wisdom, and each gives a permanent bonus.
+Press T for the technology tree: 49 discoveries in eight branches (crafts, farming, sea & trade, transport, civic life, learning, household, warfare). They cost drachmae, goods and wisdom, and each gives a permanent bonus. Six of them are a choice between two, such as Democracy or Tyranny: taking one closes the other for good.
 
 ![The technology tree](docs/screenshots/tech.jpg)
 
