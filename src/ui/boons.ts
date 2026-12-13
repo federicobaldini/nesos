@@ -17,7 +17,7 @@ const GOD_ICONS: Record<GodId, IconId> = {
   poseidon: 'trident',
   dionysus: 'mask',
   hermes: 'obol',
-  athena: 'owl',
+  athena: 'wisdom',
   hephaestus: 'anvil',
   pandora: 'jar',
 };

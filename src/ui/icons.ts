@@ -41,7 +41,6 @@ type UiIcon =
   | 'trident'
   | 'mask'
   | 'obol'
-  | 'owl'
   | 'anvil'
   | 'jar';
 export type IconId = ResourceId | BuildingId | UiIcon;
@@ -71,13 +70,13 @@ const GOODS: Record<ResourceId | StageLook, Glyph> = {
   wool: ['<path d="M33 32c3 2 4 5 3 7" fill="none"/><circle cx="24" cy="25" r="11"/>', '<path d="M15 21c5 2 13 2 18 0M13.5 26c6 2 15 2 21 0M16 31c4 1.5 12 1.5 16 0"/>', '#f4eee0'],
   cloth: ['<path d="M11 15h26v6H11z"/><path d="M11 23h26v6H11z" fill="#f1e2c6"/><path d="M11 31h26l-2 5H13z" fill="' + CLAY + '"/>', '<path d="M14 26h4v-1.5h4V26h4v-1.5h4V26h4"/>', '#2f6fa8'],
   planks: ['<rect x="9" y="13" width="30" height="6" rx="1"/><rect x="9" y="21" width="30" height="6" rx="1" fill="#c48e55"/><rect x="9" y="29" width="30" height="6" rx="1"/>', '<path d="M13 16h8M25 24h10M15 32h7"/>', '#d9a56a'],
-  terracotta: ['<path d="M9 34h30v3H9z" fill="#a9502f"/><path d="M10 33c0-9 6-15 14-15s14 6 14 15h-5c0-6-4-10-9-10s-9 4-9 10z"/>', '', CLAY],
+  terracotta: ['<path d="M8 20h32v12.5a5.3 5.5 0 0 1-10.6 0 5.4 5.5 0 0 1-10.8 0 5.3 5.5 0 0 1-10.6 0z" fill="#b9573a"/><path d="M8 10h32v15.5a5.3 5.5 0 0 1-5.3-5 5.35 5.5 0 0 1-10.7 0 5.35 5.5 0 0 1-10.7 0 5.3 5.5 0 0 1-5.3 5z" fill="#e08a5f"/>', '<path d="M18.6 27v5.5M29.4 27v5.5M13.3 10v10.5M24 10v10.5M34.7 10v10.5"/>', CLAY],
   ore: ['<path d="M10 33l4-10 8-5 7 3 7 2 3 8-4 5H14z"/>', '<path d="M18 27l2 1M26 30l2-1M30 25l1.5 1M22 22.5l1 .8" stroke="#4fa08a" stroke-width="2.4"/>', '#8a6a55'],
-  bronze: ['<path d="M12 15c3 2 6 3 12 3s9-1 12-3c-1 3-1.5 6-1.5 9s.5 6 1.5 9c-3-2-6-3-12-3s-9 1-12 3c1-3 1.5-6 1.5-9s-.5-6-1.5-9z"/>', '<path d="M17 24h14" stroke="#f0c070"/>', '#c98b3c'],
-  paper: ['<path d="M13 11h17l5 5v21H13z"/>', '<path d="M17 18h11M17 23h14M17 28h14M17 33h9M30 11v5h5"/>', '#f1e2b8'],
+  bronze: ['<path d="M7.5 37l3.5-11h9l3.5 11zM24.5 37l3.5-11h9l3.5 11z"/><path d="M16 25l3.5-11h9L32 25z" fill="#dca24f"/>', '<path d="M21.6 17.5h4.8M13 29.5h5M30 29.5h5" stroke="#ffe0a0" stroke-width="2.4"/>', '#b8742e'],
+  paper: ['<path d="M12 15h22v20l-3 3-3.5-2.5L24 38l-3.5-2.5L17 38l-5-3z"/><rect x="8" y="9" width="32" height="8" rx="4" fill="#d9bf7c"/><circle cx="36" cy="13" r="4" fill="#f6ecc9"/>', '<path d="M36 13.6a1 1 0 1 1 1-1"/><path d="M17.5 18v16M23 18v16M28.5 18v16" stroke="#b79a55"/><path d="M13.5 22h19M13.5 27h19M13.5 32h19" stroke="#b79a55"/>', '#ecd9a0'],
   scrolls: ['<rect x="10" y="17" width="28" height="14" rx="2"/><rect x="8" y="15" width="5" height="18" rx="2.5" fill="#d8c49a"/><rect x="35" y="15" width="5" height="18" rx="2.5" fill="#d8c49a"/>', '<path d="M16 21h16M16 25h16M16 29h10"/>', '#f4e7cf'],
-  wisdom: ['<path d="M24 8c5 6.5 11 12 11 19.5a11 11 0 0 1-22 0c0-4.5 2.4-8.2 5-10.7.4 3 1.8 5.2 4 6.4-.6-5 .5-9.8 2-15.2z"/><path d="M24.5 22c2.8 2.8 4.8 5.4 4.8 8.3a5.3 5.3 0 0 1-10.6 0c0-2.6 2-4.8 5.8-8.3z" fill="#ffd56e"/>', '', '#f08a2c'],
-  gold: ['<circle cx="24" cy="24" r="12"/>', '<circle cx="24" cy="24" r="9" stroke="#b8862e"/><circle cx="21" cy="22" r="1.8"/><circle cx="27" cy="22" r="1.8"/><path d="M20 27.5c2.3 2.3 5.7 2.3 8 0"/>', '#e8b84a'],
+  wisdom: ['<path d="M20 36v4M28 36v4" stroke="#d98a24" stroke-width="3.5"/><path d="M12 8l7 3.5c3.2-1 6.8-1 10 0L36 8c1 3.5.8 6.5 0 9 2.5 9.5 0 20-12 21-12-1-14.5-11.5-12-21-.8-2.5-1-5.5 0-9z"/><path d="M24 24c5 0 7 3 7 6.5S28 37 24 37s-7-3-7-6.5 2-6.5 7-6.5z" fill="#f1dfbd" stroke="none"/><circle cx="18.3" cy="19" r="5" fill="#fff6dc"/><circle cx="29.7" cy="19" r="5" fill="#fff6dc"/><path d="M22 22.5h4l-2 4.5z" fill="#f2a33a"/>', '<circle cx="18.8" cy="19" r="1.7" stroke-width="2.4"/><circle cx="29.2" cy="19" r="1.7" stroke-width="2.4"/><path d="M20.5 31l1.5 1.5 1.5-1.5M24.5 31l1.5 1.5 1.5-1.5" stroke="#9a6a43"/>', '#a8764a'],
+  gold: ['<circle cx="24" cy="24" r="15"/><path d="M20 35.5c1-2.5.5-4-.5-5.5-3-2-4.5-5-4-9 .6-5 4.5-8 9-8 4.8 0 7.5 2.8 7.8 6.5l2.7 5-2.5 1 .3 4c-.8 1.5-2.8 1.5-4.8 1.3l-.5 4.7z" fill="#a86f1e" stroke="none"/>', '<path d="M17 20c3.5-1 9-1 14.5-1.5" stroke="#f6d77a" stroke-width="2.2"/>', '#f0c04e'],
   tent: ['<path d="M9 36L24 10l15 26z"/><path d="M21 36l3-8 3 8z" fill="#5a4434"/>', '<path d="M24 10l-4 26M24 10l4 26" stroke="' + CLAY + '"/>', '#f3ead8'],
   megaron: ['<path d="M12 21h24v15H12z"/><path d="M10 21l14-9 14 9z" fill="' + CLAY + '"/>', '<path d="M16 24v12M32 24v12M21 36v-8h6v8"/>', '#f7f1e3'],
   stoa: ['<path d="M8 18h32v3H8zM10 21h3v13h-3zM16.5 21h3v13h-3zM22.5 21h3v13h-3zM28.5 21h3v13h-3zM35 21h3v13h-3zM7 34h34v4H7z"/><path d="M8 18l16-6 16 6z" fill="' + CLAY + '"/>', '', '#f1e2c6'],
@@ -129,7 +128,7 @@ const LINE: Record<Exclude<UiIcon, StageLook>, string> = {
   shield: '<circle cx="12" cy="12" r="8.5" fill="#c98b3c"/><circle cx="12" cy="12" r="5.5" fill="#cf6a43"/><path d="M12 8.5l1 2.5h2.5l-2 1.7.8 2.6L12 13.8l-2.3 1.5.8-2.6-2-1.7H11z" fill="#f1e2c6" stroke="none"/>',
   play: '<path d="M7 4.5l12 7.5-12 7.5z" fill="#97ad74"/>',
   cart: '<path d="M3 9h13v6H3z" fill="#c48e55"/><path d="M16 12h5"/><circle cx="8" cy="17.5" r="3" fill="#e0b57c"/><circle cx="8" cy="17.5" r=".8" fill="#3a2c25" stroke="none"/><path d="M5 6l2 3M11 5l1 4" stroke="#7a9160"/>',
-  road: '<path d="M5 21L9 3h6l4 18z" fill="#e8dabb"/>',
+  road: '<path d="M2 22L8 2h8l6 20z" fill="#cbb488"/><path d="M8.3 4.5h3.2l-.2 4H7.2zM13.3 4.5h2.6l1 4h-3.4zM6.6 10.5h7.8l.2 4.5H5.2zM16.2 10.5h1.4l1.4 4.5h-2.5zM4.5 17h4.7l-.4 4H3.4zM11 17h8.6l1.1 4H10.8z" fill="#f7efda" stroke-width="1"/>',
   demolish: '<path d="M5 20l9-9"/><path d="M10.5 5.5l5.5-2.5 5 5-2.5 5.5-3-3-2-2z" fill="#9a6a43"/>',
   people: '<circle cx="9" cy="7.5" r="3" fill="#f1e2c6"/><path d="M3 20c0-4 2.5-6.5 6-6.5s6 2.5 6 6.5z" fill="#cf6a43"/><circle cx="16.5" cy="8.5" r="2.5" fill="#f1e2c6"/><path d="M15.5 13.5c3 0 5.5 2 5.5 6.5h-4" fill="#2f6fa8"/>',
   worker: '<circle cx="10" cy="7" r="3" fill="#f1e2c6"/><path d="M4 21c0-5 2.5-8 6-8s6 3 6 8z" fill="#9a6a43"/><path d="M15.5 3.5l4 4-5 5"/>',
@@ -156,7 +155,6 @@ const LINE: Record<Exclude<UiIcon, StageLook>, string> = {
   trident: '<path d="M12 8v14"/><path d="M6 3v4a6 6 0 0 0 12 0V3M12 2v6" stroke="#4f86a8" stroke-width="2"/><path d="M5 4l1-2 1 2M11 3l1-2 1 2M17 4l1-2 1 2" fill="#4f86a8"/>',
   mask: '<path d="M4 6c5-2 11-2 16 0 0 7-3 13-8 13S4 13 4 6z" fill="#f1e2c6"/><path d="M7 10c1-1 2.5-1 3.5 0M13.5 10c1-1 2.5-1 3.5 0"/><path d="M8.5 14.5c2 2 5 2 7 0"/><path d="M4 6c-1-2 0-4 2-3M20 6c1-2 0-4-2-3" stroke="#6f8f4a" stroke-width="2"/>',
   obol: '<circle cx="12" cy="12" r="8.5" fill="#d9a441"/><circle cx="12" cy="12" r="6" stroke="#a8742a"/><path d="M8.5 12h7M12 8.5v7M9.5 9.5l5 5" stroke="#8a5d1f"/>',
-  owl: '<path d="M6 8c0-3 3-5 6-5s6 2 6 5v7c0 3-3 6-6 6s-6-3-6-6z" fill="#b08866"/><circle cx="9.5" cy="9.5" r="2.4" fill="#f4e7cf"/><circle cx="14.5" cy="9.5" r="2.4" fill="#f4e7cf"/><circle cx="9.5" cy="9.5" r=".8" fill="#3a2c25"/><circle cx="14.5" cy="9.5" r=".8" fill="#3a2c25"/><path d="M11.2 12.5L12 14l.8-1.5z" fill="#e3a33a"/><path d="M9 16.5l1 1 1-1 1 1 1-1 1 1 1-1"/>',
   anvil: '<path d="M3 8h14c0 3 2 4 4 4h-6v3h-6v-3c-3 0-6-1-6-4z" fill="#8a8f96"/><path d="M8 15h8l2 5H6z" fill="#5f646b"/><path d="M19 3l-3 3M21 6l-3 2" stroke="#f2a33a"/>',
   jar: '<path d="M9 3h6v2c3 1 5 5 5 8s-2 7-4 8H8c-2-1-4-5-4-8s2-7 5-8z" fill="#cf6a43"/><path d="M5 11h14" stroke="#2b2420" stroke-width="2"/><path d="M9 3h6"/><path d="M11 1.5c1 1 1 2 0 3M14 2c.7.8.7 1.6 0 2.4" stroke="#7b4a8a"/>',
   tools: '<path d="M4 20l9-9M20 20l-9-9"/><path d="M14 3.5l6.5 6.5-2.5 1-5-5z" fill="#9a6a43"/><path d="M3.5 7.5c3-3.5 7.5-3.5 10 0-3-1.5-7-1.5-10 0z" fill="#c8ccd0"/>',
