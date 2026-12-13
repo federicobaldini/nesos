@@ -2,6 +2,7 @@
 import { audio } from '../audio/audio';
 import { BUILDINGS, MAX_ADJACENT_NODES, NODES, TRANSPORT_TIERS, type BuildingId } from '../game/defs';
 import type { Game } from '../game/game';
+import { isHandmade } from '../game/handwork';
 import type { Building } from '../game/types';
 import { TRADED } from '../game/trade';
 import { crewTerms, ioRows } from './buildMenu';
@@ -65,7 +66,7 @@ export class InfoPanel {
     this.root.innerHTML = `<div class="info-head"><span class="big">${icon(b.type)}</span><b>${def.name}</b>
         <button class="x eye" data-action="highlight" title="Highlight all of this type">${icon('eye')}</button>
         <button class="x" data-action="close">${icon('close')}</button></div>
-      <p class="desc">${def.desc}</p>${def.produces ? '<p class="desc hint">Click it again to work it by hand.</p>' : ''}${rows.join('')}<div class="status"></div>
+      <p class="desc">${def.desc}</p>${isHandmade(b.type) ? '<p class="desc hint">While it works, click it again to lend a hand.</p>' : ''}${rows.join('')}<div class="status"></div>
       <div class="info-actions">${pause}${demolish}</div>`;
     this.statusEl = this.root.querySelector('.status');
     if (def.sells) this.statusEl!.after(this.buildMarket());

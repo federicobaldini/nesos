@@ -16,10 +16,10 @@ Pick a mode on the title screen: **Solo**, or **1 to 3 rivals**. A short tutoria
 
 ### Building
 
-- **Gather by hand**: click pines, marble rocks and fig trees for wood, marble and figs.
+- **Gather by hand**: click pines, marble rocks and fig trees for wood, marble and figs. Bronze Tools and Iron Tools each double what a click gathers.
 - **Build** from the bottom bar (keys 1–9). Woodcutters, quarries and copper mines work faster for each pine, marble rock or copper vein next to them, up to 3.
 - **Roads**: every building must touch a road linked to the Agora, or it won't work. Drag to lay roads (R). Demolish (X) removes roads and buildings for a few drachmae, and clears trees and rocks for free.
-- **Work a building by hand**: click a building to select it, then each further click makes what it produces. A workshop uses up its inputs on each click (1 barley for 1 bread at the mill, for example). Bronze Tools and Iron Tools make every click count double.
+- **Work a building by hand**: click a building to select it, then each further click adds about a second of its production, using up its inputs as its workers do. It must be at work: linked to the Agora, staffed and not paused. Clicking faster does not make more, and wisdom cannot be made by hand.
 
 ### People and food
 

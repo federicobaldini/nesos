@@ -311,7 +311,7 @@ function handleClick(sx: number, sy: number) {
   const t = renderer.pick(sx, sy);
   const b = game.buildingAt(t.x, t.y);
   // The first click on a building selects it; each further one works it by hand.
-  if (b && b === ctrl.selected) return showHandwork(b.x, b.y, game.work(b));
+  if (b && b === ctrl.selected) return showHandwork(b.x, b.y, game.hands.work(b));
   if (b) return ctrl.select(b);
   const rival = game.rivals.landAt(t.x, t.y);
   if (rival) {
@@ -320,7 +320,7 @@ function handleClick(sx: number, sy: number) {
     audio.play('click');
     return;
   }
-  if (showHandwork(t.x, t.y, game.gather(t.x, t.y))) return;
+  if (showHandwork(t.x, t.y, game.hands.gather(t.x, t.y))) return;
   ctrl.select(null);
   hud.showRival(null);
 }
@@ -329,7 +329,8 @@ const HANDWORK_SOUNDS: Partial<Record<ResourceId, Sfx>> = { wood: 'chop', stone:
 
 function showHandwork(x: number, y: number, got: Handwork | null): boolean {
   if (!got) return false;
-  renderer.addParticle(x, y, `+${got.amount}`, got.res);
+  // a quick click in a building makes a small fraction of a good
+  renderer.addParticle(x, y, `+${Number(got.amount.toFixed(2))}`, got.res);
   renderer.wobbleTile(x, y);
   audio.play(HANDWORK_SOUNDS[got.res] ?? 'click');
   return true;

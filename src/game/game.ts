@@ -2,7 +2,7 @@
 // The island's shape lives in IslandMap, the roads in RoadNetwork and each step's economy in simulation.ts.
 import { BUILDINGS, CATCH_UP_STEP, CLEAR_NODE_YIELD, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, NODES, OLD_SAVE_MODE, START_POP, START_RES, TECHS, TRIBUTE, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { annex } from './annex';
-import { gatherNode, workBuilding, type Handwork } from './handwork';
+import { Hands } from './handwork';
 import { Boons } from './boons';
 import { BuildingIndex } from './buildingIndex';
 import { loadGame, saveGame } from './gameSave';
@@ -51,6 +51,8 @@ export class Game implements Town {
   readonly raids = new Raids(this, (e) => this.emit(e));
   /** Trade routes and the standing order for each good. */
   readonly trade = new Trade(this, (e) => this.emit(e));
+  /** Gathering and working buildings by clicking on them. */
+  readonly hands = new Hands(this);
   /** The player's own attacks on the rival islands. */
   readonly expeditions = new Expeditions(this, (e) => this.emit(e));
   /** The rival islands out at sea, where the raiders come from. */
@@ -94,6 +96,7 @@ export class Game implements Town {
 
   tick(dt: number) {
     simulate(this, dt);
+    this.hands.tick(dt);
     this.boons.tick(dt);
     this.rivals.tick(dt);
     this.raids.tick(dt);
@@ -326,16 +329,6 @@ export class Game implements Town {
     const b = this.buildingAt(x, y);
     if (b && b.type !== 'hall') return this.demolish(b) ? 'building' : null;
     return null;
-  }
-
-  /** Click on a tree, rock or bush to gather from it by hand. */
-  gather(x: number, y: number): Handwork | null {
-    return gatherNode(this, x, y);
-  }
-
-  /** Click on a selected building to make its good by hand. */
-  work(b: Building): Handwork | null {
-    return workBuilding(this, b);
   }
 
   // ---------- technologies ----------
