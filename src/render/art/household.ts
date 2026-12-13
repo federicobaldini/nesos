@@ -1,7 +1,7 @@
 // Art for the household economy: fig orchard, vineyard, sheepfold, mill, winery and weaver.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import type { BuildingId } from '../../game/defs';
-import { HW, HH, PAL, shade, poly, diamond, box, block, leftRect, line, dome, gable, hipRoof, openShed, wall, door, circle, groundShadow, smoke, drum, disc, type Ctx } from './primitives';
+import { HW, HH, PAL, shade, at, poly, diamond, box, block, leftRect, rightRect, panelLeft, line, dome, gable, hipRoof, openShed, wall, door, circle, groundShadow, smoke, drum, disc, type Ctx } from './primitives';
 import { amphora, sack } from './props';
 
 /** Screen point at grid offset (a, b) of a tile footprint with scale k, both in -0.5..0.5. */
@@ -248,36 +248,58 @@ function drawWinery(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpt
   circle(ctx, x - 15.5, y + 10, 2, '#7b4a8a');
 }
 
-/** Upright loom: two posts, a beam, coloured warp threads and a row of clay weights. */
-function loom(ctx: Ctx, x: number, y: number, variant: number) {
-  const warp = variant % 2 ? '#2f6fa8' : '#b5473a';
-  ctx.fillStyle = warp;
-  ctx.fillRect(x - 6, y - 19, 12, 11);
-  ctx.fillStyle = shade(PAL.plasterWarm, 0.95);
-  ctx.fillRect(x - 6, y - 19, 12, 4);
-  ctx.strokeStyle = PAL.woodDark;
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.moveTo(x - 8, y);
-  ctx.lineTo(x - 7, y - 22);
-  ctx.moveTo(x + 8, y);
-  ctx.lineTo(x + 7, y - 22);
-  ctx.moveTo(x - 8, y - 20);
-  ctx.lineTo(x + 8, y - 20);
-  ctx.stroke();
-  for (let i = 0; i < 5; i++) circle(ctx, x - 5 + i * 2.5, y - 6, 1, PAL.terracottaDark);
+/** Dyed wool, for the cloth on the loom and the rolls beside it. */
+const DYES = ['#b5473a', '#2f6fa8', '#e3c25a'];
+
+/** Upright loom standing along the front-left side: posts and beam, the cloth growing down from it, clay weights on the warp. */
+function loom(ctx: Ctx, x: number, y: number, dye: string) {
+  const half = 7;
+  const top = 21;
+  for (const u of [-half, half]) line(ctx, 1.7, PAL.woodDark, [...at(x, y, u, 2), ...at(x, y - top, u, 0)]);
+  panelLeft(ctx, x, y, -half + 1.2, half - 1.2, 0, 4.5, top - 1, '#e9dcc0');
+  panelLeft(ctx, x, y, -half + 1.2, half - 1.2, 0, 9.5, top - 1, dye);
+  panelLeft(ctx, x, y, -half + 1.2, half - 1.2, 0, 16, 17.6, '#f3ead8');
+  // a meander, reduced to its teeth
+  for (let u = -5; u < 5; u += 2.2) panelLeft(ctx, x, y, u, u + 1.1, 0, 11.4, 13.6, '#f3ead8');
+  for (const u of [-3.4, -1.1, 1.2, 3.5]) line(ctx, 0.5, '#b9a98a', [...at(x, y - 4.5, u, 0), ...at(x, y - 9.5, u, 0)]);
+  line(ctx, 2.2, PAL.wood, [...at(x, y - top, -half - 1.5, 0), ...at(x, y - top, half + 1.5, 0)]);
+  line(ctx, 1.2, PAL.wood, [...at(x, y - 9, -half, 0), ...at(x, y - 9, half, 0)]);
+  for (let i = 0; i < 5; i++) circle(ctx, ...at(x, y - 3.6, -4.8 + i * 2.4, 0), 1.1, PAL.terracottaDark);
+}
+
+/** Roll of cloth lying along the bottom-right axis, its end in sight. */
+function clothRoll(ctx: Ctx, x: number, y: number, color: string) {
+  const r = 2.3;
+  const [bx, by] = at(x, y - r, -5, 0);
+  const [ex, ey] = at(x, y - r, 5, 0);
+  circle(ctx, bx, by, r, shade(color, 0.86));
+  line(ctx, r * 2, shade(color, 0.86), [bx, by, ex, ey]);
+  line(ctx, r * 0.9, shade(color, 1.1), [bx, by - r * 0.5, ex, ey - r * 0.5]);
+  circle(ctx, ex, ey, r, shade(color, 0.7));
+  circle(ctx, ex, ey, r * 0.5, shade(color, 1.1));
+}
+
+/** Basket of wool ready to be spun. */
+function woolBasket(ctx: Ctx, x: number, y: number) {
+  drum(ctx, x, y, 2.8, 3.6, 4, '#a9793f');
+  for (const [dx, dy] of [[-1.5, -4.6], [1.6, -4.7], [0, -5.9]]) circle(ctx, x + dx, y + dy, 1.8, WOOL);
 }
 
 function drawWeaver(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // weaver's house with the loom set up in the courtyard and bolts of cloth
-  groundShadow(ctx, x, y, 0.75);
+  // weaver's house with the loom set up in the courtyard, wool to spin and rolls of finished cloth
+  groundShadow(ctx, x, y, 0.8);
+  diamond(ctx, x, y, 0.82, '#dcc79c');
   wall(ctx, x + 6, y - 6, 0.42, 14, PAL.plasterWarm);
-  door(ctx, x + 6, y - 6, 0.42, 0.62);
+  door(ctx, x + 6, y - 6, 0.42, 0.72);
+  rightRect(ctx, x + 6, y - 6, 0.42, 0.4, 0.58, 7, 11, '#3b3430');
   hipRoof(ctx, x + 6, y - 20, 0.42, 6);
-  loom(ctx, x - 12, y + 4, o.variant);
-  box(ctx, x + 14, y + 10, 0.1, 3, '#2f6fa8');
-  box(ctx, x + 18, y + 8, 0.1, 3, '#f1e2c6');
-  box(ctx, x + 16, y + 6.5, 0.1, 3, '#b5473a');
+  const look = o.variant % 2;
+  loom(ctx, ...at(x, y, -5, -8), DYES[look]);
+  const [rx, ry] = at(x, y, 7, -1.5);
+  clothRoll(ctx, rx + 4.4, ry - 2.2, DYES[2]);
+  clothRoll(ctx, rx, ry, DYES[1 - look]);
+  clothRoll(ctx, rx + 2.2, ry - 4.6, '#f1e2c6');
+  woolBasket(ctx, ...at(x, y, 7.5, -10.5));
 }
 
 export const HOUSEHOLD_ART: Partial<Record<BuildingId, BuildingArt>> = {
