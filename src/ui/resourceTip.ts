@@ -1,6 +1,7 @@
 // Hover card for a good in the top bar: its stock and flow, the buildings that make and use it, its value and trade order.
 import { BUILDINGS, EDIBLES, FOOD_PER_POP, RESOURCES, type BuildingId, type ResourceId } from '../game/defs';
 import type { Game } from '../game/game';
+import { outputsOf } from '../game/town';
 import { tradable } from '../game/trade';
 import { el, fitX, fmt, fmtRate, setHtml, tipRow, uiScale } from './dom';
 import { icon } from './icons';
@@ -47,7 +48,7 @@ export class ResourceTip {
     const g = this.game;
     const def = RESOURCES[r];
     const rows = [tipRow('In store', fmt(g.res[r])), tipRow('Change', fmtRate(g.rates[r]) || 'steady')];
-    const makers = this.buildings((id) => !!g.boons.outputs(id)?.[r]);
+    const makers = this.buildings((id) => !!outputsOf(g, id)[r]);
     const users = this.buildings((id) => !!BUILDINGS[id].consumes?.[r]);
     rows.push(tipRow('Made by', makers || (def.intangible ? 'nobody yet' : 'gathering by hand, trade')));
     if (users || def.edible) rows.push(tipRow('Used by', [users, def.edible ? 'citizens eat it' : ''].filter(Boolean).join(', ')));

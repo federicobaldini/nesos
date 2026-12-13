@@ -1,5 +1,5 @@
 // Stage panel: the island's current stage, progress toward the next one or the Great Temple, and the Technologies button.
-import { BUILDINGS, RESOURCES, STAGES, TECHS, type Cost, type ResourceId } from '../game/defs';
+import { BUILDINGS, RESOURCES, STAGES, TECHS, TECHS_TO_FIND, type Cost, type ResourceId } from '../game/defs';
 import type { Game } from '../game/game';
 import { costEntries } from '../game/types';
 import { $, el, fmt, setText } from './dom';
@@ -112,7 +112,7 @@ export class StagePanel {
     const g = this.game;
     const ready = TECHS.filter((t) => g.techState(t.id) === 'available' && g.canAfford(t.cost)).length;
     const count = this.techBtn.querySelector<HTMLElement>('.tech-count')!;
-    const label = ready ? `${ready} ready` : `${g.techs.size}/${TECHS.length}`;
+    const label = ready ? `${ready} ready` : `${g.techs.size}/${TECHS_TO_FIND}`;
     if (count.textContent !== label) count.textContent = label;
     this.techBtn.classList.toggle('glow', ready > 0);
   }

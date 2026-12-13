@@ -1,6 +1,7 @@
 // Build menu: category tabs, a card per tool or building with its live cost, and the hover tooltip.
 import { BUILDINGS, BUILD_ORDER, DEMOLISH_COST, MAX_ADJACENT_NODES, NODES, STAGES, type BuildingId, type Cost, type Tool } from '../game/defs';
 import type { Game } from '../game/game';
+import { outputsOf } from '../game/town';
 import { buildingPicture } from '../render/buildingPicture';
 import { $, costHtml, el, fitX, ioHtml, setHtml, tipRow, uiScale } from './dom';
 import { icon, type IconId } from './icons';
@@ -203,8 +204,9 @@ export class BuildMenu {
     }
     if (def.popCap) rows.push(tipRow('Houses', `${icon('people')} +${def.popCap}`));
     if (def.mood) rows.push(moodRow(def.mood));
-    rows.push(...ioRows(def.consumes, def.produces, def.sells));
-    rows.push(tipRow('Place', def.decor ? PLACEMENT_TEXT[def.placement] : `${PLACEMENT_TEXT[def.placement]} · by a road`));
+    rows.push(...ioRows(def.consumes, outputsOf(g, id), def.sells));
+    const place = PLACEMENT_TEXT[def.placement === 'grass' && g.bonuses.sandFarms ? 'land' : def.placement];
+    rows.push(tipRow('Place', def.decor ? place : `${place} · by a road`));
     if (def.size) rows.push(tipRow('Site', `${def.size} × ${def.size} clear tiles`));
     if (def.needsAdjacent) rows.push(tipRow('Bonus', `×1 per adjacent ${NODES[def.needsAdjacent].name.toLowerCase()} (max ${MAX_ADJACENT_NODES})`));
     const key = hotkey(id);
@@ -228,7 +230,7 @@ export function moodRow({ amount, radius }: { amount: number; radius: number }) 
 export function ioRows(consumes?: Cost, produces?: Cost, sells?: number) {
   const rows: string[] = [];
   if (consumes) rows.push(tipRow('Uses', `${ioHtml(consumes)} /s`));
-  if (produces) rows.push(tipRow('Makes', `${ioHtml(produces)} /s`));
+  if (produces && Object.keys(produces).length) rows.push(tipRow('Makes', `${ioHtml(produces)} /s`));
   if (sells) rows.push(tipRow('Ships', `${sells} goods/s`));
   return rows;
 }

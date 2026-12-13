@@ -3,6 +3,7 @@ import { audio } from '../audio/audio';
 import { BUILDINGS, MAX_ADJACENT_NODES, NODES, TRANSPORT_TIERS, type BuildingId } from '../game/defs';
 import type { Game } from '../game/game';
 import { isHandmade } from '../game/handwork';
+import { hasCompanion, outputsOf } from '../game/town';
 import type { Building } from '../game/types';
 import { isFinished, isResting, isSacred } from '../game/wonder';
 import { TRADED } from '../game/trade';
@@ -63,7 +64,7 @@ export class InfoPanel {
     this.root.classList.toggle('hidden', !b);
     if (!b) return;
     const def = BUILDINGS[b.type];
-    const rows = ioRows(def.consumes, def.produces, def.sells);
+    const rows = ioRows(def.consumes, outputsOf(this.game, b.type), def.sells);
     if (def.workers) rows.push(`<div class="tip-row"><span>${crewTerms(b.type).name}</span><span class="crew-n"></span></div>`);
     if (def.popCap) rows.push(tipRow('Houses', `${icon('people')} ${def.popCap}`));
     if (def.mood) rows.push(moodRow(def.mood));
@@ -163,8 +164,11 @@ export class InfoPanel {
     const sources = moodSources(this.game, b.x, b.y);
     const list = sources.map((m) => `<br><small>${icon(m.type)} ${BUILDINGS[m.type].name} ${m.amount > 0 ? '+' : '−'}${Math.abs(m.amount)}%</small>`).join('');
     const cheer = this.game.cheer ? `<br><small>${icon('heart')} A wish come true +${this.game.cheer}%</small>` : '';
+    const { mood, moodCap } = this.game.bonuses;
+    const groves = mood ? `<br><small>${icon('cypresses')} Sacred Groves +${mood}%</small>` : '';
+    const cap = moodCap < 100 ? `<br><small>${icon('warning')} Never above ${moodCap}% under a tyrant</small>` : '';
     const hint = sources.length ? '' : '<br><small>Ornaments and temples nearby make people happy, and happy homes draw settlers sooner.</small>';
-    return `<br>${icon('heart')} Happiness <b>${Math.round(happinessOf(this.game, sources) * 100)}%</b>${list}${cheer}${hint}`;
+    return `<br>${icon('heart')} Happiness <b>${Math.round(happinessOf(this.game, sources) * 100)}%</b>${list}${groves}${cheer}${cap}${hint}`;
   }
 
   /** Small print: nodes nearby and the haul to the depot. */
@@ -174,6 +178,8 @@ export class InfoPanel {
     let s = b.type === 'house' ? this.moodLines(b) : '';
     if (def.needsAdjacent && b.type !== 'hall')
       s += `<br><small>${NODES[def.needsAdjacent].name}s nearby: ${g.adjacentNodes(b.x, b.y, def.needsAdjacent)} / ${MAX_ADJACENT_NODES}</small>`;
+    const company = g.bonuses.companionMult(b.type);
+    if (company > 1) s += `<br><small>${icon('olivegrove')} ${hasCompanion(g, b) ? `A different crop beside it: +${Math.round((company - 1) * 100)}%` : 'Grows better beside an olive grove, an orchard or a vineyard.'}</small>`;
     if (def.workers && !def.depot && b.haul >= 0 && !b.paused) {
       const loss = Math.round(g.haulLoss(b) * 100);
       const way = TRANSPORT_TIERS[g.bonuses.transportTier].name.toLowerCase();

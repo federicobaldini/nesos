@@ -92,6 +92,24 @@
   border-color: #b9cf9c;
   cursor: default;
 }
+/* between two discoveries to choose from */
+.tech-or {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  padding: 0 9px 1px;
+  border-radius: 10px;
+  background: var(--terracotta);
+  color: var(--paper);
+  font-weight: 800;
+  font-size: max(12px, var(--text-min));
+  pointer-events: none;
+}
+.tech-node.closed {
+  opacity: 0.45;
+  cursor: default;
+  background: var(--paper-2);
+}
 .tech-node.locked {
   opacity: 0.5;
   cursor: default;

@@ -11,6 +11,6 @@ export function feastHtml(game: Game) {
   if (feasts.rest > 0) return `${title}<p>${icon('sleep')} The town rests after the last feast. Ready for another in <b>${clock(feasts.rest)}</b>.</p>`;
   const { cost } = feasts;
   const ready = feasts.venue && game.canAfford(cost);
-  const gives = `For ${FEAST.lasts / 60} minutes everyone is happy and all buildings produce ${Math.round((FEAST.prodMult - 1) * 100)}% more.`;
+  const gives = `For ${feasts.lasts / 60} minutes everyone is happy and all buildings produce ${Math.round((FEAST.prodMult - 1) * 100)}% more.`;
   return `${title}<p>${gives}</p><button class="btn${ready ? ' primary' : ''}" data-action="feast"${ready ? '' : ' disabled'}>${bareIcon('theater')} Hold a feast<br>${costHtml(game, cost)}</button>`;
 }
