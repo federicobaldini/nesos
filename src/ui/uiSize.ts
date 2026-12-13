@@ -3,15 +3,17 @@
 export type UiSizeId = 'small' | 'medium' | 'large';
 
 export const UI_SIZES: { id: UiSizeId; name: string; scale: number; hint: string }[] = [
-  { id: 'small', name: 'Small', scale: 0.8, hint: 'Compact panels, to see more of the island.' },
-  { id: 'medium', name: 'Medium', scale: 0.9, hint: 'Balanced panels and text.' },
-  { id: 'large', name: 'Large', scale: 1.1, hint: 'The largest panels and text.' },
+  { id: 'small', name: 'Small', scale: 0.65, hint: 'Compact panels, to see more of the island.' },
+  { id: 'medium', name: 'Medium', scale: 0.7, hint: 'Balanced panels and text.' },
+  { id: 'large', name: 'Large', scale: 0.9, hint: 'The largest panels and text.' },
 ];
 
 const STORAGE_KEY = 'nesos-ui-size';
 const DEFAULT_SIZE: UiSizeId = 'medium';
 /** Interface pixels the side panels and the build menu need to stand side by side, and the left column from top to bottom. */
 const ROOM = { width: 1270, height: 700 };
+/** Windows opened over the game are mostly text: they shrink less than the panels around the map. */
+const MODAL_SCALE = 0.85;
 const MIN_SCALE = Math.min(...UI_SIZES.map((s) => s.scale));
 
 class UiSize {
@@ -46,7 +48,10 @@ class UiSize {
   }
 
   private apply() {
-    document.documentElement.style.setProperty('--ui-scale', String(Math.min(this.spec.scale, this.room)));
+    const { style } = document.documentElement;
+    const scale = Math.min(this.spec.scale, this.room);
+    style.setProperty('--ui-scale', String(scale));
+    style.setProperty('--modal-scale', String(Math.max(scale, Math.min(MODAL_SCALE, this.room))));
   }
 }
 

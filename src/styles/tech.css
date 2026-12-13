@@ -24,7 +24,7 @@
   align-items: center;
   font-family: var(--font-title);
   font-weight: 800;
-  font-size: 15px;
+  font-size: max(15px, var(--text-min));
   color: var(--terracotta-d);
 }
 .links {

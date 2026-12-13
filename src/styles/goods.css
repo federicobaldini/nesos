@@ -4,7 +4,7 @@
   font: inherit;
   color: inherit;
   cursor: pointer;
-  font-size: 14px;
+  font-size: max(14px, var(--text-min));
   padding-right: 10px;
   /* stays in reach when the pinned goods overflow the bar */
   position: sticky;

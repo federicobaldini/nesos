@@ -1,7 +1,8 @@
 /* Design tokens, reset and shared surfaces (panels, chips, buttons). */
 :root {
   /* the whole interface is drawn at this share of its CSS size, set by the interface size setting (uiSize.ts); the map underneath is not scaled */
-  --ui-scale: 0.9;
+  --ui-scale: 0.7;
+  --modal-scale: 0.85;
   /* no text is drawn smaller than 11 real pixels, whatever the scale */
   --text-min: calc(11px / var(--ui-scale));
   --paper: #fff8ec;
@@ -116,7 +117,7 @@ small {
 }
 .amt {
   font-weight: 800;
-  font-size: 15px;
+  font-size: max(15px, var(--text-min));
 }
 .rate {
   font-size: max(10.5px, var(--text-min));
@@ -151,7 +152,7 @@ small {
   background: none;
   cursor: pointer;
   color: var(--muted);
-  font-size: 15px;
+  font-size: max(15px, var(--text-min));
   margin-left: auto;
 }
 
@@ -266,4 +267,9 @@ small {
 /* Everything over the map is scaled together. Viewport units inside it are scaled too: divide them by --ui-scale to keep them a share of the screen. */
 body > :not(#game) {
   zoom: var(--ui-scale);
+}
+/* windows over the game have a scale of their own, and everything inside them measures by it */
+body .modal {
+  --ui-scale: var(--modal-scale);
+  --text-min: calc(11px / var(--ui-scale));
 }

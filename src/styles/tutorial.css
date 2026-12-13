@@ -12,7 +12,7 @@
   margin-top: 8px;
 }
 #request .tut-text .icon {
-  font-size: 14px;
+  font-size: max(14px, var(--text-min));
 }
 .tut-head {
   display: flex;
@@ -32,7 +32,7 @@
   margin: 6px 0 4px;
   font-family: var(--font-title);
   font-weight: 800;
-  font-size: 17px;
+  font-size: max(17px, var(--text-min));
 }
 .tut-ic {
   width: 30px;

@@ -79,8 +79,8 @@
   border: var(--border);
   background: var(--paper-2);
   border-radius: var(--radius-s);
-  width: 90px;
-  height: 138px;
+  /* wide enough for the costs, however small the menu is drawn */
+  width: max(90px, calc(7.2 * var(--text-min)));
   flex: none;
   padding: 8px 5px 6px;
   display: flex;
@@ -156,7 +156,7 @@
   font-size: max(11px, var(--text-min));
 }
 #build-tools .card {
-  width: 76px;
+  width: max(76px, calc(6 * var(--text-min)));
 }
 .card .cost .icon,
 .card .lock .icon {
@@ -200,7 +200,7 @@
   align-items: center;
   gap: 8px;
   font-family: var(--font-title);
-  font-size: 16px;
+  font-size: max(16px, var(--text-min));
 }
 .tip-head .big {
   font-size: 22px;

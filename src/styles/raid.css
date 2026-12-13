@@ -11,7 +11,7 @@
   color: #fff3e2;
   padding: 8px 16px;
   border-radius: 14px;
-  font-size: 14px;
+  font-size: max(14px, var(--text-min));
   font-weight: 700;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
   pointer-events: none;

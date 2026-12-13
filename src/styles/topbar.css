@@ -40,7 +40,7 @@
 }
 /* Game speed: its value as text, lit while faster than normal. */
 #btn-speed {
-  font-size: 14px;
+  font-size: max(14px, var(--text-min));
   font-weight: 800;
 }
 #btn-speed.on {
@@ -61,7 +61,7 @@
   background: var(--paper);
   border-radius: 50%;
   cursor: pointer;
-  font-size: 9px;
+  font-size: max(9px, var(--text-min));
 }
 .sell .icon {
   opacity: 0.35;
@@ -93,7 +93,7 @@
   min-width: 0;
 }
 #resources.many .amt {
-  font-size: 14px;
+  font-size: max(14px, var(--text-min));
 }
 #resources.many .sell {
   left: 17px;

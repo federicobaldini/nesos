@@ -30,7 +30,7 @@
 
 /* Settings: titled groups, each in a soft inset box. */
 .settings-card {
-  width: 420px;
+  width: 440px;
   max-height: calc(100vh / var(--ui-scale) - 48px);
   overflow-y: auto;
 }
