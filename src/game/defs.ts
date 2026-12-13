@@ -452,7 +452,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   },
   cypresses: {
     name: 'Cypress Garden',
-    desc: 'Tall cypresses and a bed of flowers. Purely for beauty.',
+    desc: 'A grove of tall cypresses. Purely for beauty.',
     stage: 0,
     cost: { wood: 8 },
     workers: 0,
