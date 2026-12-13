@@ -5,6 +5,7 @@ import type { BoonSave } from './boons';
 import type { FeastSave } from './feasts';
 import type { RaidState } from './raids';
 import type { Expedition, HopliteRest } from './expeditions';
+import type { RequestSave } from './requests';
 import type { RivalSave } from './rivals';
 import type { TradeSave } from './trade';
 import type { TributeSave } from './tribute';
@@ -61,6 +62,7 @@ export interface SaveData {
   hopliteRest?: HopliteRest;
   /** The feast under way, or the rest after the last one. */
   feast?: FeastSave;
+  requests?: RequestSave;
   savedAt: number;
 }
 
@@ -125,6 +127,7 @@ export type GameEvent =
   | { type: 'toast'; text: string; kind: ToastKind; quiet?: boolean }
   | { type: 'stage'; from: number; to: number }
   | { type: 'feast'; what: 'begun' | 'over' }
+  | { type: 'request'; what: 'asked' | 'met' }
   /** `departed`: the player's own army sets out; the rest is about enemies. */
   | { type: 'raid'; what: 'departed' | 'sighted' | 'landed' | 'burned' | 'over'; x?: number; y?: number };
 

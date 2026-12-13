@@ -102,6 +102,8 @@ game.on((e) => {
     hud.toast(`Your island is now a ${STAGES[e.to].name}! New land has risen from the sea.`, 'good');
   } else if (e.type === 'feast') {
     if (e.what === 'begun') audio.play('feast');
+  } else if (e.type === 'request') {
+    if (e.what === 'asked') audio.play('rustle');
   } else if (e.type === 'raid') onRaid(e);
 });
 

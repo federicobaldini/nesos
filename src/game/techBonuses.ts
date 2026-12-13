@@ -78,6 +78,9 @@ export class TechBonuses {
   get offeringCostMult() {
     return this.mult((e) => (e.kind === 'offeringCost' ? e.mult : undefined));
   }
+  get requestPayMult() {
+    return this.mult((e) => (e.kind === 'requestPay' ? e.mult : undefined));
+  }
   get rivalOutputMult() {
     return this.mult((e) => (e.kind === 'rivalOutput' ? e.mult : undefined));
   }

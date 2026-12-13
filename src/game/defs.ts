@@ -688,6 +688,40 @@ export const TRADE = {
   buyLimit: 50,
 };
 
+// ---------------- requests ----------------
+
+/** Small favours ports and citizens ask for, one at a time: goods the island already makes, for a reward. Times in seconds. */
+export const REQUEST = {
+  /** Island stage from which anyone asks. */
+  fromStage: 1,
+  /** Quiet between one request and the next, and before trying again when nobody had anything to ask. */
+  every: [150, 300],
+  retry: 30,
+  /** Time to deliver. */
+  lasts: 600,
+  /** The amount is what the island makes of the good in this time, in round numbers, never less than `least`. */
+  seconds: [150, 300],
+  round: 5,
+  least: 10,
+  /** Reward as a multiple of the port's usual price, or of the good's value when the citizens ask. */
+  portPays: 1.8,
+  citizensPay: 0.8,
+  /** Happiness a wish come true adds to every cottage, in percent, and for how long. */
+  cheer: { happiness: 30, lasts: 300 },
+};
+/** What the citizens would do with the goods they may ask for. */
+export const CITIZEN_WISHES: Partial<Record<ResourceId, string>> = {
+  bread: 'for the sailors\' widows',
+  figs: 'for the children\'s games',
+  fish: 'for a supper on the beach',
+  wine: 'for a wedding',
+  oil: 'for the athletes in the gymnasium',
+  cloth: 'for the robes of the goddess',
+  planks: 'to mend their roofs before the rains',
+  terracotta: 'to mend their roofs before the rains',
+  paper: 'for a poet who cannot stop',
+};
+
 // ---------------- transport ----------------
 
 /** Road tiles a carrier walks to a depot before output starts to drop. */
@@ -998,6 +1032,8 @@ export type TechEffect =
   | { kind: 'fleetSpeed'; mult: number }
   /** Loot brought home by the player's expeditions. */
   | { kind: 'expeditionLoot'; mult: number }
+  /** Drachmae paid for goods delivered on request. */
+  | { kind: 'requestPay'; mult: number }
   /** Goods the gods ask as offerings for their boons. */
   | { kind: 'offeringCost'; mult: number };
 

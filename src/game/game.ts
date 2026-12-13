@@ -1,6 +1,6 @@
 // The game state and the player's actions: building, roads, demolishing, research, island stages and saving.
 // The island's shape lives in IslandMap, the roads in RoadNetwork and each step's economy in simulation.ts.
-import { BUILDINGS, CATCH_UP_STEP, CLEAR_NODE_YIELD, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, NODES, OLD_SAVE_MODE, START_POP, START_RES, TECHS, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
+import { BUILDINGS, CATCH_UP_STEP, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, OLD_SAVE_MODE, REQUEST, START_POP, START_RES, TECHS, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { annex } from './annex';
 import { Feasts } from './feasts';
 import { Hands } from './handwork';
@@ -11,8 +11,10 @@ import { loadGame, saveGame } from './gameSave';
 import { CENTER, generateIsland, type Tile } from './island';
 import { IslandMap } from './islandMap';
 import { growLand, landRadius, openSeaChannels, refundStranded } from './landGrowth';
+import * as demolition from './demolition';
 import { Expeditions } from './expeditions';
 import { Raids } from './raids';
+import { Requests } from './requests';
 import { Rivals } from './rivalRoster';
 import type { Rival } from './rivals';
 import { RoadNetwork } from './roads';
@@ -57,6 +59,8 @@ export class Game implements Town {
   readonly trade = new Trade(this, (e) => this.emit(e));
   readonly happiness = new Happiness(this);
   readonly feasts = new Feasts(this, (e) => this.emit(e));
+  /** What ports and citizens ask for. */
+  readonly requests = new Requests(this, (e) => this.emit(e));
   /** Gathering and working buildings by clicking on them. */
   readonly hands = new Hands(this);
   readonly undo = new BuildUndo(this);
@@ -103,6 +107,7 @@ export class Game implements Town {
 
   tick(dt: number) {
     this.live(dt);
+    this.requests.tick(dt);
     this.hands.tick(dt);
     this.boons.tick(dt);
     this.rivals.tick(dt);
@@ -123,6 +128,9 @@ export class Game implements Town {
   }
   get feasting() {
     return this.feasts.on;
+  }
+  get cheer() {
+    return this.requests.cheer > 0 ? REQUEST.cheer.happiness : 0;
   }
 
   // ---------- events ----------
@@ -269,13 +277,12 @@ export class Game implements Town {
     return true;
   }
 
-  demolish(b: Building): boolean {
-    const terms = this.demolishTerms;
-    if (b.type === 'hall' || !this.payDemolish(terms.fee)) return false;
-    this.removeBuilding(b);
-    // refund part of what the last one of this type cost
-    this.refund(this.costOf(b.type), terms.refund);
-    return true;
+  demolish(b: Building) {
+    return demolition.demolish(this, b);
+  }
+  /** Demolish tool: removes whatever stands on a tile. */
+  clearTile(x: number, y: number) {
+    return demolition.clearTile(this, x, y);
   }
 
   removeBuilding(b: Building) {
@@ -285,16 +292,7 @@ export class Game implements Town {
     this.mapRevision++;
   }
 
-  private payDemolish(gold: number) {
-    if (this.res.gold < gold) {
-      this.toast(`Demolishing costs ${gold} drachmae`, 'error');
-      return false;
-    }
-    this.res.gold -= gold;
-    return true;
-  }
-
-  // ---------- roads and clearing ----------
+  // ---------- roads ----------
   roadError(x: number, y: number): string | null {
     return rules.roadError(this, x, y);
   }
@@ -309,27 +307,6 @@ export class Game implements Town {
     this.network.add(tileIndex(x, y));
     this.mapRevision++;
     return true;
-  }
-
-  /** Demolish tool: removes a road, a building (not the Agora) or a tree/rock (giving a few resources). */
-  clearTile(x: number, y: number): 'road' | 'building' | 'node' | null {
-    const t = this.tileAt(x, y);
-    if (t?.node && this.isActive(x, y)) {
-      this.res[NODES[t.node].gives] += CLEAR_NODE_YIELD;
-      t.node = null;
-      this.cleared.add(tileIndex(x, y));
-      this.mapRevision++;
-      return 'node';
-    }
-    if (this.isRoad(x, y)) {
-      if (!this.payDemolish(DEMOLISH_COST.road)) return null;
-      this.network.remove(tileIndex(x, y));
-      this.mapRevision++;
-      return 'road';
-    }
-    const b = this.buildingAt(x, y);
-    if (b && b.type !== 'hall') return this.demolish(b) ? 'building' : null;
-    return null;
   }
 
   // ---------- technologies ----------

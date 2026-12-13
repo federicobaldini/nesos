@@ -74,6 +74,7 @@ export class RivalTown implements Town {
   readonly trade = new Trade(this, () => {});
   readonly happiness = new Happiness(this);
   readonly feasting = false;
+  readonly cheer = 0;
   /** Bumped whenever its buildings, roads or stage change, so views can cache what they drew from it. */
   revision = 0;
   private nextId = 1;

@@ -1,4 +1,4 @@
-// HUD: wires the DOM overlay components (resource bar, citizens, build menu, stage, info, war and rival panels, trade window, raid banner, tutorial) and shows toasts.
+// HUD: wires the DOM overlay components (resource bar, citizens, build menu, stage, info, war and rival panels, trade window, raid banner, tutorial, requests) and shows toasts.
 import type { BuildingId, Tool } from '../game/defs';
 import type { Game } from '../game/game';
 import type { Rival } from '../game/rivals';
@@ -10,6 +10,7 @@ import { icon, type IconId } from './icons';
 import { InfoPanel } from './infoPanel';
 import { RaidBanner } from './raidBanner';
 import { RivalPanel } from './rivalPanel';
+import { RequestCard } from './requestCard';
 import { ResourceBar } from './resourceBar';
 import { StagePanel } from './stagePanel';
 import { TradePanel } from './tradePanel';
@@ -52,6 +53,7 @@ export class Hud {
   private war: WarPanel;
   private trade: TradePanel;
   private tutorial: Tutorial;
+  private request: RequestCard;
   private undo: UndoButton;
   private toastsEl = $('toasts');
 
@@ -67,6 +69,7 @@ export class Hud {
     this.info = new InfoPanel(game, ctrl, (id) => this.citizens.toggleHighlight(id), openTrade, () => ctrl.openGods(), refresh);
     this.raid = new RaidBanner(game);
     this.tutorial = new Tutorial(game, { wayTo: (tool) => this.menu.wayTo(tool), markTile: (tile) => ctrl.markTile(tile) });
+    this.request = new RequestCard(game, refresh);
     this.rival = new RivalPanel(game);
     this.war = new WarPanel(game, (r) => {
       this.showRival(r);
@@ -130,5 +133,6 @@ export class Hud {
     this.war.update();
     this.trade.update();
     this.tutorial.update();
+    this.request.update();
   }
 }

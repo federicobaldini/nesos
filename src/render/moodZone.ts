@@ -39,7 +39,7 @@ export function drawMoodZone(s: Scene) {
 export function drawMoodLabel(s: Scene) {
   const b = s.ghost && subject(s);
   if (!b) return;
-  if (b.type === 'house') label(s, b, `Happiness ${Math.round(happinessOf(moodSources(s.game, b.x, b.y)) * 100)}%`);
+  if (b.type === 'house') label(s, b, `Happiness ${Math.round(happinessOf(s.game, moodSources(s.game, b.x, b.y)) * 100)}%`);
   else if (BUILDINGS[b.type].mood) {
     const n = cottagesInReach(s.game, b.type, b.x, b.y).length;
     label(s, b, `${percent(BUILDINGS[b.type].mood!.amount)} for ${n} cottage${n === 1 ? '' : 's'}`);

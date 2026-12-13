@@ -157,8 +157,9 @@ export class InfoPanel {
   private moodLines(b: Building) {
     const sources = moodSources(this.game, b.x, b.y);
     const list = sources.map((m) => `<br><small>${icon(m.type)} ${BUILDINGS[m.type].name} ${m.amount > 0 ? '+' : '−'}${Math.abs(m.amount)}%</small>`).join('');
+    const cheer = this.game.cheer ? `<br><small>${icon('heart')} A wish come true +${this.game.cheer}%</small>` : '';
     const hint = sources.length ? '' : '<br><small>Ornaments and temples nearby make people happy, and happy homes draw settlers sooner.</small>';
-    return `<br>${icon('heart')} Happiness <b>${Math.round(happinessOf(sources) * 100)}%</b>${list}${hint}`;
+    return `<br>${icon('heart')} Happiness <b>${Math.round(happinessOf(this.game, sources) * 100)}%</b>${list}${cheer}${hint}`;
   }
 
   /** Small print: nodes nearby and the haul to the depot. */

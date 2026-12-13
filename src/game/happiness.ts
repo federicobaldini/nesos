@@ -26,8 +26,9 @@ function sourcesAt(felt: Building[], x: number, y: number) {
 }
 
 /** Happiness (0-1) of a cottage that feels these kinds of building. */
-export function happinessOf(sources: MoodSource[]) {
-  const sum = sources.reduce((n, s) => n + s.amount, 0);
+export function happinessOf(town: Town, sources: MoodSource[]) {
+  if (town.feasting) return 1;
+  const sum = sources.reduce((n, s) => n + s.amount, town.cheer);
   return Math.max(0, Math.min(100, sum)) / 100;
 }
 
@@ -45,16 +46,11 @@ export class Happiness {
   constructor(private town: Town) {}
 
   tick(dt: number) {
-    if (this.town.feasting) {
-      this.value = 1;
-      this.wait = 0;
-      return;
-    }
     if ((this.wait -= dt) > 0) return;
     this.wait = HAPPINESS.refresh;
     const felt = this.town.buildings.filter(isFelt);
     const homes = this.town.buildings.filter((b) => b.type === 'house' && b.status !== 'noRoad');
-    const total = homes.reduce((n, b) => n + happinessOf(sourcesAt(felt, b.x, b.y)), 0);
+    const total = homes.reduce((n, b) => n + happinessOf(this.town, sourcesAt(felt, b.x, b.y)), 0);
     this.value = homes.length ? total / homes.length : 0;
   }
 

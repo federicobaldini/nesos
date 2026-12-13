@@ -1,8 +1,18 @@
-/* Tutorial card, stacked under the stage panel in the left column. */
-#tutorial {
+/* Tutorial and request cards, stacked under the stage panel in the left column; a request waits for the tutorial's card to close. */
+#tutorial,
+#request {
   /* on a short window the card scrolls rather than run off the screen */
   overflow-y: auto;
   padding: 12px 14px;
+}
+#tutorial:not(.hidden) ~ #request {
+  display: none;
+}
+#request .track {
+  margin-top: 8px;
+}
+#request .tut-text .icon {
+  font-size: 14px;
 }
 .tut-head {
   display: flex;
