@@ -1,5 +1,5 @@
 // Performance scenarios: saves for a fresh camp and for a crowded late-game polis, built with the real game logic.
-import { BUILD_ORDER, RESOURCE_IDS, STAGES, TECHS } from '../src/game/defs';
+import { BUILD_ORDER, RESOURCE_IDS, STAGES, TECHS, WONDER } from '../src/game/defs';
 import { Game } from '../src/game/game';
 import { CENTER, SIZE } from '../src/game/island';
 import { idleRaid } from '../src/game/raids';
@@ -46,6 +46,7 @@ const ALL_TECHS = TECHS.filter((t, i) => !TECHS.slice(0, i).some((o) => o.twin =
 export function citySave(): SaveData {
   const game = new Game({ ...blankSave(STAGES.length - 1), techs: ALL_TECHS });
   layRoads(game);
+  raiseTemple(game);
   fillBlocks(game);
   for (const r of RESOURCE_IDS) game.trade.setMode(r, 'sell');
   for (let s = 0; s < RIVAL_SECONDS / STEP; s++) game.rivals.tick(STEP);
@@ -66,6 +67,13 @@ function layRoads(game: Game) {
       if (game.tileAt(x, y)?.node) game.clearTile(x, y);
       game.placeRoad(x, y, true);
     }
+}
+
+/** The finished Great Temple, in the block beside the Agora. */
+function raiseTemple(game: Game) {
+  const at = CENTER + ROAD_SPACING / 2;
+  for (let y = at - 1; y <= at + 1; y++) for (let x = at - 1; x <= at + 1; x++) if (game.tileAt(x, y)?.node) game.clearTile(x, y);
+  game.addBuilding('greatTemple', at, at, { wonder: { phase: WONDER.phases.length, left: 0 } });
 }
 
 /** Every free tile gets the next building type that may stand there, cycling through the build menu. */
