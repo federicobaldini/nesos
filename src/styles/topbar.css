@@ -125,7 +125,7 @@
   width: 260px;
   padding: 12px 14px;
   pointer-events: none;
-  font-size: 13px;
+  font-size: max(13px, var(--text-min));
 }
 .res-tip p {
   margin: 6px 0 8px;

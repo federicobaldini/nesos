@@ -1,7 +1,9 @@
 /* Design tokens, reset and shared surfaces (panels, chips, buttons). */
 :root {
-  /* the whole interface is drawn at this share of its CSS size; the map underneath is not scaled */
-  --ui-scale: 0.75;
+  /* the whole interface is drawn at this share of its CSS size, set by the interface size setting (uiSize.ts); the map underneath is not scaled */
+  --ui-scale: 0.9;
+  /* no text is drawn smaller than 11 real pixels, whatever the scale */
+  --text-min: calc(11px / var(--ui-scale));
   --paper: #fff8ec;
   --paper-2: #f4e7cf;
   --paper-3: #ead8b8;
@@ -42,6 +44,9 @@ body {
 button {
   font: inherit;
   color: inherit;
+}
+small {
+  font-size: max(0.85em, var(--text-min));
 }
 
 .icon {
@@ -114,7 +119,7 @@ button {
   font-size: 15px;
 }
 .rate {
-  font-size: 10.5px;
+  font-size: max(10.5px, var(--text-min));
   font-weight: 700;
   color: var(--muted);
   min-height: 11px;
@@ -158,7 +163,7 @@ button {
   border-radius: var(--radius-s);
   padding: 10px 12px;
   font-weight: 800;
-  font-size: 13px;
+  font-size: max(13px, var(--text-min));
   background: var(--paper-2);
   box-shadow: 0 3px 0 var(--paper-3);
   cursor: pointer;

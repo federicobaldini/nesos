@@ -25,6 +25,7 @@ Pick a mode on the title screen: **Solo**, or **1 to 3 rivals**. A short tutoria
 
 - Cottages give room for more people; people need food to grow, and hungry people work at half speed.
 - Each building takes a fixed number of workers and produces in proportion to how many are there. Free citizens fill buildings by themselves.
+- **Interface size** (Settings): Small, Medium or Large, kept within what the window has room for.
 - Click the population counter to see who works where and which buildings have problems, and to highlight building types on the map. P pauses or resumes the selected building.
 
 ### Goods and production chains

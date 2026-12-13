@@ -1,6 +1,6 @@
 /* Trade window: ports with their routes, and the order for each good. */
 .trade-card {
-  width: min(980px, calc(100vw / var(--ui-scale) - 40px));
+  width: min(1080px, calc(100vw / var(--ui-scale) - 40px));
   max-height: calc(100vh / var(--ui-scale) - 40px);
   display: flex;
   flex-direction: column;
@@ -8,7 +8,7 @@
 .trade-sub,
 .trade-hint {
   margin: 4px 0 8px;
-  font-size: 13px;
+  font-size: max(13px, var(--text-min));
   color: var(--muted);
 }
 .trade-cols {
@@ -46,14 +46,14 @@
 }
 .port p {
   margin: 2px 0 6px;
-  font-size: 12px;
+  font-size: max(12px, var(--text-min));
   color: var(--muted);
 }
 .port-goods {
   display: grid;
   grid-template-columns: 42px 1fr;
   align-items: center;
-  font-size: 12px;
+  font-size: max(12px, var(--text-min));
   margin-bottom: 3px;
 }
 .port-goods > span {
@@ -73,7 +73,7 @@
 }
 .port .btn {
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: max(12.5px, var(--text-min));
 }
 .port .open,
 .port .locked {
@@ -81,7 +81,7 @@
   align-items: center;
   gap: 4px;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: max(12px, var(--text-min));
   font-weight: 800;
 }
 .port .locked {
@@ -98,7 +98,7 @@
   gap: 8px;
   padding: 3px 8px;
   border-radius: 10px;
-  font-size: 13px;
+  font-size: max(13px, var(--text-min));
 }
 .order:nth-child(odd) {
   background: var(--paper);
@@ -125,7 +125,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 12px;
+  font-size: max(12px, var(--text-min));
   font-weight: 700;
 }
 .o-step button {
@@ -147,7 +147,7 @@
   visibility: hidden;
 }
 .o-deal {
-  font-size: 12px;
+  font-size: max(12px, var(--text-min));
   font-weight: 700;
 }
 .o-deal .icon {
@@ -161,7 +161,7 @@
   font-weight: 600;
 }
 .trade-now {
-  font-size: 12.5px;
+  font-size: max(12.5px, var(--text-min));
   margin-bottom: 6px;
 }
 .trade-now .icon {

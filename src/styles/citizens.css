@@ -34,7 +34,7 @@
   font-size: 18px;
 }
 .cit-sum small {
-  font-size: 10.5px;
+  font-size: max(10.5px, var(--text-min));
   color: var(--muted);
   font-weight: 700;
 }
@@ -43,7 +43,7 @@
 }
 .cit-hungry,
 .cit-hint {
-  font-size: 12px;
+  font-size: max(12px, var(--text-min));
   border-radius: var(--radius-s);
   padding: 6px 8px;
   margin: 4px 0;
@@ -63,7 +63,7 @@
   gap: 6px;
   padding: 3px 4px;
   border-top: 1px dashed var(--paper-3);
-  font-size: 13px;
+  font-size: max(13px, var(--text-min));
   border-radius: 6px;
 }
 .cit-row.on {
@@ -82,7 +82,7 @@
 .cit-warn {
   color: var(--bad);
   font-weight: 800;
-  font-size: 12px;
+  font-size: max(12px, var(--text-min));
 }
 .cit-eye.on {
   background: #fff1c9;
@@ -101,7 +101,7 @@
   gap: 6px;
   padding: 5px 6px 5px 12px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: max(12.5px, var(--text-min));
   font-weight: 800;
   color: var(--muted);
 }
