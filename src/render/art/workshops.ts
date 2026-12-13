@@ -7,14 +7,17 @@ import { amphora, ship, oliveTree, planks, portico } from './props';
 /** Inside of a chimney or flue, seen from above. */
 const FLUE_DARK = '#33261f';
 
+/** Rows of barley in a field, and stalks in each. */
+const BARLEY_ROWS = 6;
+
 function drawGarden(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
   // barley field
   diamond(ctx, x, y + 1, 0.92, '#8a5a34');
   diamond(ctx, x, y, 0.88, '#b08a4a');
-  for (let i = 0; i < 5; i++)
-    for (let j = 0; j < 5; j++) {
-      const a = (i + 0.5) / 5 - 0.5;
-      const b = (j + 0.5) / 5 - 0.5;
+  for (let i = 0; i < BARLEY_ROWS; i++)
+    for (let j = 0; j < BARLEY_ROWS; j++) {
+      const a = (i + 0.5) / BARLEY_ROWS - 0.5;
+      const b = (j + 0.5) / BARLEY_ROWS - 0.5;
       const px = x + (a - b) * HW * 0.88;
       const py = y + (a + b) * HH * 0.88;
       const sway = o.working ? Math.sin(t * 2 + i * 0.7 + j) * 1.2 : 0;
