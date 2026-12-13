@@ -158,7 +158,7 @@ function drawSawmill(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOp
   groundShadow(ctx, x, y, 0.75);
   portico(ctx, x + 4, y - 6, 0.48, 14);
   planks(ctx, x + 11, y + 3, 4);
-  sawingTrestle(ctx, x - 9, y + 8, o.working ? Math.sin(t * 7) * 2.5 : 0);
+  sawingTrestle(ctx, x - 7, y + 8, o.working ? Math.sin(t * 7) * 2.5 : 0);
 }
 
 /** Round clay flue on the crown of a dome: (x, y) is the centre of its foot. */
@@ -251,8 +251,8 @@ function drawFoundry(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOp
     const iy = y + 10 - i * 2.2;
     poly(ctx, [ix - 5, iy, ix, iy - 2, ix + 5, iy, ix, iy + 2], i % 2 ? '#b77a32' : '#c98b3c');
   }
-  box(ctx, x - 18, y + 9, 0.08, 4, '#5a5a60');
-  poly(ctx, [x - 22, y + 4, x - 14, y + 4, x - 15, y + 6, x - 21, y + 6], '#6d6d74');
+  box(ctx, x - 9, y + 12, 0.08, 4, '#5a5a60');
+  poly(ctx, [x - 13, y + 7, x - 5, y + 7, x - 6, y + 9, x - 12, y + 9], '#6d6d74');
 }
 
 export const WORK_ART: Partial<Record<BuildingId, BuildingArt>> = {

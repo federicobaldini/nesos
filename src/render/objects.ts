@@ -17,13 +17,12 @@ import { RaidLayer } from './raiders';
 import { BUILDING_BOX, MovingSprites, PeopleSprites, SpriteCache, startSpriteFrame } from './sprites';
 import { Traffic } from './traffic';
 import { LAND_H, clamp, easeOutBack, inView, iso, type DrawItem, type Scene } from './view';
+import { workerSpots } from './workerSpots';
 
 /** Seconds a clicked node wobbles. */
 const WOBBLE_TIME = 0.5;
 /** Seconds a newly placed building takes to pop up. */
 const POP_TIME = 0.35;
-/** Most workers drawn in front of one building. */
-const MAX_SHOWN_WORKERS = 4;
 /** Where each hoplite on duty drills in the barracks yard, from the building's anchor, back to front. */
 const DRILL_RANKS: [number, number][] = [
   [-6, 8],
@@ -255,14 +254,13 @@ export class ObjectLayer {
 
   /** Workers busy in front of their building. */
   private workerItems(b: Building, gy: number, t: number): DrawItem[] {
-    const n = Math.min(MAX_SHOWN_WORKERS, b.assigned);
-    if (!n || b.status !== 'ok' || BUILDINGS[b.type].depot) return [];
+    if (!b.assigned || b.status !== 'ok' || BUILDINGS[b.type].depot) return [];
     const p = iso(b.x, b.y);
     if (b.type === 'barracks') return this.hopliteItems(b, p.x, gy, t);
-    return Array.from({ length: n }, (_, i) => ({
+    return workerSpots(b.type, b.assigned).map(([dx, dy], i) => ({
       d: b.x + b.y + 0.4,
       x: b.x,
-      fn: () => this.people.draw(this.s.ctx, p.x - 12 + i * 9, gy + 9 - i * 2, t, b.id * 3 + i, 'work', this.s.cam.zoom * this.s.dpr),
+      fn: () => this.people.draw(this.s.ctx, p.x + dx, gy + dy, t, b.id * 3 + i, 'work', this.s.cam.zoom * this.s.dpr),
     }));
   }
 

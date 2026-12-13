@@ -72,7 +72,7 @@ function drawHarbor(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpt
   dolphinColumn(ctx, x - 18, y - 1);
   box(ctx, x + 18, y, 0.11, 4, PAL.wood);
   sack(ctx, x + 12, y + 4.5);
-  for (const [dx, dy] of [[-8, 3], [-3.5, 5.2], [1, 7.4]]) amphora(ctx, x + dx, y + dy, 0.7);
+  for (const [dx, dy] of [[-11.5, 0.5], [-7.5, 2.5]]) amphora(ctx, x + dx, y + dy, 0.7);
   for (const [dx, dy] of [[-12.5, 5.5], [12.5, 5.5]]) drum(ctx, x + dx, y + dy, 1.5, 1.9, 3.2, '#5a4a3c');
 }
 

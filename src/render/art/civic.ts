@@ -132,7 +132,7 @@ function scrollBasket(ctx: Ctx, x: number, y: number) {
 }
 
 function drawSchool(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // stoa opening on a paved court, where a teacher reads to pupils by the bench; a lyre on the wall for the music lessons
+  // stoa opening on a paved court, where the teachers (drawn as its workers) read to pupils by the bench; a lyre on the wall for the music lessons
   groundShadow(ctx, x, y, 0.85);
   box(ctx, x, y + 1, 0.85, 1.5, PAL.limestone);
   stoa(ctx, x + 6, y - 7, 0.54, 14, 8);
@@ -146,20 +146,17 @@ function drawSchool(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpt
   poly(ctx, [x - 20, y - 2, x - 7, y + 4.5, x - 7, y + 6, x - 20, y - 0.5], PAL.marbleShade);
   drawPerson(ctx, x - 15, y + 3.5, clock, 2, 'idle');
   drawPerson(ctx, x - 8, y + 7, clock, 3, 'idle');
-  drawPerson(ctx, x + 3, y + 8, clock, 0, 'idle');
   scrollBasket(ctx, x + 10, y + 8.5);
 }
 
 function drawAcademy(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // round marble tholos on a paved court among olive trees, two philosophers debating before it
+  // round marble tholos on a paved court among olive trees, where the philosophers debate (drawn as its workers)
   const clock = o.working ? t : 0;
   groundShadow(ctx, x, y, 0.92);
   box(ctx, x, y + 1, 0.92, 1.5, PAL.limestone);
   tholos(ctx, x, y - 4, 14.5, 17);
   oliveTree(ctx, x - 21, y + 2.5, clock, 0.8);
   oliveTree(ctx, x + 21, y + 2.5, clock, 0.8);
-  drawPerson(ctx, x - 5, y + 10, clock, 0, 'idle');
-  drawPerson(ctx, x + 5, y + 10, clock, 2, 'idle');
 }
 
 /** Round temple: stepped base, a ring of columns around the cella, a frieze and a conical tiled roof. */
