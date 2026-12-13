@@ -51,9 +51,9 @@ export function playSfx(rig: Rig, name: Sfx) {
       tone(rig, t + 0.07, 'triangle', 1760, 1760, 0.25, 0.12);
       break;
     case 'stage':
-      // a rising arpeggio and a bright closing chord
-      [57, 61, 64, 69, 73, 76].forEach((m, i) => chime(rig, t + i * 0.09, m, 0.2));
-      [81, 85, 88].forEach((m, i) => chime(rig, t + 0.6 + i * 0.03, m, 0.1));
+      // a rising arpeggio and a closing chord in G major, the brightest chord of the music's D Dorian
+      [55, 59, 62, 67, 71, 74].forEach((m, i) => chime(rig, t + i * 0.09, m, 0.2));
+      [79, 83, 86].forEach((m, i) => chime(rig, t + 0.6 + i * 0.03, m, 0.1));
       break;
     case 'click':
       tone(rig, t, 'sine', 900, 700, 0.035, 0.08);
