@@ -4,6 +4,7 @@ import { BUILDINGS, MAX_ADJACENT_NODES, NODES, TRANSPORT_TIERS, type BuildingId 
 import type { Game } from '../game/game';
 import { isHandmade } from '../game/handwork';
 import type { Building } from '../game/types';
+import { isFinished, isResting, isSacred } from '../game/wonder';
 import { TRADED } from '../game/trade';
 import { cottagesInReach, happinessOf, moodSources } from '../game/happiness';
 import { feastHtml } from './feastBox';
@@ -117,6 +118,8 @@ export class InfoPanel {
       pause.dataset.label = label;
       setHtml(pause, label);
     }
+    pause?.classList.toggle('hidden', isResting(b));
+    this.root.querySelector('[data-action="demolish"]')?.classList.toggle('hidden', isSacred(b));
     const crew = this.root.querySelector('.crew-n');
     if (crew) setHtml(crew, `${icon(crewTerms(b.type).icon)} ${b.assigned} / ${def.workers}`);
     statusEl.className = `status ${cls}`;
@@ -135,6 +138,8 @@ export class InfoPanel {
       const n = cottagesInReach(g, b.type, b.x, b.y).length;
       return [`${icon('star')} ${n ? `Cheers ${n} cottage${n > 1 ? 's' : ''} nearby` : 'No cottage near enough to enjoy it'}. Two of a kind cheer a cottage no more than one.`, 'ok'];
     }
+    if (isFinished(b)) return [`${icon('star')} Finished: the pride of the whole island.`, 'ok'];
+    if (isResting(b)) return [`${icon('info')} Waiting for materials: the panel on the left says what the next phase needs.`, 'ok'];
     switch (b.status) {
       case 'noRoad':
         return [`${icon('noroad')} Not connected. Build a road (R) from here to the Agora.`, 'bad'];

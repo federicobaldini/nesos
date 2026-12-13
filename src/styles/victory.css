@@ -1,0 +1,54 @@
+/* Victory screen: the island's picture between the words and the numbers. */
+.victory-card {
+  width: min(680px, calc(100vw / var(--ui-scale) - 32px));
+  max-height: calc(100vh / var(--ui-scale) - 32px);
+  overflow-y: auto;
+  text-align: center;
+}
+.victory-card h2 {
+  font-size: 28px;
+}
+.victory-text {
+  max-width: 480px;
+  margin: 8px auto 14px;
+  color: var(--muted);
+}
+.victory-picture canvas {
+  display: block;
+  /* on a short window the picture gives way before the numbers and buttons do */
+  width: auto;
+  max-width: 100%;
+  max-height: calc(100vh / var(--ui-scale) - 400px);
+  margin: 0 auto;
+  border: 6px solid var(--paper-2);
+  border-radius: var(--radius-s);
+}
+.victory-stage {
+  margin: 10px 0 4px;
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--terracotta-d);
+}
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 6px;
+}
+.victory-stats > div {
+  padding: 8px 4px;
+  background: var(--paper-2);
+  border-radius: var(--radius-s);
+  line-height: 1.2;
+}
+.victory-stats .icon {
+  font-size: 18px;
+}
+.victory-stats b {
+  display: block;
+  font-size: 18px;
+}
+.victory-stats small {
+  color: var(--muted);
+  font-weight: 700;
+}

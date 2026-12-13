@@ -1,7 +1,7 @@
 // Synthesized sound effects for gathering, building, coins, stage-ups, raids and the interface.
 import { noiseHit, pluck, tone, warHorn, type Rig } from './instruments';
 
-export type Sfx = 'chop' | 'stone' | 'rustle' | 'build' | 'road' | 'demolish' | 'coin' | 'stage' | 'feast' | 'click' | 'error' | 'horn' | 'charge' | 'clash';
+export type Sfx = 'chop' | 'stone' | 'rustle' | 'build' | 'road' | 'demolish' | 'coin' | 'stage' | 'feast' | 'victory' | 'click' | 'error' | 'horn' | 'charge' | 'clash';
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
@@ -54,6 +54,13 @@ export function playSfx(rig: Rig, name: Sfx) {
       // a rising arpeggio and a closing chord in G major, the brightest chord of the music's D Dorian
       [55, 59, 62, 67, 71, 74].forEach((m, i) => chime(rig, t + i * 0.09, m, 0.2));
       [79, 83, 86].forEach((m, i) => chime(rig, t + 0.6 + i * 0.03, m, 0.1));
+      break;
+    case 'victory':
+      // horns in fifths under a long rising run of the lyre, closing on the music's bright G major
+      warHorn(rig, t, 43, 0.9, 0.06);
+      warHorn(rig, t + 0.9, 50, 1.6, 0.06);
+      [55, 59, 62, 67, 69, 71, 74, 79, 81, 83].forEach((m, i) => chime(rig, t + 0.3 + i * 0.11, m, 0.18));
+      [67, 74, 79, 83, 86].forEach((m, i) => chime(rig, t + 1.6 + i * 0.04, m, 0.14));
       break;
     case 'feast':
       // a quick dance tune on the lyre over two beats of the drum, in the music's D Dorian

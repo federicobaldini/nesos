@@ -21,6 +21,9 @@ const RIVAL_VIEW_REACH = 12;
 /** Clickable area of a tall sprite (tree, building) around its tile, in world pixels. */
 const SPRITE_HIT = { halfWidth: 16, above: 40, below: 8 };
 
+/** The victory picture: its width in pixels, the share of the frame the island fills, room for the buildings at its top, and seconds ahead it is taken, when nothing is still popping up. */
+const PORTRAIT = { width: 960, fill: 0.94, above: 60, settle: 2 };
+
 export class Renderer implements Scene {
   readonly ctx: CanvasRenderingContext2D;
   cam = { x: 0, y: 0, zoom: 1.5 };
@@ -144,8 +147,39 @@ export class Renderer implements Scene {
     return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
   }
 
+  /** The whole island in one picture, without cursors or badges: for the victory screen. */
+  portrait(): HTMLCanvasElement {
+    const cam = { ...this.cam };
+    const now = this.now;
+    const land = this.game.tiles.filter((t) => this.game.isActive(t.x, t.y)).map((t) => iso(t.x, t.y));
+    const [x0, x1] = [Math.min(...land.map((p) => p.x)), Math.max(...land.map((p) => p.x))];
+    const [y0, y1] = [Math.min(...land.map((p) => p.y)) - PORTRAIT.above, Math.max(...land.map((p) => p.y))];
+    const zoom = Math.min(this.w / (x1 - x0), this.h / (y1 - y0)) * PORTRAIT.fill;
+    Object.assign(this.cam, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, zoom });
+    this.drawWorld(now + PORTRAIT.settle, 0);
+    const picture = document.createElement('canvas');
+    picture.width = PORTRAIT.width;
+    picture.height = Math.round((PORTRAIT.width * this.h) / this.w);
+    picture.getContext('2d')!.drawImage(this.canvas, 0, 0, picture.width, picture.height);
+    Object.assign(this.cam, cam);
+    this.draw(now, 0);
+    return picture;
+  }
+
   // ---------- drawing ----------
   draw(t: number, lag: number) {
+    const light = this.drawWorld(t, lag, () => drawCursor(this));
+    this.applyCamera();
+    this.overlays.drawStatusIcons(t);
+    this.overlays.drawRivalLabels();
+    drawMoodLabel(this);
+    if (this.marked) this.overlays.drawPointer(this.marked, t);
+    this.overlays.drawParticles(t);
+    drawSunAndVignette(this, light);
+  }
+
+  /** Sea, land and everything standing on it, in the light of the hour; `marks` goes on the ground, under the buildings. */
+  private drawWorld(t: number, lag: number, marks = () => {}) {
     this.now = t;
     this.lag = lag;
     const light = daylight.sample();
@@ -154,15 +188,10 @@ export class Renderer implements Scene {
     this.updateView();
     this.water.draw(t, light.night);
     this.terrain.draw(t);
-    drawCursor(this);
+    marks();
     this.objects.draw(t);
     drawTimeOfDay(this, light, t);
-    this.overlays.drawStatusIcons(t);
-    this.overlays.drawRivalLabels();
-    drawMoodLabel(this);
-    if (this.marked) this.overlays.drawPointer(this.marked, t);
-    this.overlays.drawParticles(t);
-    drawSunAndVignette(this, light);
+    return light;
   }
 
   private drawSeaBackground() {

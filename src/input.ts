@@ -23,7 +23,8 @@ export interface InputTargets {
   hud: Hud;
   pause: Pause;
   speed: Speed;
-  settings: { isOpen(): boolean };
+  /** A window that takes the keyboard for itself is open. */
+  blocked(): boolean;
   /** Windows opened and closed with a key. */
   modalKeys: Partial<Record<string, Modal>>;
 }
@@ -116,10 +117,10 @@ function setupMouse(targets: InputTargets) {
   );
 }
 
-function setupKeyboard({ game, renderer, ctrl, hud, pause, speed, settings, modalKeys }: InputTargets) {
+function setupKeyboard({ game, renderer, ctrl, hud, pause, speed, blocked, modalKeys }: InputTargets) {
   const keys = new Set<string>();
   window.addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement || settings.isOpen() || document.getElementById('title-screen')) return;
+    if (e.target instanceof HTMLInputElement || blocked() || document.getElementById('title-screen')) return;
     // a menu that just closed on this Escape has handled it
     if (e.key === 'Escape' && e.defaultPrevented) return;
     if (pause.paused) {

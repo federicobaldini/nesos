@@ -1,9 +1,10 @@
-// Stage panel: the island's current stage, progress toward the next one, and the Technologies button.
-import { RESOURCES, STAGES, TECHS, type ResourceId } from '../game/defs';
+// Stage panel: the island's current stage, progress toward the next one or the Great Temple, and the Technologies button.
+import { BUILDINGS, RESOURCES, STAGES, TECHS, type Cost, type ResourceId } from '../game/defs';
 import type { Game } from '../game/game';
 import { costEntries } from '../game/types';
 import { $, el, fmt, setText } from './dom';
 import { icon, type IconId } from './icons';
+import { goalKey, stageGoal } from './stageGoal';
 
 const STAGE_ICONS: IconId[] = ['tent', 'house', 'megaron', 'storehouse', 'stoa', 'lighthouse', 'hall'];
 
@@ -19,9 +20,12 @@ interface ReqRow {
 export class StagePanel {
   private root = $('stage-panel');
   private rows: ReqRow[] = [];
-  private stageBtn: HTMLButtonElement | null = null;
+  /** What the goal costs, the button that pays for it, and the bar of the work under way. */
+  private price: Cost | null = null;
+  private buyBtn: HTMLButtonElement | null = null;
+  private workBar: HTMLElement | null = null;
   private techBtn!: HTMLButtonElement;
-  /** Stage and stage cost the panel was drawn for. */
+  /** The goal the panel was drawn for. */
   private renderedKey = '';
   private collapsed = false;
 
@@ -33,6 +37,7 @@ export class StagePanel {
     this.root.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).closest<HTMLElement>('[data-action]')?.dataset.action;
       if (a === 'stage') this.game.upgradeStage();
+      else if (a === 'wonder') this.game.wonder.begin();
       else if (a === 'tech') openTech();
       else if (a === 'collapse') {
         this.collapsed = !this.collapsed;
@@ -45,25 +50,23 @@ export class StagePanel {
   private render() {
     const g = this.game;
     const st = STAGES[g.stage];
-    const next = STAGES[g.stage + 1];
-    const cost = g.stageCost();
-    this.renderedKey = `${g.stage}:${JSON.stringify(cost)}`;
+    const { title, note, price, working } = stageGoal(g);
+    this.renderedKey = goalKey(g);
     const dots = STAGES.map((_, i) => `<span class="dot ${i <= g.stage ? 'on' : ''}"></span>`).join('');
-    const goal =
-      cost && next
-        ? `<div class="req-title">Grow into a <b>${next.name}</b></div><div class="reqs"></div>
-        <div class="unlocks">${icon('star')} Unlocks: ${next.unlocks}</div>
-        <button class="btn primary" data-action="stage">Expand the island</button>`
-        : `<div class="unlocks">${icon('star')} Your island is complete. This is the end of the demo, but you can keep building!</div>`;
+    const bar = working ? '<div class="track work"><div class="fill"></div></div><div class="req-hint work-note"></div>' : '';
+    const button = price ? `<button class="btn primary" data-action="${price.action}">${price.label}</button>` : '';
+    const goal = `<div class="req-title">${title}</div><div class="reqs"></div>${bar}<div class="unlocks">${note}</div>${button}`;
     this.root.innerHTML = `<div class="stage-title"><span class="emblem">${icon(STAGE_ICONS[g.stage])}</span>
         <div><div class="name">${st.name}</div><div class="lv">Stage ${g.stage + 1} of ${STAGES.length}</div></div>
         <button class="x collapse" data-action="collapse" title="Collapse">▾</button></div>
       <div class="dots">${dots}</div><div class="stage-body">${goal}
       <button class="btn" data-action="tech">${icon('scroll')} Technologies <span class="price tech-count"></span></button></div>`;
     this.root.classList.toggle('collapsed', this.collapsed);
-    const reqs = this.root.querySelector('.reqs');
-    this.rows = cost && reqs ? costEntries(cost).map(([r, need]) => this.buildReq(reqs, r, need)) : [];
-    this.stageBtn = this.root.querySelector('[data-action="stage"]');
+    const reqs = this.root.querySelector('.reqs')!;
+    this.price = price?.cost ?? null;
+    this.rows = costEntries(price?.cost ?? {}).map(([r, need]) => this.buildReq(reqs, r, need));
+    this.buyBtn = this.root.querySelector('[data-action="stage"], [data-action="wonder"]');
+    this.workBar = this.root.querySelector('.work .fill');
     this.techBtn = this.root.querySelector('[data-action="tech"]')!;
   }
 
@@ -84,7 +87,7 @@ export class StagePanel {
 
   update() {
     const g = this.game;
-    if (this.renderedKey !== `${g.stage}:${JSON.stringify(g.stageCost())}`) this.render();
+    if (this.renderedKey !== goalKey(g)) this.render();
     for (const row of this.rows) {
       const have = Math.min(g.res[row.r], row.need);
       setText(row.val, `${fmt(have)} / ${fmt(row.need)}`);
@@ -92,9 +95,16 @@ export class StagePanel {
       row.row.classList.toggle('done', g.res[row.r] >= row.need);
       if (row.r === 'gold') row.hint.classList.toggle('hidden', g.count('harbor') > 0 || g.res.gold >= row.need);
     }
-    const sc = g.stageCost();
-    if (this.stageBtn) this.stageBtn.disabled = !sc || !g.canAfford(sc);
+    if (this.buyBtn) this.buyBtn.disabled = !this.price || !g.canAfford(this.price);
+    if (this.workBar) this.updateWork(this.workBar);
     this.updateTechCount();
+  }
+
+  private updateWork(bar: HTMLElement) {
+    const { building, progress } = this.game.wonder;
+    bar.style.width = `${Math.floor(progress * 100)}%`;
+    const idle = building && building.status !== 'ok';
+    setText(this.root.querySelector('.work-note')!, idle ? 'The site needs a road to the Agora and builders to go on.' : `${building?.assigned ?? 0} of ${BUILDINGS.greatTemple.workers} builders at work: ${Math.floor(progress * 100)}%`);
   }
 
   /** Only touch the DOM when it changes, so clicks on the button are never lost. */

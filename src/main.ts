@@ -15,6 +15,7 @@ import { setupBoons } from './ui/boons';
 import { setupTechTree } from './ui/tech';
 import { setupSpeed } from './ui/speed';
 import { setupPause } from './ui/pause';
+import { setupVictory } from './ui/victoryScreen';
 import { Tutorial } from './ui/tutorial';
 
 const SAVE_KEY = 'isolotto-save-v2';
@@ -100,6 +101,15 @@ game.on((e) => {
     renderer.onStageUp(e.from);
     if (ctrl.selected && !game.buildings.includes(ctrl.selected)) ctrl.select(null);
     hud.toast(`Your island is now a ${STAGES[e.to].name}! New land has risen from the sea.`, 'good');
+  } else if (e.type === 'wonder') {
+    audio.play('stage');
+    renderer.popBuilding(e.building);
+  } else if (e.type === 'victory') {
+    audio.play('victory');
+    speed.reset();
+    // the window stops the game: show the panels as they are now
+    hud.update();
+    victory.show(e.record);
   } else if (e.type === 'feast') {
     if (e.what === 'begun') audio.play('feast');
   } else if (e.type === 'request') {
@@ -132,7 +142,8 @@ const techTree = setupTechTree(game);
 const gods = setupBoons(game);
 const pause = setupPause(() => settings.open());
 const speed = setupSpeed();
-const input = setupInput({ canvas, game, renderer, ctrl, hud, pause, speed, settings, modalKeys: { t: techTree, g: gods } });
+const victory = setupVictory(game, { picture: () => renderer.portrait(), onNewIsland: () => ctrl.reset() });
+const input = setupInput({ canvas, game, renderer, ctrl, hud, pause, speed, blocked: () => settings.isOpen() || victory.isOpen(), modalKeys: { t: techTree, g: gods } });
 
 // ---------- offline progress ----------
 let welcome: string | null = null;
@@ -221,7 +232,7 @@ function frame(now: number) {
   const dt = Math.min(MAX_FRAME_SECONDS, (now - last) / 1000);
   last = now;
   input.pan(dt);
-  if (pause.paused) {
+  if (pause.paused || victory.isOpen()) {
     // the frozen scene only needs redrawing while the camera moves
     if (now - camMovedAt < MOVING_HOLD_MS) renderer.draw(animTime, simTime);
     return;
