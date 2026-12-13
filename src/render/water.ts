@@ -2,7 +2,7 @@
 import { SIZE, hash2, type Tile } from '../game/island';
 import type { Game } from '../game/game';
 import type { RivalTile } from '../game/rivals';
-import { DIRS4 } from '../game/types';
+import { DIRS4, tileCoords } from '../game/types';
 import { HH, HW, shade } from './art/primitives';
 import { inView, iso, type Scene } from './view';
 
@@ -49,11 +49,11 @@ export class Water {
     const g = this.s.game;
     this.stars = [];
     this.computeRivalShallow();
-    for (const t of g.tiles) {
-      const i = t.y * SIZE + t.x;
-      if (g.isActive(t.x, t.y)) this.shallow[i] = 0;
-      else if (t.land) this.shallow[i] = 3;
-      else this.shallow[i] = this.shoreDepth(t.x, t.y);
+    for (let i = 0; i < this.shallow.length; i++) {
+      const [x, y] = tileCoords(i);
+      if (g.isActive(x, y)) this.shallow[i] = 0;
+      else if (g.tiles[i].land) this.shallow[i] = 3;
+      else this.shallow[i] = this.shoreDepth(x, y);
     }
     for (let y = -SEA_MARGIN; y < SIZE + SEA_MARGIN; y++)
       for (let x = -SEA_MARGIN; x < SIZE + SEA_MARGIN; x++) if (this.depth(x, y) === 0 && hash2(x, y, 7) < STAR_CHANCE) this.stars.push(this.star(x, y));

@@ -11,10 +11,10 @@ export class IslandMap {
   readonly inlets = new Set<number>();
   /** Tiles covered by a rival island's land: neither the player's land nor water. */
   private foreign = new Set<number>();
-  private active: boolean[] = [];
-  private coast: boolean[] = [];
+  private active = new Uint8Array(SIZE * SIZE);
+  private coast = new Uint8Array(SIZE * SIZE);
   /** Water linked to the open sea (lakes left inside the island are not). */
-  private sea: boolean[] = [];
+  private sea = new Uint8Array(SIZE * SIZE);
 
   constructor(
     readonly tiles: Tile[],
@@ -35,7 +35,7 @@ export class IslandMap {
     return !!t && t.land && t.dist <= this.radius(stage) && !this.inlets.has(tileIndex(x, y));
   }
   isActive(x: number, y: number) {
-    return this.inBounds(x, y) && this.active[tileIndex(x, y)];
+    return this.inBounds(x, y) && this.active[tileIndex(x, y)] === 1;
   }
   setForeign(tiles: number[]) {
     this.foreign = new Set(tiles);
@@ -45,7 +45,7 @@ export class IslandMap {
   }
   /** Active land touching water: shown as sand. */
   isCoast(x: number, y: number) {
-    return this.inBounds(x, y) && this.coast[tileIndex(x, y)];
+    return this.inBounds(x, y) && this.coast[tileIndex(x, y)] === 1;
   }
   /** Land tile next to water linked to the open sea. */
   touchesSea(x: number, y: number) {
@@ -71,29 +71,32 @@ export class IslandMap {
 
   refresh() {
     const stage = this.stage();
-    this.active = this.tiles.map((t) => this.activeFor(stage, t.x, t.y));
-    this.coast = this.tiles.map((t) => this.isActive(t.x, t.y) && DIRS4.some(([dx, dy]) => !this.isActive(t.x + dx, t.y + dy) && !this.isForeign(t.x + dx, t.y + dy)));
+    const water = (x: number, y: number) => !this.isActive(x, y) && !this.isForeign(x, y);
+    for (let i = 0; i < this.active.length; i++) this.active[i] = Number(this.activeFor(stage, ...tileCoords(i)));
+    for (let i = 0; i < this.coast.length; i++) {
+      const [x, y] = tileCoords(i);
+      this.coast[i] = Number(this.isActive(x, y) && DIRS4.some(([dx, dy]) => water(x + dx, y + dy)));
+    }
     this.floodSea();
   }
 
   /** Flood the sea in from the map edge; enclosed water left over is a lake. */
   private floodSea() {
-    this.sea = this.tiles.map(() => false);
+    this.sea.fill(0);
     const queue: number[] = [];
-    const edge = (t: Tile) => t.x === 0 || t.y === 0 || t.x === SIZE - 1 || t.y === SIZE - 1;
-    for (const t of this.tiles) {
-      const i = tileIndex(t.x, t.y);
-      if (edge(t) && !this.active[i] && !this.foreign.has(i)) {
-        this.sea[i] = true;
-        queue.push(i);
-      }
+    for (let i = 0; i < this.sea.length; i++) {
+      const [x, y] = tileCoords(i);
+      const edge = x === 0 || y === 0 || x === SIZE - 1 || y === SIZE - 1;
+      if (!edge || this.active[i] || this.foreign.has(i)) continue;
+      this.sea[i] = 1;
+      queue.push(i);
     }
     while (queue.length) {
       const [x, y] = tileCoords(queue.pop()!);
       for (const [dx, dy] of DIRS4) {
         const j = tileIndex(x + dx, y + dy);
         if (!this.inBounds(x + dx, y + dy) || this.sea[j] || this.active[j] || this.foreign.has(j)) continue;
-        this.sea[j] = true;
+        this.sea[j] = 1;
         queue.push(j);
       }
     }

@@ -10,8 +10,7 @@ import { costEntries, tileIndex } from './types';
  */
 export function annexLand(game: Game, r: Rival) {
   for (const t of r.tiles) {
-    const tile = game.tiles[tileIndex(t.x, t.y)];
-    Object.assign(tile, { land: true, dist: STAGES[t.from].radius, node: t.node });
+    game.tiles[tileIndex(t.x, t.y)] = { x: t.x, y: t.y, land: true, dist: STAGES[t.from].radius, node: t.node, rnd: t.rnd };
   }
 }
 
