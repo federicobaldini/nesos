@@ -537,6 +537,8 @@ export const COST_GROWTH = 1.15;
 export const HALL_POP = [3, 4, 5, 6, 8, 10, 12];
 /** Goods and people every island starts with, the player's and the rivals'. */
 export const START_RES: Cost = { wood: 5, stone: 6, fish: 15 };
+/** Seconds per step when the economy catches up on time away: longer than in play, so two hours pass in a blink, with the same earnings within a percent. */
+export const CATCH_UP_STEP = 5;
 export const START_POP = 2;
 export const ROAD_COST: Cost = { stone: 1 };
 /** Drachmae paid to the workers who tear down a road or a building. Pines and rocks are cleared for free. */

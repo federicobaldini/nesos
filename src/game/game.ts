@@ -1,6 +1,6 @@
 // The game state and the player's actions: building, roads, demolishing, research, island stages and saving.
 // The island's shape lives in IslandMap, the roads in RoadNetwork and each step's economy in simulation.ts.
-import { BUILDINGS, CLEAR_NODE_YIELD, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, NODES, OLD_SAVE_MODE, START_POP, START_RES, TECHS, TRIBUTE, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
+import { BUILDINGS, CATCH_UP_STEP, CLEAR_NODE_YIELD, DEFAULT_MODE, DEMOLISH_COST, GAME_MODES, NODES, OLD_SAVE_MODE, START_POP, START_RES, TECHS, TRIBUTE, type GameModeId, type BuildingId, type Cost, type NodeType, type ResourceId } from './defs';
 import { annex } from './annex';
 import { gatherNode, workBuilding, type Handwork } from './handwork';
 import { Boons } from './boons';
@@ -120,7 +120,7 @@ export class Game implements Town {
   }
   /** Time away from the game: the economy runs on, but no raiders come while nobody can watch the coast. */
   catchUp(seconds: number) {
-    for (let s = 0; s < seconds; s++) simulate(this, 1);
+    for (let left = seconds; left > 0; left -= CATCH_UP_STEP) simulate(this, Math.min(CATCH_UP_STEP, left));
   }
 
   // ---------- events ----------
