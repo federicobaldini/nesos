@@ -12,6 +12,7 @@ const SPOTS: Partial<Record<BuildingId, readonly Spot[]>> = {
   woodcutter: [[-19, 7]],
   quarry: [[8, 11]],
   fishery: [[13, 12]],
+  garden: [[-15, 8], [-7, 12]],
   orchard: [[-10, 10.5]],
   olivegrove: [[-10, 10.5]],
   fold: [[-20, 9.5]],
