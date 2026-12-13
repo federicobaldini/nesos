@@ -1,7 +1,7 @@
 // Art for production buildings: farms, the fishery and the workshops.
 import type { BuildingArt, BuildingArtOpts } from './buildings';
 import type { BuildingId } from '../../game/defs';
-import { PAL, at, shade, poly, diamond, box, dome, gable, openShed, wall, leftRect, circle, groundShadow, smoke, line, drum, disc, type Ctx } from './primitives';
+import { PAL, at, shade, poly, diamond, box, block, dome, gable, openShed, wall, leftRect, circle, groundShadow, smoke, line, drum, disc, type Ctx } from './primitives';
 import { amphora, ship, oliveTree, planks, portico } from './props';
 
 /** Inside of a chimney or flue, seen from above. */
@@ -156,28 +156,39 @@ function drawKiln(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts)
   amphora(ctx, x + 12, y + 11, 0.9);
 }
 
-function drawPapermaker(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // reed beds by the water and long racks of papyrus sheets drying in the sun, under a thatched lean-to
-  groundShadow(ctx, x, y, 0.75);
-  openShed(ctx, x - 8, y - 6, 0.34, 11, 4, PAL.thatch);
-  diamond(ctx, x + 10, y + 3, 0.42, '#7fa36a');
+/** Bed of papyrus by the water: tall stems under round green tufts. */
+function papyrusBed(ctx: Ctx, x: number, y: number, wind: number) {
+  diamond(ctx, x, y, 0.46, '#8a7a4e');
+  diamond(ctx, x, y, 0.41, '#7db0b8');
   for (let i = 0; i < 12; i++) {
-    const rx = x + 2 + (i % 4) * 5 + Math.floor(i / 4) * 1.5;
-    const ry = y + Math.floor(i / 4) * 3;
-    const sway = o.working ? Math.sin(t * 1.6 + i) * 0.8 : 0;
-    ctx.strokeStyle = i % 2 ? '#5f8f4a' : '#6f9e55';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(rx, ry);
-    ctx.lineTo(rx + sway, ry - 12);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.ellipse(rx + sway, ry - 13, 2.2, 1.2, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#8bb46a';
-    ctx.fill();
+    const [rx, ry] = at(x, y, -4.2 + Math.floor(i / 4) * 4.2, 4.8 - (i % 4) * 3.2);
+    const h = 13 + ((i * 5) % 4);
+    const sway = wind && Math.sin(wind + i) * 0.8;
+    line(ctx, 1.1, i % 2 ? '#5f8f4a' : '#6f9e55', [rx, ry, rx + sway, ry - h]);
+    // the umbel: fine rays opening from the tip
+    for (const [dx, dy] of [[-3, -0.6], [-1.8, -2.8], [0, -3.7], [1.8, -2.8], [3, -0.6]]) line(ctx, 1, dx < 0 ? '#93bd6f' : '#74a055', [rx + sway, ry - h + 0.5, rx + sway + dx, ry - h + dy]);
   }
-  dryingRack(ctx, x - 24, y + 2);
-  dryingRack(ctx, x - 14, y + 8);
+}
+
+/** Bench where strips of papyrus are laid crosswise and pressed, a pile of cut stems and one of sheets on it. */
+function paperBench(ctx: Ctx, x: number, y: number) {
+  for (const u of [-6, 6]) block(ctx, ...at(x, y, u, 0), 0.8, 2.6, 4, PAL.woodDark);
+  block(ctx, x, y - 4, 7.5, 3.4, 1.4, PAL.wood);
+  block(ctx, ...at(x, y - 5.4, 3.4, 0), 2.8, 2.3, 2, '#f4e7c0');
+  for (const v of [-1.6, 0, 1.6]) line(ctx, 1.1, v ? '#7aa65a' : '#93bd6f', [...at(x, y - 6, -6.5, v), ...at(x, y - 6, -1, v)]);
+}
+
+function drawPapermaker(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
+  // papyrus growing in its pool, a bench under the thatch to press the strips, sheets drying in the sun
+  groundShadow(ctx, x, y, 0.85);
+  diamond(ctx, x, y, 0.86, '#d3bf93');
+  const [sx, sy] = at(x, y, -5, 5.5);
+  diamond(ctx, sx, sy, 0.46, '#bfa878');
+  paperBench(ctx, sx, sy);
+  openShed(ctx, sx, sy, 0.46, 16, 4, PAL.thatch);
+  papyrusBed(ctx, ...at(x, y, 7.5, 5), o.working ? t * 1.6 : 0);
+  dryingRack(ctx, x - 23, y);
+  dryingRack(ctx, x - 10, y + 3);
 }
 
 /** Two posts and a line with papyrus sheets hung on it, running toward the bottom-right. */
