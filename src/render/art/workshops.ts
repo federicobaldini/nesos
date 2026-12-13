@@ -95,48 +95,6 @@ function drawOlivegrove(ctx: Ctx, x: number, y: number, t: number, o: BuildingAr
   for (const [dx, dy] of [[0, -5], [-15, 2.5], [15, 2.5], [0, 10]]) oliveTree(ctx, x + dx, y + dy, o.working ? t : 0, 1.1);
 }
 
-function drawOilpress(ctx: Ctx, x: number, y: number, t: number, o: BuildingArtOpts) {
-  // beam press: a long lever weighted with stones squeezes stacked olive baskets; a millstone crushes the fruit
-  groundShadow(ctx, x, y, 0.75);
-  openShed(ctx, x + 6, y - 8, 0.36, 12, 4, PAL.thatch);
-  box(ctx, x - 17, y - 2, 0.08, 22, PAL.woodDark);
-  ctx.beginPath();
-  ctx.ellipse(x - 5, y + 3, 6, 3, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#b5ab9b';
-  ctx.fill();
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath();
-    ctx.ellipse(x - 5, y + 1 - i * 2.6, 4, 1.8, 0, 0, Math.PI * 2);
-    ctx.fillStyle = i % 2 ? '#7a6a45' : '#8d7b50';
-    ctx.fill();
-  }
-  const bob = o.working ? Math.sin(t * 1.5) * 2 : 0;
-  const endX = x + 20;
-  const endY = y - 6 + bob;
-  ctx.strokeStyle = PAL.wood;
-  ctx.lineWidth = 3.5;
-  ctx.beginPath();
-  ctx.moveTo(x - 18, y - 20);
-  ctx.lineTo(endX, endY);
-  ctx.stroke();
-  ctx.strokeStyle = '#5a4434';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.moveTo(endX - 2, endY);
-  ctx.lineTo(endX - 2, endY + 7);
-  ctx.stroke();
-  box(ctx, endX - 2, endY + 11, 0.13, 5, PAL.rubble);
-  const a = o.working ? t * 2 : 0;
-  ctx.beginPath();
-  ctx.ellipse(x + 8, y + 9, 6, 3, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#b5ab9b';
-  ctx.fill();
-  ctx.fillStyle = '#d8d0c2';
-  ctx.fillRect(x + 8 + Math.cos(a) * 2.5 - 2, y + 4 + Math.sin(a) * 1.2, 4, 5);
-  amphora(ctx, x - 18, y + 8, 0.8);
-  amphora(ctx, x - 12, y + 11, 0.75);
-}
-
 /** Log across two trestles with a frame saw cutting through it; `stroke` px moves the saw. */
 function sawingTrestle(ctx: Ctx, x: number, y: number, stroke: number) {
   for (const d of [-6, 6]) box(ctx, x + d, y + d / 2 + 2, 0.08, 6, PAL.woodDark);
@@ -259,7 +217,6 @@ export const WORK_ART: Partial<Record<BuildingId, BuildingArt>> = {
   garden: drawGarden,
   fishery: drawFishery,
   olivegrove: drawOlivegrove,
-  oilpress: drawOilpress,
   sawmill: drawSawmill,
   kiln: drawKiln,
   papermaker: drawPapermaker,
