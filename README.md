@@ -4,7 +4,7 @@ A cozy island builder set in ancient Greece (*nesos* is ancient Greek for "islan
 
 **[Play it in your browser](https://federicobaldini.github.io/nesos/)**
 
-![A polis at its border with a rival island, while 60 hoplites sail to attack another](docs/screenshots/polis.jpg)
+![A polis raising its Great Temple, while 20 hoplites march on the rival island across the border](docs/screenshots/polis.jpg)
 
 ## Getting started
 
@@ -36,6 +36,8 @@ Pick a mode on the title screen: **Solo** (the default), or **1 to 3 rivals** fo
 - Hold a **feast** at the Theatre: for bread, wine and oil, everyone is happy for a while and all buildings make more.
 - Now and then the ports or your citizens **ask for goods** within a set time, for a reward. Ignoring them costs nothing.
 
+![The happiness view: cottages coloured by how happy they are, with what cheers or annoys them outlined](docs/screenshots/happiness.jpg)
+
 ### Goods and production chains
 
 - Carriers haul goods along the roads to the Agora or a Storehouse. The further from a depot, the less arrives; transport technologies upgrade porters to donkeys, ox carts and horse carts.
@@ -57,11 +59,13 @@ Pay the stage cost to grow Camp → Hamlet → Village → Market Town → Town 
 
 Once your island is a Polis, raise the **Great Temple**: five phases, each needing the goods of different trades. Finishing it wins the game; with rivals you can also win by annexing all of them. You can go on playing after either. **Feats** (the star button) are optional goals, kept from one island to the next.
 
+![The Great Temple in its fourth phase, in the middle of a polis](docs/screenshots/temple.jpg)
+
 ### Technologies
 
 Press T for the technology tree: 49 discoveries in eight branches (crafts, farming, sea & trade, transport, civic life, learning, household, warfare). They cost drachmae, goods and wisdom, and each gives a permanent bonus. Six of them are a choice between two, such as Democracy or Tyranny: taking one closes the other for good.
 
-![The technology tree](docs/screenshots/tech.jpg)
+![The technology tree, where some discoveries are a choice between two](docs/screenshots/tech.jpg)
 
 ### The gods
 
