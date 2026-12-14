@@ -36,6 +36,7 @@ export class Renderer implements Scene {
   /** Tile the tutorial points at. */
   marked: { x: number; y: number } | null = null;
   now = 0;
+  islandNow = 0;
   lag = 0;
   readonly lift = new Float32Array(SIZE * SIZE);
   w = 0;
@@ -158,25 +159,25 @@ export class Renderer implements Scene {
   /** The whole island in one picture, without cursors or badges: for the victory screen. */
   portrait(): HTMLCanvasElement {
     const cam = { ...this.cam };
-    const now = this.now;
+    const { now, islandNow } = this;
     const land = this.game.tiles.filter((t) => this.game.isActive(t.x, t.y)).map((t) => iso(t.x, t.y));
     const [x0, x1] = [Math.min(...land.map((p) => p.x)), Math.max(...land.map((p) => p.x))];
     const [y0, y1] = [Math.min(...land.map((p) => p.y)) - PORTRAIT.above, Math.max(...land.map((p) => p.y))];
     const zoom = Math.min(this.w / (x1 - x0), this.h / (y1 - y0)) * PORTRAIT.fill;
     Object.assign(this.cam, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, zoom });
-    this.drawWorld(now + PORTRAIT.settle, 0);
+    this.drawWorld(now + PORTRAIT.settle, islandNow, 0);
     const picture = document.createElement('canvas');
     picture.width = PORTRAIT.width;
     picture.height = Math.round((PORTRAIT.width * this.h) / this.w);
     picture.getContext('2d')!.drawImage(this.canvas, 0, 0, picture.width, picture.height);
     Object.assign(this.cam, cam);
-    this.draw(now, 0);
+    this.draw(now, islandNow, 0);
     return picture;
   }
 
   // ---------- drawing ----------
-  draw(t: number, lag: number) {
-    const light = this.drawWorld(t, lag, () => {
+  draw(t: number, islandTime: number, lag: number) {
+    const light = this.drawWorld(t, islandTime, lag, () => {
       this.moods.drawGround();
       drawCursor(this);
     });
@@ -192,8 +193,9 @@ export class Renderer implements Scene {
   }
 
   /** Sea, land and everything standing on it, in the light of the hour; `marks` goes on the ground, under the buildings. */
-  private drawWorld(t: number, lag: number, marks = () => {}) {
+  private drawWorld(t: number, islandTime: number, lag: number, marks = () => {}) {
     this.now = t;
+    this.islandNow = islandTime;
     this.lag = lag;
     const light = daylight.sample();
     this.drawSeaBackground();
@@ -202,7 +204,7 @@ export class Renderer implements Scene {
     this.water.draw(t, light.night);
     this.terrain.draw(t);
     marks();
-    this.objects.draw(t);
+    this.objects.draw(islandTime);
     drawTimeOfDay(this, light, t);
     return light;
   }

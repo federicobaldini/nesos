@@ -39,7 +39,7 @@ export function siegeItems(s: Scene, people: PeopleSprites, casualties: Casualti
   const field: Field = { s, people, siege, r, ours: e.strength, theirs: r.strength, t };
   const items: PlacedItem[] = [];
   for (const a of siege.attackers) {
-    casualties.note(`${KEY}a${a.id}`, Math.ceil(a.men), 'hoplite', a.x, a.y, s.now);
+    casualties.note(`${KEY}a${a.id}`, Math.ceil(a.men), 'hoplite', a.x, a.y, s.islandNow);
     items.push(squadItem(field, a, 'hoplite', siege.defenders));
     if (e.kind === 'destroy') {
       const flames = fireItem(s, a, t);
@@ -47,10 +47,10 @@ export function siegeItems(s: Scene, people: PeopleSprites, casualties: Casualti
     }
   }
   for (const d of siege.defenders) {
-    casualties.note(`${KEY}d${d.id}`, Math.ceil(d.men), 'raider', d.x, d.y, s.now);
+    casualties.note(`${KEY}d${d.id}`, Math.ceil(d.men), 'raider', d.x, d.y, s.islandNow);
     items.push(squadItem(field, d, 'raider', siege.attackers));
   }
-  casualties.sweep(KEY, s.now);
+  casualties.sweep(KEY, s.islandNow);
   if (e.kind === 'conquest' && siege.hold > 0) items.push(holdItem(s, r, siege.hold / EXPEDITION.holdTime));
   return items;
 }

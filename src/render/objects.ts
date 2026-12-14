@@ -79,12 +79,13 @@ export class ObjectLayer {
     this.placed.set(b.id, this.s.now);
   }
 
+  /** `t` is the island's time; wind and answers to a click keep to `Scene.now`. */
   draw(t: number) {
     startSpriteFrame();
     const items: DrawItem[] = [];
     const { game } = this.s;
     for (const tile of this.nodeTiles()) {
-      const it = this.nodeItem(tile, t);
+      const it = this.nodeItem(tile);
       if (it) items.push(it);
     }
     for (const b of game.buildings) {
@@ -118,7 +119,7 @@ export class ObjectLayer {
     return inView(this.s, x, y, SPRITE_REACH.above, SPRITE_REACH.below, SPRITE_REACH.side);
   }
 
-  private nodeItem(tile: Tile, t: number): DrawItem | null {
+  private nodeItem(tile: Tile): DrawItem | null {
     const { ctx, game } = this.s;
     const node = tile.node;
     if (!node || !game.isActive(tile.x, tile.y)) return null;
@@ -127,7 +128,7 @@ export class ObjectLayer {
     const p = iso(tile.x, tile.y);
     const gy = p.y - this.s.lift[i];
     if (!this.visible(p.x, gy)) return null;
-    const lean = breeze(node, tile.rnd, t) + this.wobbleOffset(i, t);
+    const lean = breeze(node, tile.rnd, this.s.now) + this.wobbleOffset(i);
     const fade = this.s.highlight.size > 0 || this.s.moodView;
     return {
       d: tile.x + tile.y,
@@ -140,10 +141,10 @@ export class ObjectLayer {
     };
   }
 
-  private wobbleOffset(i: number, t: number) {
+  private wobbleOffset(i: number) {
     const start = this.wobble.get(i);
     if (start === undefined) return 0;
-    const age = t - start;
+    const age = this.s.now - start;
     if (age > WOBBLE_TIME) {
       this.wobble.delete(i);
       return 0;
@@ -155,7 +156,7 @@ export class ObjectLayer {
     const { ctx, game, highlight, moodView } = this.s;
     const faded = moodView ? isOutsideMood(b.type) : highlight.size > 0 && !highlight.has(b.type);
     const p = iso(b.x, b.y);
-    const scale = this.popScale(b, t);
+    const scale = this.popScale(b);
     const opts: BuildingArtOpts = { stage: game.stage, variant: b.id, working: b.status === 'ok', phase: b.wonder?.phase };
     return {
       d: b.x + b.y,
@@ -177,7 +178,7 @@ export class ObjectLayer {
     const zoom = this.s.cam.zoom * this.s.dpr;
     const motion = artMotion(type, opts);
     if (motion === 'still') (BUILDINGS[type].size ? this.temple : this.sprites).draw(ctx, artKey(type, opts), 0, 0, zoom, (c) => drawBuilding(c, type, 0, 0, 0, opts));
-    else if (motion === 'shared') this.moving.draw(ctx, artKey(type, opts), 0, 0, t, artFps(type), zoom, (c, ft) => drawBuilding(c, type, 0, 0, ft, opts));
+    else if (motion === 'shared') this.moving.draw(ctx, artKey(type, opts), 0, 0, this.s.now, artFps(type), zoom, (c) => drawBuilding(c, type, 0, 0, t, opts));
     else drawBuilding(ctx, type, 0, 0, t, opts);
   }
 
@@ -248,10 +249,10 @@ export class ObjectLayer {
   }
 
   /** Vertical scale of a building popping up after being placed. */
-  private popScale(b: Building, t: number) {
+  private popScale(b: Building) {
     const start = this.placed.get(b.id);
     if (start === undefined) return 1;
-    const k = clamp((t - start) / POP_TIME, 0, 1);
+    const k = clamp((this.s.now - start) / POP_TIME, 0, 1);
     if (k >= 1) this.placed.delete(b.id);
     return easeOutBack(k);
   }

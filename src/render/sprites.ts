@@ -199,18 +199,18 @@ const levelScale = (level: number) => 2 ** (level / STEPS_PER_OCTAVE);
  * so all buildings of a kind share one frame, repainted a few times a second.
  */
 export class MovingSprites {
-  private frames = new ZoomCache<Cached & { canvas: HTMLCanvasElement; time: number }>();
+  private frames = new ZoomCache<Cached & { canvas: HTMLCanvasElement; step: number }>();
 
-  /** Stamps the current frame of `key` with its anchor at (x, y), repainted `fps` times a second; `paint` draws it at time `t`. */
-  draw(ctx: Ctx, key: string, x: number, y: number, t: number, fps: number, scale: number, paint: (c: Ctx, t: number) => void) {
+  /** Stamps the current frame of `key` with its anchor at (x, y), repainted `fps` times a second of `now`; `paint` draws it at the island's time, so a faster game costs no more repaints. */
+  draw(ctx: Ctx, key: string, x: number, y: number, now: number, fps: number, scale: number, paint: (c: Ctx) => void) {
     const { frames } = this;
     frames.setScale(scale);
-    const time = Math.floor(t * fps) / fps;
-    const f = frames.get(key) ?? frames.add(key, { level: NaN, canvas: document.createElement('canvas'), time: NaN });
-    if (f.time !== time || frames.mayRepaint(f)) {
-      this.repaint(f.canvas, levelScale(frames.level), (c) => paint(c, time));
+    const step = Math.floor(now * fps);
+    const f = frames.get(key) ?? frames.add(key, { level: NaN, canvas: document.createElement('canvas'), step: NaN });
+    if (f.step !== step || frames.mayRepaint(f)) {
+      this.repaint(f.canvas, levelScale(frames.level), paint);
       f.level = frames.level;
-      f.time = time;
+      f.step = step;
     }
     const b = MOVING_BOX;
     ctx.drawImage(f.canvas, x - b.left, y - b.up, b.left + b.right, b.up + b.down);

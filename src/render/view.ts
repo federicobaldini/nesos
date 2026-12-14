@@ -34,8 +34,10 @@ export interface Scene {
   readonly ctx: CanvasRenderingContext2D;
   readonly game: Game;
   readonly cam: { readonly x: number; readonly y: number; readonly zoom: number };
-  /** Time of the current frame, in seconds. */
+  /** Time of the current frame, in seconds of play: for the sea, the cursor and answers to a click, the same at any game speed. */
   readonly now: number;
+  /** Time lived by the island, in seconds at the game's speed: for people, buildings and boats. */
+  readonly islandNow: number;
   /** Seconds of play the simulation has not stepped through yet: things it moves are drawn this far ahead, so they glide between its steps. */
   readonly lag: number;
   /** Current height of each land tile: it differs from LAND_H while new land rises. */

@@ -65,12 +65,12 @@ export class Casualties {
   /** The bodies still lying; call once a frame, after every group has been noted. */
   items(s: Scene, people: PeopleSprites): PlacedItem[] {
     this.frame++;
-    this.bodies = this.bodies.filter((b) => s.now - b.born < LIE_TIME + FADE_TIME);
+    this.bodies = this.bodies.filter((b) => s.islandNow - b.born < LIE_TIME + FADE_TIME);
     return this.bodies.map((b) => {
       const p = iso(b.x, b.y);
       const px = p.x + b.ox;
       const py = p.y - LAND_H + b.oy;
-      const alpha = Math.min(1, (LIE_TIME + FADE_TIME - (s.now - b.born)) / FADE_TIME);
+      const alpha = Math.min(1, (LIE_TIME + FADE_TIME - (s.islandNow - b.born)) / FADE_TIME);
       return {
         d: b.x + b.y + 0.3,
         x: b.x,

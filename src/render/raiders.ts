@@ -57,7 +57,7 @@ export class RaidLayer {
     const s = this.s;
     const boat = s.game.raids.byLand ? this.marchItem(f, t) : shipItem(s, f, t);
     if (boat) items.push(boat);
-    if (f.phase !== 'approaching') this.casualties.note(`${KEY}${i}`, Math.ceil(f.raiders), 'raider', f.x, f.y, s.now);
+    if (f.phase !== 'approaching') this.casualties.note(`${KEY}${i}`, Math.ceil(f.raiders), 'raider', f.x, f.y, s.islandNow);
     if (f.phase === 'ashore' || f.phase === 'retreating') items.push(...this.bandItems(f, i, t));
     const flames = fireItem(s, f, t);
     if (flames) items.push(flames);
@@ -67,7 +67,7 @@ export class RaidLayer {
   private noteFallenHoplites() {
     const raids = this.s.game.raids;
     const at = raids.fronts.find((f) => f.engaged)?.squad;
-    this.casualties.note(`${KEY}-hoplites`, raids.hoplites, 'hoplite', at?.x ?? 0, at?.y ?? 0, this.s.now);
+    this.casualties.note(`${KEY}-hoplites`, raids.hoplites, 'hoplite', at?.x ?? 0, at?.y ?? 0, this.s.islandNow);
   }
 
   /** The band, and the hoplites sent against it: apart on the march, or locked together in a fight or a chase. */

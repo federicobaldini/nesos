@@ -234,8 +234,10 @@ let lastHud = 0;
 let simTime = 0;
 const lastCam = { x: NaN, y: NaN, zoom: NaN };
 let camMovedAt = -Infinity;
-/** Seconds of unpaused play, driving the animations so a pause freezes them in place. */
+/** Seconds of unpaused play, driving the sea, the cursor and the badges so a pause freezes them in place. */
 let animTime = 0;
+/** The same at the game's speed, driving people, buildings and boats: the island visibly lives faster at 2x and 3x. */
+let islandTime = 0;
 // resizing clears the canvas: count it as a camera move so a paused scene is redrawn
 window.addEventListener('resize', () => (camMovedAt = performance.now()));
 
@@ -256,16 +258,17 @@ function frame(now: number) {
   input.pan(dt);
   if (pause.paused || victory.isOpen()) {
     // the frozen scene only needs redrawing while the camera moves
-    if (now - camMovedAt < MOVING_HOLD_MS) renderer.draw(animTime, simTime);
+    if (now - camMovedAt < MOVING_HOLD_MS) renderer.draw(animTime, islandTime, simTime);
     return;
   }
   animTime += dt;
+  islandTime += dt * speed.value;
   game.undo.tick(dt);
   for (simTime += dt * speed.value; simTime >= SIM_STEP; simTime -= SIM_STEP) game.tick(SIM_STEP);
   daylight.advance(dt);
   audio.setNight(daylight.sample().night);
   audio.battle(game.raids.battles, dt);
-  renderer.draw(animTime, simTime);
+  renderer.draw(animTime, islandTime, simTime);
   if (now - lastHud > 100) {
     lastHud = now;
     hud.update();
