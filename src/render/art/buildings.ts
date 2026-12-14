@@ -2,6 +2,7 @@
 import type { BuildingId } from '../../game/defs';
 import { type Ctx } from './primitives';
 import { CIVIC_ART } from './civic';
+import { HOUSE_LOOKS } from './houses';
 import { PUBLIC_ART } from './publicWorks';
 import { GATHERING_ART } from './gathering';
 import { WORK_ART } from './workshops';
@@ -66,7 +67,7 @@ export function artFps(type: BuildingId) {
 }
 
 /** How many looks a type has (its art varies with variant % LOOKS); types not listed have one. */
-const LOOKS: Partial<Record<BuildingId, number>> = { house: 10, orchard: 2, vineyard: 2, fold: 2, weaver: 2, cypresses: 4 };
+const LOOKS: Partial<Record<BuildingId, number>> = { house: HOUSE_LOOKS, orchard: 2, vineyard: 2, fold: 2, weaver: 2, cypresses: 4 };
 
 /**
  * How a building's art can be cached: 'still' never changes, 'shared' moves in step with every
