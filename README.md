@@ -8,7 +8,19 @@ A cozy island builder set in ancient Greece (*nesos* is ancient Greek for "islan
 
 ## Getting started
 
-Pick a mode on the title screen: **Solo** (the default), or **1 to 3 rivals** for a challenge. Then pick the land: **Gentle** for a first island, or **Wooded**, **Marble**, **Volcanic** or **Windswept**, each rich in some things and poor in others. Every island has a short code: share it (you find it again in Settings), or type a friend's to settle on the same one. A short tutorial, in the card under the stage panel, walks you through the first steps points at what to click and ticks each one off as you do it. You can skip it with the X, and restart it from Settings.
+Pick a mode on the title screen: **Solo** (the default), or **1 to 3 rivals** for a challenge. Then pick the land:
+
+| Island | What sets it apart |
+| --- | --- |
+| **Gentle** | A little of everything: a good first island |
+| **Wooded** | Deep pine woods and little marble; woodcutters work 25% faster |
+| **Marble** | White hills and few trees; quarries work 25% faster |
+| **Volcanic** | Copper everywhere and few trees; barley fields and vineyards grow 25% more |
+| **Windswept** | Barley fields grow 25% less, but harbors ship 40% more and trade routes cost half |
+
+Every island has a short code: share it (you find it again in Settings), or type a friend's to settle on the same one.
+
+A short tutorial, in the card under the stage panel, walks you through the first steps, points at what to click and ticks each one off as you do it. You can skip it with the X, and restart it from Settings.
 
 ![The tutorial on a new island](docs/screenshots/tutorial.jpg)
 
@@ -27,13 +39,12 @@ Pick a mode on the title screen: **Solo** (the default), or **1 to 3 rivals** fo
 
 - Cottages give room for more people; people need food to grow, and hungry people work at half speed.
 - Each building takes a fixed number of workers and produces in proportion to how many are there. Free citizens fill buildings by themselves.
-- **Interface size** (Settings): Small, Medium or Large, kept within what the window has room for.
 - Click the population counter to see who works where and which buildings have problems, and to highlight building types on the map. P pauses or resumes the selected building.
 
 ### Happiness
 
-- Ornaments, temples, the Baths and the Theatre make the cottages around them happier; kilns and foundries annoy them. Happy people draw settlers, so the town grows up to twice as fast. Two of a kind near a cottage count as one. While you place a building, the map shows what it reaches.
-- Hold a **feast** at the Theatre: for bread, wine and oil, everyone is happy for a while and all buildings make more.
+- Ornaments, temples, the Baths and the Theatre make the cottages around them happier; kilns and foundries annoy them. Happy people draw settlers, so the town grows up to twice as fast. Two of a kind near a cottage count as one. While you place a building, the map shows what it reaches; press H to see how happy each cottage is, and why.
+- Hold a **feast** at the Theatre: for bread, wine and oil, everyone is happy for 2 minutes and all buildings make 20% more. The town then needs a rest before the next one.
 - Now and then the ports or your citizens **ask for goods** within a set time, for a reward. Ignoring them costs nothing.
 
 ![The happiness view: cottages coloured by how happy they are, with what cheers or annoys them outlined](docs/screenshots/happiness.jpg)
@@ -77,7 +88,11 @@ From the Hamlet on, build a Sanctuary and press G to make offerings to Poseidon,
 - From the Village on they attack: a **raid** carries off goods, a **destruction** burns buildings, a **conquest** marches on the Agora and, if it holds it, makes you pay tribute for 10 minutes. Hoplites march out of the Barracks to meet each band; until they arrive, the attackers pillage and burn.
 - Islands grow toward each other: once both reach the City stage their land meets, a wall marks the border, and armies can cross it on foot.
 - Open the **War** panel (shield button) or click a rival island to send your hoplites against it: raid it for loot, burn it to set it back, or conquer it by holding its agora, which annexes its land, roads and buildings to your island. Each Barracks holds 4 hoplites. Over the sea you need a Harbor. While your army is away, fewer defend home, and hoplites back from an expedition need to rest before they can fight again.
-- **Difficulty** (Settings): Peaceful (rivals never attack), Easy (they never try to conquer), Normal or Hard.
+
+### Settings
+
+- **Difficulty**: Peaceful (rivals never attack), Easy (they never try to conquer), Normal or Hard.
+- **Interface size**: Small, Medium or Large, kept within what the window has room for.
 
 ### Saving
 
