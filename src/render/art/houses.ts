@@ -310,6 +310,8 @@ const drawMegaron: HousePlan = (ctx, x, y, plaster) => {
 
 interface House {
   draw: HousePlan;
+  /** Height of its highest point over the middle of the tile, for what floats above it. */
+  top: number;
   /** Where the olive tree of the white houses grows; none where the court is paved. */
   olive?: [number, number];
   /** The house leaves a strip of yard along its right side, walled too. */
@@ -317,17 +319,22 @@ interface House {
 }
 
 const HOUSES: House[] = [
-  { draw: drawCourtyardHouse, olive: [5.5, -7] },
-  { draw: drawPorchHouse, olive: [-7, -7] },
-  { draw: drawTerraceHouse, olive: [7.5, -7] },
-  { draw: drawTowerHouse, olive: [-8, -7] },
-  { draw: drawStairHouse, olive: [4, -8], sideYard: true },
-  { draw: drawPeristyleHouse },
-  { draw: drawMegaron, olive: [-9, -8], sideYard: true },
+  { draw: drawCourtyardHouse, top: 30, olive: [5.5, -7] },
+  { draw: drawPorchHouse, top: 31, olive: [-7, -7] },
+  { draw: drawTerraceHouse, top: 33, olive: [7.5, -7] },
+  { draw: drawTowerHouse, top: 43, olive: [-8, -7] },
+  { draw: drawStairHouse, top: 35, olive: [4, -8], sideYard: true },
+  { draw: drawPeristyleHouse, top: 30 },
+  { draw: drawMegaron, top: 29, olive: [-9, -8], sideYard: true },
 ];
 
 /** Every plan in both plasters: the two never fall in step, as the plans are an odd number. */
 export const HOUSE_LOOKS = HOUSES.length * 2;
+
+const houseOf = (variant: number) => HOUSES[variant % HOUSES.length];
+
+/** How high a cottage's roof reaches over the middle of its tile, in world pixels. */
+export const houseTop = (variant: number) => houseOf(variant).top;
 
 /** Low wall along the two near sides of the yard, with the gate to the street on the right. */
 function yardWall(ctx: Ctx, x: number, y: number, plaster: string, sideYard = false) {
@@ -342,7 +349,7 @@ export function drawHouse(ctx: Ctx, x: number, y: number, _t: number, o: Buildin
   const plaster = white ? PAL.plaster : PAL.plasterWarm;
   groundShadow(ctx, x, y, 0.76);
   solid(ctx, x, y, { u0: -PLOT, u1: PLOT, v0: -PLOT, v1: PLOT }, 0, YARD);
-  const house = HOUSES[o.variant % HOUSES.length];
+  const house = houseOf(o.variant);
   house.draw(ctx, x, y, plaster);
   if (white && house.olive) oliveTree(ctx, ...at(x, y, ...house.olive), 0, 0.5);
   yardWall(ctx, x, y, plaster, house.sideYard);

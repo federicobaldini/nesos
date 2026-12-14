@@ -2,6 +2,7 @@
 import { BUILDINGS, type BuildingId } from '../game/defs';
 import { cottageMoods, isFelt } from '../game/happiness';
 import type { Building } from '../game/types';
+import { houseTop } from './art/houses';
 import { HH, HW } from './art/primitives';
 import { LAND_H, inView, iso, type Scene } from './view';
 
@@ -18,8 +19,6 @@ export const MAKER_COLORS = { good: '#ffc93c', bad: '#c2493c', idle: '#8b8178' }
 
 /** Seconds between two looks at the cottages: what their mood depends on changes slowly. */
 const REFRESH = 0.5;
-/** A cottage's mark floats this high over its tile, in world pixels. */
-const RISE = 24;
 /** Marks with the number, in screen pixels, and the dots that replace them where the cottages are too close together on screen. */
 const TAG = { w: 38, h: 18, px: 12, fromZoom: 1.15 };
 const DOT_R = 6;
@@ -27,6 +26,8 @@ const DOT_R = 6;
 interface Mark {
   x: number;
   y: number;
+  /** Height of the cottage's roof over its tile, in world pixels. */
+  top: number;
   text: string;
 }
 
@@ -69,22 +70,25 @@ export class MoodView {
     const { ctx, cam } = this.s;
     const px = 1 / cam.zoom;
     const numbered = cam.zoom >= TAG.fromZoom;
+    // numbers stand on the roof so as not to hide it; dots, seen from afar, stay on it to tell whose they are
+    const lift = numbered ? (TAG.h / 2) * px : 0;
+    const markY = (m: Mark) => m.y - m.top - lift;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = `bold ${TAG.px * px}px ui-rounded, system-ui, sans-serif`;
     ctx.lineWidth = 1.5 * px;
     ctx.strokeStyle = '#fff8ec';
     this.homes.forEach((all, i) => {
-      const marks = all.filter((m) => inView(this.s, m.x, m.y - RISE, TAG.w * px, TAG.w * px));
+      const marks = all.filter((m) => inView(this.s, m.x, markY(m), TAG.w * px, TAG.w * px));
       if (!marks.length) return;
       ctx.beginPath();
-      for (const m of marks) addMark(ctx, m.x, m.y - RISE, px, numbered);
+      for (const m of marks) addMark(ctx, m.x, markY(m), px, numbered);
       ctx.fillStyle = MOOD_BANDS[i].color;
       ctx.fill();
       ctx.stroke();
       if (!numbered) return;
       ctx.fillStyle = MOOD_BANDS[i].text;
-      for (const m of marks) ctx.fillText(m.text, m.x, m.y - RISE + px);
+      for (const m of marks) ctx.fillText(m.text, m.x, markY(m) + px);
     });
     ctx.textBaseline = 'alphabetic';
   }
@@ -97,7 +101,7 @@ export class MoodView {
     for (const { home, value } of cottageMoods(game)) {
       const percent = Math.round(value * 100);
       const p = iso(home.x, home.y);
-      this.homes[MOOD_BANDS.findIndex((band) => percent < band.below)].push({ x: p.x, y: p.y - LAND_H, text: `${percent}%` });
+      this.homes[MOOD_BANDS.findIndex((band) => percent < band.below)].push({ x: p.x, y: p.y - LAND_H, top: houseTop(home.id), text: `${percent}%` });
     }
     const makers = game.buildings.filter((b) => BUILDINGS[b.type].mood);
     const cheers = (b: Building) => BUILDINGS[b.type].mood!.amount > 0;
